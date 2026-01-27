@@ -1,0 +1,67 @@
+/* Skeleton Loading Animations */
+
+@keyframes shimmer {
+    0% {
+        background-position: -200% 0;
+    }
+
+    100% {
+        background-position: 200% 0;
+    }
+}
+
+.skeleton {
+    background: linear-gradient(90deg,
+            var(--bg-tertiary) 25%,
+            var(--bg-secondary) 50%,
+            var(--bg-tertiary) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite ease-in-out;
+    border-radius: 4px;
+}
+
+.skeleton-card {
+    pointer-events: none;
+}
+
+.skeleton-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.skeleton-text {
+    height: 12px;
+    margin-bottom: 8px;
+}
+
+.skeleton-name {
+    width: 140px;
+    height: 14px;
+}
+
+.skeleton-subtitle {
+    width: 200px;
+}
+
+.skeleton-meta {
+    width: 100px;
+}
+
+.skeleton-line {
+    width: 100%;
+    height: 14px;
+    margin-bottom: 10px;
+}
+
+.skeleton-line-short {
+    width: 60%;
+    height: 14px;
+}
+
+.skeleton-btn {
+    width: 70px;
+    height: 32px;
+    border-radius: 4px;
+}

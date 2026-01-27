@@ -5,6 +5,7 @@ __pycache__/
 
 # C extensions
 *.so
+.idea/
 
 # Distribution / packaging
 .Python
@@ -205,3 +206,25 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# =====================================
+# LocalMash - Project Specific
+# =====================================
+
+# Browser profiles (Playwright)
+linkedin_browser_profile/
+linkedin_fast_profile/
+
+# Export data files (regenerated)
+*.json
+!package.json
+!package-lock.json
+
+# Cookies (sensitive)
+cookies.json
+
+# SQLite database
+*.db
+
+# Docker volumes
+ollama_data/

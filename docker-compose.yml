@@ -1,0 +1,61 @@
+services:
+  app:
+    build: .
+    image: localmash-app
+    ports:
+      - "3000:8000"
+    environment:
+      - DATABASE_URL=postgresql://localmash:localmash_dev@db:5432/localmash
+      - OLLAMA_HOST=ollama
+      - STATIC_DIR=/app/static
+    volumes:
+      - ./data:/app/data
+      - ./cookies.json:/app/cookies.json
+      # Persistent Browser Profile (for Playwright Sync)
+      - ./linkedin_browser_profile:/app/linkedin_browser_profile
+      - ./tools/utils/optimized_saved_posts.json:/app/optimized_saved_posts.json
+      # Mount source code for dev reloading (optional, mainly for backend logic)
+      - ./apps/backend/src:/app/src
+      - ./tools:/app/tools
+    depends_on:
+      - db
+    restart: unless-stopped
+
+  db:
+    image: postgres:15-alpine
+    restart: always
+    environment:
+      - POSTGRES_USER=localmash
+      - POSTGRES_PASSWORD=localmash_dev
+      - POSTGRES_DB=localmash
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  ollama:
+    image: ollama/ollama
+    profiles:
+      - ai
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+
+  # Optional: One-off test runner
+  tests:
+    image: mcr.microsoft.com/playwright:v1.52.0-noble
+    working_dir: /app
+    volumes:
+      - ./tests:/app/tests
+      - ./apps/frontend/package.json:/app/package.json
+    command: /bin/bash -c "npm install && npx playwright test"
+    environment:
+      - BASE_URL=http://app:8000
+    profiles:
+      - test
+
+volumes:
+  postgres_data:
+  ollama_data:
