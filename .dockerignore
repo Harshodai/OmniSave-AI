@@ -1,0 +1,13 @@
+**/node_modules
+**/__pycache__
+**/.git
+**/.env
+**/.mypy_cache
+**/.pytest_cache
+*.pyc
+*.pyo
+*.pyd
+.DS_Store
+apps/frontend/dist
+coverage
+test_results
