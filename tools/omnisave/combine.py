@@ -22,25 +22,42 @@ def topic(r):
     for name,pat in TOPICS:
         if re.search(pat,t): return name
     return 'Other'
-recs=[]
-for p in ['linkedin','medium','substack','instagram']:
-    f=os.path.join(PDIR,p+'.json')
-    if not os.path.exists(f): print('missing',p); continue
-    rs=json.load(open(f)); print(p,len(rs)); recs+=rs
-for r in recs:
-    for k in r:
-        if isinstance(r[k],str): r[k]=r[k].replace('\ufffd','').strip()
-    r['topic']=topic(r)
-recs=[r for r in recs if r['title'] or r['url']]
-from collections import Counter
-print(Counter(r['topic'] for r in recs).most_common())
-json.dump(recs,open(os.path.join(D,'library.json'),'w'),ensure_ascii=False)
-with open(os.path.join(D,'library.csv'),'w',newline='') as fh:
-    w=csv.DictWriter(fh,fieldnames=['platform','title','gist','author','source','url','published','saved','topic']); w.writeheader(); w.writerows(recs)
-# compact for the page: one array per record
-keys=['platform','title','gist','author','source','url','published','saved','topic']
-P={'LinkedIn':0,'Medium':1,'Substack':2,'Instagram':3}
-os.makedirs(sys.argv[1],exist_ok=True)
-with open(os.path.join(sys.argv[1],'library.json'),'w') as fh:
-    fh.write('[\n'+',\n'.join(json.dumps([r[k] for k in keys],ensure_ascii=False) for r in recs)+'\n]')
-print('total',len(recs))
+CUT={'LinkedIn':138,'Instagram':118}  # the sites cut a post's first line at about this length
+URL=re.compile(r'\s*https?://\S+')
+def tidy_title(r):
+    """LinkedIn and Instagram titles are the post's first line: drop links and end on a whole word."""
+    if r.get('platform') not in CUT: return r['title']
+    t=URL.sub('',r['title']).strip()
+    if len(r['title'])>=CUT[r['platform']] and ' ' in t:
+        t=t[:t.rstrip().rfind(' ')].rstrip(' ,.;:-')+'…'
+    if not t:
+        g=URL.sub('',r.get('gist','')).strip()
+        t=(g[:g[:100].rfind(' ')]+'…') if len(g)>100 and ' ' in g[:100] else (g or r['platform']+' post')
+    return t
+def main(out):
+  recs=[]
+  for p in ['linkedin','medium','substack','instagram']:
+      f=os.path.join(PDIR,p+'.json')
+      if not os.path.exists(f): print('missing',p); continue
+      rs=json.load(open(f)); print(p,len(rs)); recs+=rs
+  for r in recs:
+      for k in r:
+          if isinstance(r[k],str): r[k]=r[k].replace('\ufffd','').strip()
+      r['topic']=topic(r)
+      r['title']=tidy_title(r)
+  recs=[r for r in recs if r['title'] or r['url']]
+  from collections import Counter
+  print(Counter(r['topic'] for r in recs).most_common())
+  json.dump(recs,open(os.path.join(D,'library.json'),'w'),ensure_ascii=False)
+  with open(os.path.join(D,'library.csv'),'w',newline='') as fh:
+      w=csv.DictWriter(fh,fieldnames=['platform','title','gist','author','source','url','published','saved','topic']); w.writeheader(); w.writerows(recs)
+  # compact for the page: one array per record
+  keys=['platform','title','gist','author','source','url','published','saved','topic']
+  P={'LinkedIn':0,'Medium':1,'Substack':2,'Instagram':3}
+  os.makedirs(out,exist_ok=True)
+  with open(os.path.join(out,'library.json'),'w') as fh:
+      fh.write('[\n'+',\n'.join(json.dumps([r[k] for k in keys],ensure_ascii=False) for r in recs)+'\n]')
+  print('total',len(recs))
+
+if __name__=='__main__':
+    main(sys.argv[1] if len(sys.argv)>1 else os.path.join(ROOT,'apps','omnisave-web'))

@@ -90,11 +90,11 @@ Reading state (read and progress, New, notes and highlights, sorted topics, brie
 
 ## How the saves were collected (Dec 3 to 4, 2026)
 
-All four lists were read from Chrome on my Mac, already signed in to each site, using the Claude in Chrome extension. Each list was read through the same web requests the site's own page makes when you scroll your saved items, from inside the signed-in tab. Nothing was posted, changed or unsaved on any site. No password, cookie or token was copied out of the browser or stored anywhere.
+All four lists were read from Chrome on a Mac, already signed in to each site, using the Claude in Chrome extension. Each list was read through the same web requests the site's own page makes when you scroll your saved items, from inside the signed-in tab. Nothing was posted, changed or unsaved on any site. No password, cookie or token was copied out of the browser or stored anywhere.
 
 | Platform | Where | How the list was read | Where it ended |
 |----------|-------|------------------------|----------------|
-| LinkedIn | My items > Saved posts | The saved-posts search request the page uses, paged with its own pagination token. The page's "Show more results" button stops early, but the request keeps going. | Three empty pages in a row can come before the true end, so a later pass through the full saved list may find older saves. LinkedIn shows no total. |
+| LinkedIn | My items > Saved posts | The saved-posts search request the page uses, paged with its own pagination token. The page's "Show more results" button stops early, but the request keeps going. | Three empty pages in a row can come before the true end, so a later pass through the full saved list may find older saves. LinkedIn shows no total. Each post's date comes from its activity id, which encodes when it went up. |
 | Medium | Your lists > Reading list | The reading-list request the page uses, paged by offset. | Medium's entry count can be higher than the number of distinct stories: some stories appear more than once, and removed stories leave empty entries. |
 | Substack | Reader > Saved | The reader's saved-posts request, paged with its cursor. | Stops when the site reports no more pages. |
 | Instagram | Profile > Saved > All posts | The saved-posts feed request the web app uses, paged with `max_id`. | Stops when the site reports no more items. Instagram shows no total. |

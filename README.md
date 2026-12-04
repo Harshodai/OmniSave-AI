@@ -11,18 +11,28 @@ OmniSave AI (formerly LocalMash) has two parts:
 
 | Platform  | What the date means |
 |-----------|---------------------|
-| LinkedIn  | How long ago the post went up (approximate) |
+| LinkedIn  | Day the post went up |
 | Instagram | Day the post went up |
 | Substack  | Day it was saved |
 | Medium    | Day the story went up |
-**The saves themselves are not in this repo.** Only the code is here; `data/omnisave/` and `apps/omnisave-web/library.json` are in `.gitignore`.
+**The saves themselves are not in this repo.** Only the code is here. Your data lives in `data/omnisave/`, and the three data files beside the page are in `.gitignore`:
+
+| File | What it holds | Needed for |
+|------|---------------|------------|
+| `apps/omnisave-web/library.json` | One row per save (title, gist, author, link, dates, topic) | Everything |
+| `apps/omnisave-web/fulltext.json` | Full article text for Medium and Substack, keyed by a hash of the link | The reader and Ask (optional) |
+| `apps/omnisave-web/posts.json` | LinkedIn post text and Instagram captions, same keys | The reader and Ask (optional) |
 
 ```bash
-# build the library from data/omnisave/platforms/*.json
+# build library.json from data/omnisave/{linkedin,medium,substack,instagram}.json
 python3 tools/omnisave/combine.py apps/omnisave-web
 # view it
 cd apps/omnisave-web && python3 -m http.server 8000
+# run the tests
+python3 -m unittest discover -s tests -p "test_*.py"
 ```
+
+Served as a plain page, the library, search, filters, reader, notes and highlights all work, and reading state is kept in your browser. **Ask, Research, Interview prep, Think aloud, Claude's dictation and its voice need the page to run as a Claude artifact**, where Claude answers and your state is kept in your private space. Outside one, the mic and read-aloud fall back to the browser's own speech features.
 
 Ask your library: type or say a question, get a streamed answer that cites your saves as [1][2], a strip of source cards above it, and related follow-ups. Think aloud lets you talk freely: Claude works out whether you want an answer, connections, a summary, a plan or a reflection, answers from your saves, and keeps it in Thoughts. Voice uses Claude's dictation and voice inside a Claude artifact, and the browser's speech recognition (Indian English) and voice elsewhere. Full details in [docs/OMNISAVE.md](docs/OMNISAVE.md).
 
