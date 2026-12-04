@@ -39,9 +39,9 @@ Served this way, everything works except Claude's written answer: the Ask box sh
 
 ## Look and motion
 
-The page is laid out as a reading room. At the top, a shelf row per platform draws one thin spine per save at true count, oldest on the left, so the four rows show at a glance how much is on each platform. The spines grow in on load, the ones that match a search or filter stay bright while the rest fade, and the saves an answer cites are drawn full height in ink. Tapping a shelf filters to that platform. Under it, the Ask desk is a full-width mint band with the Ask and Think aloud switch, the box, the mic and the answers. Then the Thoughts history, a sticky search bar with topics, and the card grid.
+The page is laid out as a reading room. At the top, a shelf row per platform draws one thin spine per save at true count, oldest on the left, so the four rows show at a glance how much is on each platform. The spines grow in on load, the ones that match a search or filter stay bright while the rest fade, and the saves an answer cites are drawn full height in ink. Tapping a shelf filters to that platform. Under it, the Ask desk is a full-width mint band with one box, the mic and the answers. Then the Thoughts history, a sticky search bar with topics, and the card grid.
 
-Type is Space Grotesk for titles and figures and Inter for text. Light and dark follow the viewer's theme (`light-dark()` tokens, plus `data-theme`). Motion uses transform and opacity only: staggered card and source-card entrances, a sliding mode switch, a live waveform while the mic listens (faster while words arrive), a streaming caret on answers and a small press on every button. All motion is off under `prefers-reduced-motion`. The grid pages 60 cards at a time, loading more as you scroll.
+Type is Space Grotesk for titles and figures and Inter for text. Light and dark follow the viewer's theme (`light-dark()` tokens, plus `data-theme`). Motion uses transform and opacity only: staggered card and source-card entrances, a live waveform while the mic listens (faster while words arrive), a streaming caret on answers and a small press on every button. All motion is off under `prefers-reduced-motion`. The grid pages 60 cards at a time, loading more as you scroll.
 
 ## Ask your library
 
@@ -50,7 +50,7 @@ It works like Perplexity, over your own saves:
 1. **Retrieve.** Every saved article and post is split into passages of about 1,300 characters (a new passage starts at a heading), each tied to the paragraphs it covers in the reader. Two rankings run in the browser over those passages and are merged by reciprocal rank fusion:
    - **Keywords (BM25)** over the passage text, the save's title (counted twice), heading, author and topic. Text is NFKC-normalised (LinkedIn's bold Unicode letters match), stop words are dropped, words are lightly stemmed, and a small synonym table widens the query (rag to retrieval, eval to evaluation, spark to pyspark, and so on). Claude first rewrites the question into four keyword searches, whose results join the fusion.
    - **Meaning (LSA).** `semantic.json` beside the page is a word map learned from your own library (see [Search by meaning](#search-by-meaning)), so "splitting a database" also finds passages about sharding and partitioning.
-   At most two passages per save go to Claude, 22 for Ask and more for Research and Interview prep.
+   At most two passages per save go to Claude, 22 for a quick answer and 30 for a research brief or interview prep.
 2. **Sources first.** A strip of numbered source cards appears above the answer straight away. Each card opens the post in the reader, inside the page.
 3. **Answer.** Claude (through the artifact `sample` capability, on the viewer's own account, after their consent) answers only from the numbered saves and cites them inline as `[1][2]`. The answer streams in. The call is one user turn (instructions, the last three exchanges, the question and the numbered saves) with `cache: false`, a signal and `onText`, and no other options: an earlier version passed `tools: undefined` and a scripted assistant turn, which the viewer can reject as a malformed request.
 4. **Citations.** Each `[n]` is a button that scrolls to and highlights source card n. Cited sources move to the front of the strip; "+N more" shows the rest.
@@ -60,11 +60,21 @@ It works like Perplexity, over your own saves:
 
 Claude sees only the chosen passages, with each save's title, author, platform and date, never the whole library.
 
-## Think aloud and Thoughts
+## One box
 
-Switch the desk to **Think aloud** to talk freely instead of asking one question. The mic keeps listening through pauses (it stops after 30 seconds if nothing is heard), and nothing is sent until you tap **Think it through**. Claude first works out what you want, one of answer, connections, summary, plan or reflection, shows it as a line ("Plan: You want to pick a first AI agent project"), then answers in that shape from your saves with the same numbered citations.
+There are no mode tabs. Each message is routed in the browser before anything goes to Claude:
 
-Each finished Think aloud answer is kept in **Thoughts**: what you said, the intent, Claude's answer and the cited sources with links. In a Claude artifact it is stored with the `db` capability in the viewer's private space (`data/users/<viewer id>`), which only that viewer can read, not even the artifact's owner. Served as a plain page it is kept in the browser's localStorage. Each thought can be opened, thought about again, or deleted (two taps).
+- **Library requests run locally, with no Claude call**, when the message is short and reads like one: "show unread", "duplicates", "what's new", "in progress", "with notes", "show my Substack saves", "find saves about iceberg", "show everything". They set the same filters as the buttons, say what they did in the thread, and scroll to the list. "Sort the other saves" starts the Sort-with-Claude tool and "brief me on <topic>" writes the topic brief, when the topic matches one of the library's topics.
+- **This week's digest** ("this week's digest", "what did I save this week") answers from one passage of each save new this week (new since the last visit, or dated in the last 7 days; the 25 newest when nothing is that recent), with no search step.
+- **Kinds of answer.** Clear wording picks the kind straight away: interview, prep me, quiz me go to interview prep; research, compare, vs, pros and cons, overview go to a research brief; long typed text, about 25 words or more by voice, or openings like "I keep" or "help me decide" go to think it through. Anything else is sent with Claude's keyword rewrite, which also names the kind (ask, research, interview or think), so one quick call does both.
+- The chosen kind shows as a tag on the answer, and **Answer as** under it redoes the same words as any other kind.
+
+
+## Thinking out loud and Thoughts
+
+Talk or type freely into the same box. The mic sends after a pause: 1.8 seconds while what you've said is short, 3 seconds once it runs past a dozen words, so a long thought isn't cut off mid-sentence (it stops after 12 seconds if nothing is heard). Tapping the mic again stops without sending. A long spoken or typed message goes the think-it-through route: Claude first works out what you want, one of answer, connections, summary, plan or reflection, shows it as a line ("Plan: You want to pick a first AI agent project"), then answers in that shape from your saves with the same numbered citations.
+
+Every finished answer is kept in **Thoughts**: what you asked or said, its kind or intent, Claude's answer and the cited sources with links. In a Claude artifact it is stored with the `db` capability in the viewer's private space (`data/users/<viewer id>`), which only that viewer can read, not even the artifact's owner. Served as a plain page it is kept in the browser's localStorage. Each one can be opened, asked again, or deleted (two taps).
 
 ## Voice
 

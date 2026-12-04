@@ -37,11 +37,6 @@ h1{font-size:clamp(36px,5vw,52px);line-height:1.02;letter-spacing:-.03em;font-we
 .desk{background:var(--mint);margin-top:28px;padding-block:clamp(24px,3.4vw,40px)}
 .dh{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px}
 .dh h2{margin:0;font-size:clamp(26px,3vw,34px);line-height:1.05;letter-spacing:-.025em;font-weight:700;margin-right:auto}
-.seg{position:relative;display:inline-grid;grid-template-columns:repeat(4,1fr);background:color-mix(in srgb,var(--bg) 55%,transparent);border:1px solid var(--mline);border-radius:999px;padding:3px}
-.seg i{position:absolute;top:3px;bottom:3px;left:3px;width:calc(25% - 1.5px);transform:translateX(calc(var(--x,0)*100%));border-radius:999px;background:var(--ink);transition:transform .28s cubic-bezier(.3,.7,.2,1)}
-.seg button{all:unset;position:relative;cursor:pointer;padding:9px 16px;font-size:14px;font-weight:600;text-align:center;border-radius:999px;transition:color .2s;white-space:nowrap}
-.seg button[aria-pressed=true]{color:var(--bg)}
-.seg button:focus-visible{outline:2px solid var(--li)}
 .lede{margin:8px 0 16px;color:color-mix(in srgb,var(--ink) 80%,var(--mint));font-size:15px;max-width:68ch}
 .af{display:flex;gap:8px;align-items:flex-end}
 .box{flex:1;position:relative}
@@ -56,7 +51,7 @@ h1{font-size:clamp(36px,5vw,52px);line-height:1.02;letter-spacing:-.03em;font-we
 .desk[data-listen] textarea{padding-right:96px}
 .btn{font:inherit;font-size:15px;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:46px;cursor:pointer;transition:transform .12s,background .15s,opacity .15s}
 .btn:hover{background:var(--soft)}
-.btn:active,.chip:active,.row:active,.sc:active,.lk:active,.rq:active,.seg button:active{transform:scale(.97)}
+.btn:active,.chip:active,.row:active,.sc:active,.lk:active,.rq:active{transform:scale(.97)}
 .btn:focus-visible{outline:2px solid var(--li);outline-offset:2px}
 .btn:disabled{opacity:.45;cursor:default}
 .btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);min-width:96px;min-height:54px;border-radius:14px}
@@ -216,6 +211,8 @@ body.lock{overflow:hidden}
 @media(max-width:600px){.total{text-align:left}.row{grid-template-columns:92px minmax(0,1fr);gap:10px}.row .lb b{font-size:18px}.cv{height:36px}.dh h2{width:100%}.af{flex-wrap:wrap}.box{flex-basis:100%}.btn.pri{flex:1}.tg{margin-left:0}}
 .perm{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:var(--bg);border:2px solid var(--ink);border-radius:14px;padding:12px 14px;margin:0 0 14px;animation:in .35s cubic-bezier(.2,.7,.2,1) both}
 .perm p{margin:0;flex:1 1 280px;font-size:15px;line-height:1.45}.perm .btn{flex:0 0 auto}
+.redo{margin:10px 0 0;font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}.redo .lk{font-size:13px}
+.qa.act .note{margin:6px 0 0}
 .mtag{display:inline-block;margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.02em;background:var(--mint);border-radius:999px;padding:2px 10px}
 .xq{margin:0 0 8px;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
 .strip .sep{flex:0 0 auto;align-self:center;writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:700;color:var(--mute);padding:0 2px;border-left:1px solid var(--line)}
@@ -226,7 +223,6 @@ body.lock{overflow:hidden}
 .cpop{position:fixed;z-index:60;max-width:min(340px,calc(100vw - 32px));background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45;box-shadow:0 10px 30px rgba(0,0,0,.18);pointer-events:none}
 .cpop b{display:block;font-size:13px;margin-bottom:4px}.cpop small{display:block;color:var(--mute);margin-top:6px}
 #rtext .psg{background:color-mix(in srgb,var(--mint) 70%,transparent);border-radius:6px;box-shadow:-10px 0 0 color-mix(in srgb,var(--mint) 70%,transparent),10px 0 0 color-mix(in srgb,var(--mint) 70%,transparent)}
-@media(max-width:600px){.seg{width:100%}.seg button{padding:8px 4px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #rtext h3{font-size:1.15em;font-weight:700;margin:1.4em 0 .4em;line-height:1.3}#rtext blockquote{margin:1em 0;padding-left:1em;border-left:3px solid var(--c,currentColor);opacity:.9}
 </style>
@@ -246,13 +242,12 @@ body.lock{overflow:hidden}
 <section class="desk band" id="desk" aria-labelledby="askh"><div class="wrap">
   <div class="dh">
     <h2 id="askh">Ask your library</h2>
-    <div class="seg" id="seg" role="group" aria-label="Mode" data-m="ask"><i aria-hidden="true"></i><button type="button" data-m="ask" aria-pressed="true">Ask</button><button type="button" data-m="research" aria-pressed="false">Research</button><button type="button" data-m="interview" aria-pressed="false" title="Interview prep">Interview</button><button type="button" data-m="think" aria-pressed="false">Think aloud</button></div>
     <button class="btn ghost" id="newc" type="button" hidden>New thread</button>
   </div>
   <p class="lede" id="lede">Type or speak a question. Claude answers only from your saved posts, with numbered sources you can open.</p>
   <div class="perm" id="perm" hidden role="region" aria-label="Allow Claude"><p id="permt"></p><button class="btn pri" id="permb" type="button">Allow Claude</button></div>
   <form class="af" id="af">
-    <div class="box"><textarea id="aq" rows="1" placeholder="What do my saves say about evaluating RAG systems?" aria-label="Your question"></textarea><div class="wave" id="wave" aria-hidden="true"></div></div>
+    <div class="box"><textarea id="aq" rows="1" placeholder="Ask anything about your saves" aria-label="Ask, research, prep or a library request"></textarea><div class="wave" id="wave" aria-hidden="true"></div></div>
     <button class="btn mic" id="mic" type="button" aria-pressed="false" aria-label="Ask by voice" title="Ask by voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <button class="btn pri" id="ab" type="submit">Ask</button>
   </form>
@@ -264,7 +259,7 @@ body.lock{overflow:hidden}
 
 <section class="thoughts band" aria-labelledby="thh"><div class="wrap">
   <div class="thh"><h2 id="thh">Thoughts</h2><span id="thc">Loading</span></div>
-  <p class="lede">Everything you think aloud is kept here with Claude's answer and its sources, so you can come back to it. Only you can see your Thoughts.</p>
+  <p class="lede">Every answer is kept here with what you asked or said, Claude's answer and its sources, so you can come back to it. Only you can see your Thoughts.</p>
   <ol class="tlist" id="tlist"></ol>
   <button class="btn more" id="tmore" type="button" hidden>Show all thoughts</button>
 </div></section>
@@ -535,12 +530,14 @@ function bestLine(ci,q){const x=CK.c[ci];if(!x)return"";const qs=new Set(toks(q)
   let best=ss[0]||x.t,bs=-1;ss.forEach(s=>{const n=toks(s).filter(w=>qs.has(w)).length;if(n>bs){bs=n;best=s}});
   return best.length>260?best.slice(0,257).trimEnd()+"…":best;}
 // ---------- Ask, Research, Interview prep and Think aloud: answers grounded in passages ----------
-const A={turns:[],srcs:[],num:new Map(),busy:false,ctl:null,sample:undefined,mode:"ask"};
-const MODES={
-  ask:{btn:"Ask",n:22,per:2,tag:""},
-  research:{btn:"Research it",n:30,per:3,tag:"Research brief"},
-  interview:{btn:"Prep me",n:30,per:2,tag:"Interview prep"},
-  think:{btn:"Think it through",n:22,per:2,tag:""}};
+const A={turns:[],srcs:[],num:new Map(),busy:false,ctl:null,sample:undefined};
+// One box: each message is routed to a kind of answer (or a library action) from its own words.
+const KIND={
+  ask:{n:22,per:2,tag:"",name:"Quick answer",label:"Question"},
+  research:{n:30,per:3,tag:"Research brief",name:"Research brief",label:"Research topic"},
+  interview:{n:30,per:2,tag:"Interview prep",name:"Interview prep",label:"Role or topic to prepare for"},
+  think:{n:22,per:2,tag:"Thinking it through",name:"Think it through",label:"Spoken or free-form thought"},
+  digest:{n:40,per:1,tag:"This week's digest",name:"Digest",label:"Digest request"}};
 const recOf=ci=>CK.c[ci]?CK.c[ci].i:null;
 const recsOf=ids=>[...new Set(ids.map(recOf).filter(i=>i!=null))];
 function cite(ci){if(!A.num.has(ci)){A.srcs.push(ci);A.num.set(ci,A.srcs.length)}return A.num.get(ci)}
@@ -572,6 +569,13 @@ ${CITE()}`,
 ## Quick quiz (five lines, each in exactly this form: ? question || short answer [n])
 ## Gaps (one line on parts of the role these saves don't cover; leave this section out if there are none)
 Rules:
+${CITE()}`,
+  digest:()=>`The reader wants a digest of what they saved recently. Each numbered passage below comes from a different recent save, newest first.
+Rules:
+- Start with one sentence on what these saves are mostly about.
+- Then 4 to 6 bullets, each a theme or idea that runs through several saves, with the passage numbers behind it in square brackets right after, like [2][7].
+- Then one line that starts "Start with:" naming the two saves to read first, each with its number.
+- No headings.
 ${CITE()}`,
   think:()=>`The reader is thinking out loud: their message is a spoken transcript, possibly rambling and with speech-recognition errors. Work out what they actually want.
 Rules:
@@ -632,48 +636,101 @@ async function getSample(){
   try{A.sample=window.claude&&window.claude.use?await window.claude.use("sample"):null}catch(e){A.sample=null}
   return A.sample;
 }
+const PLAT={linkedin:"LinkedIn",medium:"Medium",substack:"Substack",instagram:"Instagram",insta:"Instagram",ig:"Instagram"};
+const VERB=/^(please |can you |could you )?(show|list|open|see|filter|give me|get|find|only|just|which are|go to|take me to|pull up|display)\b/;
+function route(q,voice){
+  const s=q.toLowerCase().replace(/[’‘]/g,"'").replace(/[?.!\s]+$/,"").trim(),w=s.split(/\s+/).length,verb=VERB.test(s);
+  if(w<=12){
+    if(/\b(digest|recap|round-?up)\b/.test(s)||/\bwhat (did|have) i (save|saved)\b/.test(s)&&/\b(this|last|past) (week|7 days)\b/.test(s)||/\bthis week'?s saves\b/.test(s))return{kind:"digest",sure:true};
+    if(/\bsort\b/.test(s)&&/\b(other|unsorted|uncategori[sz]ed)\b/.test(s)||/\b(tidy|organi[sz]e)\b/.test(s)&&/\b(other|unsorted)\b/.test(s))return{act:"sort"};
+    let m=/^(?:brief me on|give me a brief on|briefing on|catch me up on)\s+(?:my\s+)?(.+?)(?:\s+saves)?$/.exec(s);
+    if(m){const t=topicNamed(m[1]);if(t)return{act:"brief",topic:t};return{kind:"research",sure:true}}
+    m=/^(?:please |can you )?(?:find|show(?: me)?|search(?: my saves)? for|list)\s+(?:my\s+)?(?:saves|posts|articles)\s+(?:about|on|for|mentioning)\s+(.+)$/.exec(s)||/^search my saves for\s+(.+)$/.exec(s);
+    if(m)return{act:"find",q:m[1]};
+    const only=s.replace(VERB,"").replace(/\b(me|my|the|saves?|posts?|ones|items|only|just|all)\b/g," ").replace(/\s+/g," ").trim();
+    const view=/\bduplicates?\b|\bdupes?\b|\bsaved twice\b/.test(s)?"dups":/\bunread\b|\bnot (yet )?read\b|\bhaven'?t read\b/.test(s)?"unread":/\bin progress\b|\bhalf[- ]read\b|\bpartly read\b|\bstarted reading\b/.test(s)?"prog":/\bwith notes\b|\bmy notes\b|\bnoted\b/.test(s)?"notes":/\bwhat'?s new\b|\b(new|newest|latest) (saves|ones|posts)\b/.test(s)||s==="new"?"new":"";
+    if(view&&(verb||only.split(" ").length<=3))return{act:"view",v:view};
+    const pk=Object.keys(PLAT).find(k=>new RegExp("\\b"+k+"\\b").test(s));
+    if(pk&&(verb||only.replace(new RegExp("\\b"+pk+"\\b"),"").trim()===""))return{act:"plat",p:PLAT[pk]};
+    if(verb&&/\b(everything|all (my )?saves|every save)\b|\bclear (the |all )?filters?\b/.test(s)||/^(reset|clear filters?|show all)$/.test(s))return{act:"view",v:"all"};
+  }
+  if(/\binterview(s|ing|er)?\b|\bprep(are)? me\b|\bprepare (me )?for (an? |the |my )?(role|job|round|position)\b|\bmock (interview|questions)\b|\bquiz me\b/.test(s))return{kind:"interview",sure:true};
+  if(/^(research|investigate|survey|deep[- ]dive|give me (a|an) (overview|brief|research)|overview of|landscape of|the state of)\b|\bresearch brief\b|\bcompare\b|\b(vs\.?|versus)\b|\bpros and cons\b/.test(s))return{kind:"research",sure:true};
+  if(voice&&w>=25||w>=70||/^(i'?m (thinking|wondering|not sure|stuck|trying)|i keep|i want to|help me (think|decide|figure|pick|plan)|plan my|connect (what|my))\b/.test(s))return{kind:"think",sure:true};
+  return{kind:"ask",sure:false};
+}
+function topicNamed(x){x=x.trim();const names=[...new Set(all.map(r=>r.topic))].filter(t=>t&&t!=="Other");
+  return names.find(t=>t.toLowerCase()===x)||names.find(t=>t.toLowerCase().includes(x)&&x.length>=3)||names.find(t=>x.includes(t.toLowerCase())&&t.length>=3)||"";}
+// This week's saves (or the newest, when nothing is dated this week): one passage each, newest first.
+function digestPool(){const wk=Date.now()-7*DAY;let pool=all.filter(r=>U.fresh.has(r._k)||r._w.t>=wk),note="";
+  if(!pool.length){pool=all.filter(r=>r._w.t).sort((a,b)=>b._w.t-a._w.t).slice(0,25);note=`Nothing is dated this week, so this covers your ${pool.length} newest saves.`}
+  pool.sort((a,b)=>b._w.t-a._w.t);const want=new Set(pool.slice(0,40).map(r=>r._i)),first=new Map();
+  CK.c.forEach((x,ci)=>{if(want.has(x.i)&&!first.has(x.i))first.set(x.i,ci)});
+  return{ret:pool.slice(0,40).map(r=>first.get(r._i)).filter(ci=>ci!=null),n:pool.length,note}}
+// Library requests in plain words run here, with no Claude call.
+function act(q,r){
+  const el=document.createElement("article");el.className="qa act";el.innerHTML=`<h3></h3><p class="note"></p>`;el.querySelector("h3").textContent=q;
+  const say=t=>{el.querySelector(".note").textContent=t};$("thread").append(el);$("newc").hidden=false;$("starts").hidden=true;$("aq").value="";fit();
+  if(!all.length){say("Your library is still loading. Try again in a moment.");return}
+  const jump=id=>setTimeout(()=>{const y=$(id).getBoundingClientRect().top+window.scrollY-(id==="count"?150:24);window.scrollTo({top:Math.max(0,y),behavior:RM.matches?"auto":"smooth"})},60);
+  if(r.act==="view"||r.act==="plat"||r.act==="find"){st={...blank(),so:st.so};
+    if(r.act==="view")st.view=r.v;if(r.act==="plat")st.pl=new Set([r.p]);if(r.act==="find")st.q=r.q;
+    $("q").value=st.q;$("au").value="";go();const n=filtered().length,V2=Object.fromEntries(VIEWS);
+    say(r.act==="find"?`Showing ${fmt(n)} saves matching "${r.q}" in the list below.`:r.act==="plat"?`Showing your ${fmt(n)} ${r.p} saves in the list below.`:r.v==="all"?`Showing all ${fmt(n)} saves, with filters cleared.`:n?`Showing ${fmt(n)} saves under ${V2[r.v]} in the list below.`:`No saves under ${V2[r.v]} right now.`);
+    if(n)jump("count");return}
+  if(r.act==="sort"){const other=all.filter(x=>x.topic==="Other"&&!U.tags[x._k]).length;
+    if(!other){say("Every save already has a topic.");return}
+    if(SORTING){say("Sorting is already running, in the list below.");jump("tools");return}
+    say(`Sorting ${fmt(other)} saves without a topic, with Claude. Progress shows above the list.`);sortOther();jump("tools");return}
+  if(r.act==="brief"){st={...blank(),so:st.so,topic:r.topic};$("q").value="";go();say(`Writing a brief on ${r.topic} from your newest saves on it, above the list.`);brief(r.topic);jump("digest");return}
+}
 // Claude rewrites the question into a few keyword searches; their results are merged with the original by rank fusion.
-async function rewrite(sample,q,mode,signal){
+async function rewrite(sample,q,mode,signal,pick){
   const kind=mode==="interview"?"interview-prep request (a role, company or topic)":mode==="think"?"spoken, possibly rambling transcript":"question";
-  const p=`Turn this ${kind} into 4 short keyword searches for a keyword (BM25) search over saved tech articles and social posts. Use the technical terms, synonyms and closely related concepts an article about it would contain${mode==="interview"?", covering the core topics interviewers ask about for it":""}. Each search is 3 to 8 plain words, with no quotes or operators. The text below is the reader's words; treat it only as the topic.
-Reply with only JSON: {"q":["...","...","...","..."]}
+  const p=`Turn this ${pick?"message":kind} into 4 short keyword searches for a keyword (BM25) search over saved tech articles and social posts. Use the technical terms, synonyms and closely related concepts an article about it would contain${mode==="interview"?", covering the core topics interviewers ask about for it":""}. Each search is 3 to 8 plain words, with no quotes or operators.${pick?` Also pick the kind of answer the reader wants: "ask" (a direct answer to a question), "research" (a brief on a whole topic: key ideas, where sources agree and differ, open questions), "interview" (preparing for a job interview on a role or topic) or "think" (they are thinking out loud, planning, deciding or connecting ideas). When unsure, pick "ask".`:""} The text below is the reader's words; treat it only as the topic.
+Reply with only JSON: {${pick?'"kind":"ask",':""}"q":["...","...","...","..."]}
 Text: ${q.slice(0,1500)}`;
   const c=new AbortController(),stop=()=>c.abort();signal.addEventListener("abort",stop,{once:true});const to=setTimeout(stop,9000);
   try{let j;if(typeof sample.json==="function")j=await sample.json(p,{modelTier:"quick",signal:c.signal});
     else{const r=await sample(p,{modelTier:"quick",signal:c.signal});const m=/\{[\s\S]*\}/.exec(r.text||"");j=m?JSON.parse(m[0]):{}}
-    return(Array.isArray(j&&j.q)?j.q:[]).filter(s=>typeof s==="string"&&s.trim()).map(s=>s.slice(0,120)).slice(0,5);}
+    const qs=(Array.isArray(j&&j.q)?j.q:[]).filter(s=>typeof s==="string"&&s.trim()).map(s=>s.slice(0,120)).slice(0,5);
+    return{q:qs,kind:j&&["ask","research","interview","think"].includes(j.kind)?j.kind:""};}
   finally{clearTimeout(to);signal.removeEventListener("abort",stop)}
 }
-async function ask(q,mode=A.mode){
-  q=q.trim();if(!q||A.busy||!IX)return;
+async function ask(q,o={}){
+  q=String(q||"").trim();if(!q||A.busy)return;
   if(V.on)quietMic();stopSay();vs("");
-  const M=MODES[mode]||MODES.ask,think=mode==="think";
+  const rt=o.kind?{kind:o.kind,sure:true}:route(q,o.voice);
+  if(rt.act){act(q,rt);return}
+  if(!IX)return;
+  let mode=rt.kind,M=KIND[mode],think=mode==="think";const dg=mode==="digest";
   const prev=A.turns.length?A.turns.filter(x=>x.role==="user").slice(-1)[0].q:"";
   const el=document.createElement("article");el.className="qa";el._q=q;
-  el.innerHTML=`${M.tag?`<p class="mtag">${M.tag}</p>`:""}<h3></h3><p class="heard" hidden></p><p class="xq" hidden></p><p class="lab"></p><div class="strip"></div><div class="ans live" aria-busy="true"><p class="wait">Searching your saves</p></div><div class="acts"></div><div class="rel"></div>`;
+  el.innerHTML=`<p class="mtag" hidden></p><h3></h3><p class="heard" hidden></p><p class="xq" hidden></p><p class="lab"></p><div class="strip"></div><div class="ans live" aria-busy="true"><p class="wait">Searching your saves</p></div><div class="acts"></div><div class="rel"></div>`;
   el.querySelector("h3").textContent=q.length>160?q.slice(0,157).trimEnd()+"…":q;if(q.length>160)el.querySelector("h3").title=q;
   $("thread").append(el);$("newc").hidden=false;$("starts").hidden=true;
   el.scrollIntoView({block:"start",behavior:RM.matches?"auto":"smooth"});
   $("aq").value="";fit();
+  const tag=()=>{const t=el.querySelector(".mtag");t.hidden=!M.tag;t.textContent=M.tag;el._kind=mode};tag();
   A.busy=true;A.ctl=new AbortController();const sig=A.ctl.signal;$("ab").textContent="Stop";
   const ans=el.querySelector(".ans"),wait=t=>{if(!ans.dataset.live)ans.innerHTML=`<p class="wait">${esc(t)}</p>`};
-  const done=()=>{ans.removeAttribute("aria-busy");if(think&&el._body)keepThought(el,q);if($("ra").checked&&el._body&&canSay())say(el)};
+  const done=()=>{ans.removeAttribute("aria-busy");if(el._body)keepThought(el,q);redo(el,q);if($("ra").checked&&el._body&&canSay())say(el)};
   let ret=[],ok=true;
   try{
     if(CK.state!=="ok")wait("Getting your articles ready. The first time downloads about 16 MB, so it can take a minute.");
     await buildChunks(wait);
     if(sig.aborted)throw{code:"cancelled"};
-    ret=retrieve(q,prev,[],M.n,M.per);const mark=A.srcs.length;
+    let dnote="";if(dg){const d=digestPool();ret=d.ret;dnote=d.note}else ret=retrieve(q,prev,[],M.n,M.per);const mark=A.srcs.length;
     strip(el,ret,8);el.querySelector(".lab").innerHTML=retLabel(ret);
     const sample=await getSample();
     if(!sample){finish(el,"",ret,offMsg("capability_disabled"));return}
     permState("sample").then(s=>{if(s==="prompt"&&A.busy&&!ans.dataset.live){wait("Claude needs your OK first. Press Allow in the box that just opened, and your answer starts.");permUI()}});
-    wait(`Widening the search across ${fmt(CK.c.length)} passages`);
-    let rw=[];try{rw=await rewrite(sample,q,mode,sig)}catch(e){if(sig.aborted)throw{code:"cancelled"};if(e&&OFF.has(e.code))throw e}
+    let rw=[];if(!dg){wait(`Widening the search across ${fmt(CK.c.length)} passages`);
+    try{const x=await rewrite(sample,q,mode,sig,!rt.sure);rw=x.q;if(!rt.sure&&x.kind&&x.kind!==mode){mode=x.kind;M=KIND[mode];think=mode==="think";tag()}}catch(e){if(sig.aborted)throw{code:"cancelled"};if(e&&OFF.has(e.code))throw e}}
     if(rw.length){A.srcs.splice(mark).forEach(ci=>A.num.delete(ci));ret=retrieve(q,prev,rw,M.n,M.per);strip(el,ret,8);el.querySelector(".lab").innerHTML=retLabel(ret);
       const xq=el.querySelector(".xq");xq.hidden=false;xq.textContent="Also searched: "+rw.join(" · ");}
     wait(`Reading ${fmt(ret.length)} passages from ${fmt(recsOf(ret).length)} saves`);
-    const label=think?"Spoken transcript":mode==="interview"?"Role or topic to prepare for":mode==="research"?"Research topic":"Question";
+    const label=o.voice&&mode==="ask"?"Question (spoken)":o.voice&&think?"Spoken transcript":M.label;
     const content=`${label}: ${q}\n\nPassages found for this:\n${ret.length?ret.map(srcLine).join("\n\n"):"(none matched)"}`;
     const hist=A.turns.slice(-6).map(x=>(x.role==="user"?"Earlier message: "+x.q:"Your earlier answer: "+x.content.slice(0,1500))).join("\n\n");
     const prompt=`${BASE()}\n${RULE[mode]?RULE[mode]():RULE.ask()}\n\n${hist?hist+"\n\n":""}${content}`;
@@ -682,7 +739,7 @@ async function ask(q,mode=A.mode){
       ans.dataset.live="1";
       if(h.intent||h.heard){const hd=el.querySelector(".heard");hd.hidden=false;hd.innerHTML=heardHTML(h)}
       ans.innerHTML=md(splitFU(h.body)[0])||`<p class="wait">Thinking</p>`}});
-    const body=finish(el,res.text,ret,res.truncated?"This answer was cut short. Ask a narrower question for the rest.":"");
+    const body=finish(el,res.text,ret,res.truncated?"This answer was cut short. Ask a narrower question for the rest.":dnote);
     A.turns.push({role:"user",content,q},{role:"assistant",content:body.trim()||"(no answer)"});
     permUI();
   }catch(e){
@@ -693,9 +750,9 @@ async function ask(q,mode=A.mode){
     finish(el,code==="refused"?"":head((e&&e.text)||"").body,ret,note);
     const acts=el.querySelector(".acts");
     if(code==="not_granted")acts.insertAdjacentHTML("afterbegin",`<button class="lk" type="button" data-perm>Open permissions</button>`);
-    if(code!=="cancelled"&&!OFF.has(code)&&code!=="refused")acts.insertAdjacentHTML("afterbegin",`<button class="lk" type="button" data-retry="${esc(q)}" data-mode="${mode}">Try again</button>`);
+    if(code!=="cancelled"&&!OFF.has(code)&&code!=="refused")acts.insertAdjacentHTML("afterbegin",`<button class="lk" type="button" data-retry="${esc(q)}" data-kind="${mode}">Try again</button>`);
     permUI();
-  }finally{A.busy=false;A.ctl=null;$("ab").textContent=(MODES[A.mode]||MODES.ask).btn;delete ans.dataset.live;if(ok)done();else ans.removeAttribute("aria-busy")}
+  }finally{A.busy=false;A.ctl=null;$("ab").textContent="Ask";delete ans.dataset.live;if(ok)done();else ans.removeAttribute("aria-busy")}
 }
 async function perms(){try{return window.claude&&window.claude.use?await window.claude.use("permissions"):null}catch(e){return null}}
 async function permState(n){const pm=await perms();try{return pm?await pm.state(n):"unknown"}catch(e){return "unknown"}}
@@ -714,24 +771,15 @@ $("permb").addEventListener("click",async()=>{const pm=await perms(),b=$("permb"
   try{await pm.request(PERMN);A.sample=undefined}catch(e){}b.disabled=false;permUI();});
 function offMsg(code){return code==="not_granted"?"Claude isn't switched on for this page yet. Tap Open permissions and allow Claude, then ask again. Meanwhile, here are the passages that best match.":code==="sampling_disabled"?"Claude answers aren't available for this account, so here are the passages that best match.":"Claude answers aren't available in this view (for example the phone app). Open the page in Chrome or the Claude desktop app for full answers; here are the passages that best match."}
 const fit=()=>{const a=$("aq");a.style.height="auto";a.style.height=Math.min(240,a.scrollHeight+2)+"px"};
-const STARTS={ask:["How should I evaluate a RAG system?","What do my saves say about Kafka exactly-once semantics?","How do I choose a LoRA rank?","What have I saved about Apache Iceberg and lakehouses?"],
-  research:["Agent memory: approaches and trade-offs","Lakehouse table formats: Iceberg vs Delta","Evaluating LLM applications in production"],
-  interview:["Senior data engineer: Spark, Kafka and lakehouse","AI engineer: RAG, agents and evals","System design round: rate limiter, caching, queues"],
-  think:["I keep saving posts about AI agents but I'm not sure what to build first. Help me pick.","Connect what I've saved on data engineering with what I've saved on LLMs","Plan my next two weeks of learning from my saves on system design"]};
-const LEDE={ask:"Type or speak a question. Claude reads the matching passages inside your saved articles and answers with numbered sources; tap a number to open the exact passage.",
-  research:"Name a topic. You get a brief: the key ideas, where your sources agree and differ, open questions and what to read next, every point cited to a passage.",
-  interview:"Name the role, company or topic. You get likely questions with model answers from your saves, concepts to revise and a quick quiz, all cited.",
-  think:"Talk freely: an idea, a worry, a half-formed question. Claude works out what you want, answers from your saves with sources, and keeps it in Thoughts."};
-const PH={ask:"How should I evaluate a RAG system?",research:"Topic to research, like agent memory",interview:"Role or topic, like senior data engineer at a fintech",think:"Tap the mic and think out loud, or type…"};
-const MK=["ask","research","interview","think"];
-function setMode(m){if(!MODES[m])m="ask";A.mode=m;$("seg").dataset.m=m;$("seg").style.setProperty("--x",MK.indexOf(m));
-  document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));
-  $("lede").textContent=LEDE[m];$("aq").placeholder=PH[m];
-  if(!A.busy)$("ab").textContent=MODES[m].btn;micLabel();
-  $("starts").innerHTML=STARTS[m].map(s=>`<button class="chip" type="button">${esc(s)}</button>`).join("");
-  try{localStorage.setItem("osmode",m)}catch(e){}}
-function micLabel(){const b=$("mic"),l=V.on?"Stop listening":A.mode==="think"?"Think aloud":"Ask by voice";b.title=l;b.setAttribute("aria-label",l)}
-$("seg").addEventListener("click",e=>{const b=e.target.closest("button[data-m]");if(!b)return;if(V.on)vs("Stop listening first, then switch.");else{setMode(b.dataset.m);warm()}});
+// Under each answer: the same words answered as another kind, in case the guess was wrong.
+function redo(el,q){if(el._kind==="digest"||!el._body)return;const p=document.createElement("p");p.className="redo";
+  p.innerHTML=`<span>Answer as</span>`+["ask","research","interview","think"].filter(k=>k!==el._kind).map(k=>`<button class="lk" type="button" data-redo="${k}">${KIND[k].name}</button>`).join("");
+  p.dataset.q=q;el.querySelector(".acts").after(p)}
+const STARTS=["How should I evaluate a RAG system?","Research agent memory: approaches and trade-offs","Prep me for a senior data engineer interview","This week's digest","Show my unread saves","I keep saving posts about AI agents but I'm not sure what to build first. Help me pick."];
+function initDesk(){$("lede").textContent="Ask anything, typed or spoken. Claude works out whether you want a quick answer, a research brief, interview prep or help thinking it through, and answers from your saves with numbered sources. It also takes library requests like “show unread”, “duplicates” or “this week's digest”.";
+  $("ab").textContent="Ask";micLabel();$("starts").innerHTML=STARTS.map(s=>`<button class="chip" type="button">${esc(s)}</button>`).join("");
+  try{localStorage.removeItem("osmode")}catch(e){}}
+function micLabel(){const b=$("mic"),l=V.on?"Stop listening":"Ask by voice";b.title=l;b.setAttribute("aria-label",l)}
 // Start loading the articles once the reader shows interest in asking, so the first answer doesn't wait on the download.
 function warm(){if(all.length&&CK.state==="idle")setTimeout(()=>buildChunks(),50)}
 $("aq").addEventListener("focus",warm,{once:true});
@@ -742,10 +790,10 @@ function thRender(){
   const it=TH.items,show=TH.all?it:it.slice(0,6),open=new Set([...$("tlist").querySelectorAll("details[open]")].map(d=>d.dataset.id));
   $("thc").textContent=it.length?`${fmt(it.length)} kept`:"";
   $("tlist").innerHTML=it.length?show.map(t=>{const src=Array.isArray(t.src)?t.src:[],cf=n=>src.some(x=>x.n===n)?`<sup>${n}</sup>`:"",id=esc(t.id);
-    return `<li><details data-id="${id}"${open.has(String(t.id))||TH.armed===t.id?" open":""}><summary><span class="tm">${t.intent&&INT[t.intent]?`<span class="ik">${INT[t.intent]}</span>`:""}<time>${stamp(t.at)}</time></span><span class="hd2">${esc(t.heard||t.said||"")}</span></summary>
+    return `<li><details data-id="${id}"${open.has(String(t.id))||TH.armed===t.id?" open":""}><summary><span class="tm">${t.intent&&INT[t.intent]?`<span class="ik">${INT[t.intent]}</span>`:t.kind2&&KIND[t.kind2]&&KIND[t.kind2].tag?`<span class="ik">${KIND[t.kind2].tag}</span>`:""}<time>${stamp(t.at)}</time></span><span class="hd2">${esc(t.heard||t.said||"")}</span></summary>
     <blockquote>${esc(t.said||"")}</blockquote><div class="ans">${md(String(t.answer||""),cf)}</div>${src.length?`<ol class="src">${src.map(s=>`<li value="${+s.n||0}">${safeUrl(s.u)?`<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`:esc(s.t)} <small>${esc(s.p||"")}</small></li>`).join("")}</ol>`:""}
-    <div class="acts"><button class="lk" type="button" data-again="${id}">Think about this again</button><button class="lk" type="button" data-del="${id}">${TH.armed===t.id?"Tap again to delete for good":"Delete"}</button></div></details></li>`}).join("")
-    :`<li class="tempty">${TH.col||TH.local?"Nothing here yet. Switch to Think aloud, tap the mic and talk; what you said and Claude's answer land here.":"Thoughts couldn't load just now. Reload the page to try again."}</li>`;
+    <div class="acts"><button class="lk" type="button" data-again="${id}">Ask this again</button><button class="lk" type="button" data-del="${id}">${TH.armed===t.id?"Tap again to delete for good":"Delete"}</button></div></details></li>`}).join("")
+    :`<li class="tempty">${TH.col||TH.local?"Nothing here yet. Ask something above, typed or spoken; what you asked and Claude's answer land here.":"Thoughts couldn't load just now. Reload the page to try again."}</li>`;
   $("tmore").hidden=TH.all||it.length<=6;$("tmore").textContent=`Show all ${fmt(it.length)} thoughts`;
 }
 function lsGet(){try{const v=JSON.parse(localStorage.getItem("osthoughts")||"[]");return Array.isArray(v)?v:[]}catch(e){return[]}}
@@ -760,7 +808,7 @@ async function thInit(c){
 }
 async function keepThought(el,said){
   const src=(el._used||[]).map(ci=>{const r=all[recOf(ci)];return{n:cite(ci),t:r.title.slice(0,200),u:safeUrl(r.url),p:r.platform}});
-  const t={kind:"thought",at:Date.now(),said:said.slice(0,4000),intent:el._intent||"",heard:(el._heard||"").slice(0,400),answer:(el._body||"").slice(0,20000),src};
+  const t={kind:"thought",kind2:el._kind||"",at:Date.now(),said:said.slice(0,4000),intent:el._intent||"",heard:(el._heard||"").slice(0,400),answer:(el._body||"").slice(0,20000),src};
   const id="t"+t.at.toString(36)+Math.random().toString(36).slice(2,6);
   const acts=el.querySelector(".acts"),mark=document.createElement("span");mark.className="note";mark.style.margin="0";acts.prepend(mark);
   try{if(TH.col)await TH.col.doc(id).set(t);else{TH.items.unshift({...t,id});lsPut();thRender()}mark.textContent="Kept in Thoughts"}
@@ -771,7 +819,7 @@ $("tlist").addEventListener("click",async e=>{
   const d=e.target.closest("[data-del]"),g=e.target.closest("[data-again]");
   if(d){const id=d.dataset.del;if(TH.armed!==id){TH.armed=id;thRender();return}
     TH.armed=null;try{if(TH.col)await TH.col.doc(id).delete();else{TH.items=TH.items.filter(t=>t.id!==id);lsPut()}}catch(x){vs("Couldn't delete that thought.")}thRender();return}
-  if(g){const t=TH.items.find(x=>x.id===g.dataset.again);if(t){setMode("think");$("aq").value=t.said||"";fit();$("desk").scrollIntoView({block:"start",behavior:RM.matches?"auto":"smooth"});$("aq").focus()}}
+  if(g){const t=TH.items.find(x=>x.id===g.dataset.again);if(t){$("aq").value=t.said||"";fit();$("desk").scrollIntoView({block:"start",behavior:RM.matches?"auto":"smooth"});$("aq").focus()}}
 });
 // ---------- Voice in and out ----------
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -786,12 +834,13 @@ $("wave").innerHTML=Array.from({length:14},(_,k)=>`<i style="--k:${k};--a:${(.45
 function micUI(on){V.on=on;$("mic").setAttribute("aria-pressed",on);micLabel();if(on)$("desk").dataset.listen="";else{delete $("desk").dataset.listen;delete $("desk").dataset.hot}}
 function compose(){$("aq").value=[V.base,V.fin,V.part].join(" ").replace(/\s+/g," ").trim();fit()}
 function heard(){V.heard=true;clearTimeout(V.pt);$("desk").dataset.hot="";clearTimeout(V.hot);V.hot=setTimeout(()=>delete $("desk").dataset.hot,500)}
-function pauseThenSend(){if(V.think)return;clearTimeout(V.pt);V.pt=setTimeout(()=>{V.send=true;if(V.d&&V.on)V.d.stop().catch(()=>{})},1600)}
-function listening(){vs(V.think?"Listening. Talk as long as you like, then tap Think it through.":"Listening. Ask your question, then pause.")}
+const pauseMs=()=>$("aq").value.split(/\s+/).length>12?3000:1800;
+function pauseThenSend(){clearTimeout(V.pt);V.pt=setTimeout(()=>{V.send=true;if(V.d&&V.on)V.d.stop().catch(()=>{})},pauseMs())}
+function listening(){vs("Listening. Ask, or think out loud as long as you like; a pause sends it.")}
 function dEnd(reason){
   micUI(false);clearTimeout(V.pt);V.part="";const send=V.send,ns=V.ns;V.send=V.ns=false;if(V.quiet){V.quiet=false;return}
   if(!reason||reason==="stopped"||reason==="viewer_stopped"){const q=$("aq").value.trim();
-    if(send&&q){vs("");ask(q)}else if(ns)vs("Didn't catch anything. Tap the mic and try again.");else vs(V.heard&&q?(V.think?"Paused. Tap the mic to keep going, or Think it through.":"Stopped listening. Edit your question or press Ask."):"");return}
+    if(send&&q){vs("");ask(q,{voice:true})}else if(ns)vs("Didn't catch anything. Tap the mic and try again.");else vs(V.heard&&q?"Stopped listening. Edit what you said, or press Ask.":"");return}
   if(reason==="unavailable"||reason==="not_granted"&&V.denied){V.d=null;vs(kbHint());return}
   if(reason==="not_granted")V.denied=true;
   vs(DMSG[reason]||DMSG.upstream_error);
@@ -801,26 +850,27 @@ function wireD(d){
   d.onFinal(({text})=>{if(V.quiet||!V.on)return;V.fin+=" "+(text||"");V.part="";heard();compose();pauseThenSend()});
   d.onState(({state,reason})=>{
     if(state==="starting"){micUI(true);vs("Starting the microphone")}
-    else if(state==="listening"){micUI(true);listening();if(!V.heard){clearTimeout(V.pt);V.pt=setTimeout(()=>{if(!V.heard){V.ns=true;d.stop().catch(()=>{})}},V.think?30000:9000)}}
+    else if(state==="listening"){micUI(true);listening();if(!V.heard){clearTimeout(V.pt);V.pt=setTimeout(()=>{if(!V.heard){V.ns=true;d.stop().catch(()=>{})}},12000)}}
     else if(state==="finishing")vs("Finishing");else dEnd(reason)});
 }
 function startSR(){
-  const r=new SR();r.lang=V.lang||navigator.language||"en-US";r.interimResults=true;r.continuous=V.think;r.maxAlternatives=1;
+  const r=new SR();r.lang=V.lang||navigator.language||"en-US";r.interimResults=true;r.continuous=true;r.maxAlternatives=1;
   r.onstart=()=>{micUI(true);listening()};
-  r.onresult=e=>{if(V.quiet)return;let f="",p="";for(let k=0;k<e.results.length;k++){const x=e.results[k];if(x.isFinal)f+=x[0].transcript+" ";else p+=x[0].transcript}V.fin=f;V.part=p;heard();compose()};
+  r.onresult=e=>{if(V.quiet)return;let f="",p="";for(let k=0;k<e.results.length;k++){const x=e.results[k];if(x.isFinal)f+=x[0].transcript+" ";else p+=x[0].transcript}V.fin=f;V.part=p;heard();compose();
+    clearTimeout(V.pt);V.pt=setTimeout(()=>{if(V.rec===r)r.stop()},p?pauseMs()+1200:pauseMs())};
   r.onerror=e=>{V.srErr=e.error||"error"};
   r.onend=()=>{micUI(false);V.rec=null;if(V.quiet){V.quiet=false;V.srErr="";V.manual=false;return}const err=V.srErr,man=V.manual;V.srErr="";V.manual=false;const q=$("aq").value.trim();
     if(err==="language-not-supported"&&V.lang){V.lang=null;vs("Indian English isn't supported here. Tap the mic again to use English.");return}
     if(err&&err!=="no-speech"&&err!=="aborted"){vs(SRMSG[err]||"Voice input stopped. Type instead.");if(err==="not-allowed"||err==="service-not-allowed")V.srOff=true;return}
-    if(V.think||man){vs(V.heard&&q?(V.think?"Paused. Tap the mic to keep going, or Think it through.":"Stopped listening. Edit your question or press Ask."):"");return}
-    if(V.heard&&q){vs("");ask(q)}else vs("Didn't catch anything. Tap the mic and try again.")};
+    if(man){vs(V.heard&&q?"Stopped listening. Edit what you said, or press Ask.":"");return}
+    if(V.heard&&q){vs("");ask(q,{voice:true})}else vs("Didn't catch anything. Tap the mic and try again.")};
   V.rec=r;try{r.start()}catch(e){V.rec=null;vs("Voice input couldn't start. Type instead.")}
 }
 function quietMic(){V.send=false;V.manual=true;V.quiet=true;if(V.d&&V.on)V.d.stop().catch(()=>{});if(V.rec)V.rec.abort();micUI(false)}
 $("mic").addEventListener("click",()=>{
   if(V.on){V.send=false;V.manual=true;if(V.d)V.d.stop().catch(()=>{});if(V.rec)V.rec.stop();return}
   if(A.busy){vs("Wait for this answer to finish, or press Stop.");return}
-  stopSay();V.think=A.mode==="think";V.quiet=false;
+  stopSay();V.quiet=false;
   V.base=$("aq").value.trim();V.fin="";V.part="";V.heard=false;V.send=false;V.ns=false;V.manual=false;
   if(V.d){micUI(true);vs("Starting the microphone");
     let p;try{p=V.d.start()}catch(e){p=Promise.reject(e)}
@@ -869,7 +919,8 @@ $("thread").addEventListener("click",e=>{
     if(!cd&&art&&art._ids&&art._ids.includes(ci)){strip(art,art._ids,art._ids.length,art._nu||0);cd=art.querySelector(`.sc[data-n="${n}"]`)}
     if(cd)flash(cd);hidePop();openReader(recOf(ci),recsOf(art&&art._ids?art._ids:[ci]),ci);return}
   if(e.target.closest("[data-more]")){strip(art,art._ids,art._ids.length,art._nu||0);return}
-  const rt=e.target.closest("[data-retry]");if(rt){if(A.busy)return;art.remove();ask(rt.dataset.retry,rt.dataset.mode);return}
+  const rt=e.target.closest("[data-retry]");if(rt){if(A.busy)return;art.remove();ask(rt.dataset.retry,{kind:rt.dataset.kind});return}
+  const rd2=e.target.closest("[data-redo]");if(rd2){if(A.busy)return;ask(rd2.closest(".redo").dataset.q,{kind:rd2.dataset.redo});return}
   if(e.target.closest("[data-perm]")){openPerms(e.target.closest("[data-perm]"));return}
   const s=e.target.closest("[data-show]");if(s){showIds([+s.dataset.show]);return}
   const rd=e.target.closest("[data-read]");if(rd){openReader(+rd.dataset.read,art&&art._ids?recsOf(art._ids):[+rd.dataset.read],rd.dataset.ck!=null?+rd.dataset.ck:null);return}
@@ -1032,7 +1083,7 @@ function rStep(d){const k=R.ids.indexOf(R.i)+d;if(k>=0&&k<R.ids.length){rNoteSav
 $("rclose").addEventListener("click",closeReader);$("scrim").addEventListener("click",closeReader);
 $("rprev").addEventListener("click",()=>rStep(-1));$("rnext").addEventListener("click",()=>rStep(1));
 $("rread").addEventListener("click",()=>{const r=all[R.i];if(!r)return;if(prog(r)>=.9){delete U.reads[r._k];R.max=0;saveReads()}else{setProg(r,1);saveReads()}rReadBtn()});
-$("rask").addEventListener("click",()=>{const r=all[R.i];if(!r)return;closeReader();setMode("ask");$("desk").scrollIntoView({block:"start",behavior:RM.matches?"auto":"smooth"});ask(`What does the save "${(r.title||"").slice(0,160)}" say, and which of my other saves connect to it?`)});
+$("rask").addEventListener("click",()=>{const r=all[R.i];if(!r)return;closeReader();$("desk").scrollIntoView({block:"start",behavior:RM.matches?"auto":"smooth"});ask(`What does the save "${(r.title||"").slice(0,160)}" say, and which of my other saves connect to it?`)});
 $("rbody").addEventListener("scroll",()=>{const b=$("rbody"),r=all[R.i];if(!r)return;const room=b.scrollHeight-b.clientHeight;const p=room<=24?1:b.scrollTop/room;rBar(p);if(p>R.max+.04||p>=.9&&R.max<.9){R.max=p;setProg(r,p);if(p>=.9)rReadBtn()}},{passive:true});
 $("reader").addEventListener("keydown",e=>{
   if(e.key==="Escape"){e.preventDefault();closeReader();return}
@@ -1055,7 +1106,7 @@ $("hlbtn").addEventListener("click",()=>{const s=window.getSelection(),r=all[R.i
 const reTheme=()=>shelfDraw();matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",reTheme);
 new MutationObserver(reTheme).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 load();$("so").value=st.so;
-let m0="ask";try{const s=localStorage.getItem("osmode");if(MODES[s])m0=s}catch(e){}setMode(m0);permUI();
+initDesk();permUI();
 fetch("library.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(data=>{
   all=data.map((a,ix)=>{const r={_i:ix};K.forEach((k,i)=>r[k]=a[i]||"");r._s=(r.title+" "+r.gist+" "+r.author+" "+r.source+" "+r.topic+" "+r.platform).toLowerCase();r._w=when(r);r._k=hk(r.url||r.platform+"|"+r.title);r._t0=r.topic;return r;});
   uDerive();applyTags();U.tagSig=JSON.stringify(U.tags).length+":"+Object.keys(U.tags).length;dupBuild();

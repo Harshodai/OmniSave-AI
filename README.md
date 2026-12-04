@@ -43,9 +43,9 @@ python3 -m unittest discover -s tests -p "test_omnisave_*.py"
 
 How each works: [docs/OMNISAVE.md](docs/OMNISAVE.md).
 
-Served as a plain page, the library, search, filters, reader, notes and highlights all work, and reading state is kept in your browser. **Ask, Research, Interview prep, Think aloud, Claude's dictation and its voice need the page to run as a Claude artifact**, where Claude answers and your state is kept in your private space. Outside one, the mic and read-aloud fall back to the browser's own speech features.
+Served as a plain page, the library, search, filters, reader, notes and highlights all work, and reading state is kept in your browser. **Ask (with its research briefs, interview prep and thinking out loud), Claude's dictation and its voice need the page to run as a Claude artifact**, where Claude answers and your state is kept in your private space. Outside one, the mic and read-aloud fall back to the browser's own speech features.
 
-Ask your library: type or say a question, get a streamed answer that cites your saves as [1][2], a strip of source cards above it, and related follow-ups. Think aloud lets you talk freely: Claude works out whether you want an answer, connections, a summary, a plan or a reflection, answers from your saves, and keeps it in Thoughts. Voice uses Claude's dictation and voice inside a Claude artifact, and the browser's speech recognition (Indian English) and voice elsewhere. Full details in [docs/OMNISAVE.md](docs/OMNISAVE.md).
+Ask your library: type or say a question, get a streamed answer that cites your saves as [1][2], a strip of source cards above it, and related follow-ups. It's one box: it works out from your words whether you want a quick answer, a research brief, interview prep, help thinking something through or this week's digest, and plain library requests like "show unread" or "duplicates" run straight away. Every answer is kept in Thoughts. Voice uses Claude's dictation and voice inside a Claude artifact, and the browser's speech recognition (Indian English) and voice elsewhere. Full details in [docs/OMNISAVE.md](docs/OMNISAVE.md).
 
 ## Self-hosted LinkedIn app
 
