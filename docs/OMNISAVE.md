@@ -35,7 +35,7 @@ cd apps/omnisave-web && python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-Served this way, everything works except Claude's written answer: the Ask box shows the closest saves instead. The full page, with Claude answers, dictation and a Claude voice, runs as a Claude artifact, where the page declares the `sample`, `dictation`, `tts`, `db` and `user` capabilities (`db` and `user` keep the private Thoughts history).
+Served this way, everything works except Claude's written answer: the Ask box shows the closest passages instead. The full page, with Claude answers, dictation and a Claude voice, runs as a Claude artifact, where the page declares the `sample`, `dictation`, `tts`, `db` and `user` capabilities (`db` and `user` keep the private Thoughts history).
 
 ## Look and motion
 
@@ -47,7 +47,10 @@ Type is Space Grotesk for titles and figures and Inter for text. Light and dark 
 
 It works like Perplexity, over your own saves:
 
-1. **Retrieve.** A BM25 keyword index is built in the browser over title (counted twice), excerpt, author, source, topic and platform. Text is NFKC-normalised (LinkedIn's bold Unicode letters match), stop words are dropped, words are lightly stemmed, and a small synonym table widens the query (rag to retrieval, eval to evaluation, spark to pyspark, and so on). Saves that cover more of the question's words get a boost, and near-duplicate titles are removed. The top 36 go to Claude.
+1. **Retrieve.** Every saved article and post is split into passages of about 1,300 characters (a new passage starts at a heading), each tied to the paragraphs it covers in the reader. Two rankings run in the browser over those passages and are merged by reciprocal rank fusion:
+   - **Keywords (BM25)** over the passage text, the save's title (counted twice), heading, author and topic. Text is NFKC-normalised (LinkedIn's bold Unicode letters match), stop words are dropped, words are lightly stemmed, and a small synonym table widens the query (rag to retrieval, eval to evaluation, spark to pyspark, and so on). Claude first rewrites the question into four keyword searches, whose results join the fusion.
+   - **Meaning (LSA).** `semantic.json` beside the page is a word map learned from your own library (see [Search by meaning](#search-by-meaning)), so "splitting a database" also finds passages about sharding and partitioning.
+   At most two passages per save go to Claude, 22 for Ask and more for Research and Interview prep.
 2. **Sources first.** A strip of numbered source cards appears above the answer straight away. Each card opens the post in the reader, inside the page.
 3. **Answer.** Claude (through the artifact `sample` capability, on the viewer's own account, after their consent) answers only from the numbered saves and cites them inline as `[1][2]`. The answer streams in. The call is one user turn (instructions, the last three exchanges, the question and the numbered saves) with `cache: false`, a signal and `onText`, and no other options: an earlier version passed `tools: undefined` and a scripted assistant turn, which the viewer can reject as a malformed request.
 4. **Citations.** Each `[n]` is a button that scrolls to and highlights source card n. Cited sources move to the front of the strip; "+N more" shows the rest.
@@ -55,7 +58,7 @@ It works like Perplexity, over your own saves:
 6. **Actions.** Copy answer (with its sources and links), Listen, and "Show these N in the library", which filters the card grid to those saves.
 7. **Errors and fallback.** Every failure shows the closest saves and a plain message for its error code. A dropped connection or a malformed request offers **Try again**. If the viewer hasn't allowed Claude for the page (`not_granted`), an **Open permissions** button opens the page's Permissions panel. In a view with no `sample` at all (for example the Claude phone apps), the page says so and points to Chrome or the desktop app. The page never retries by itself.
 
-Claude only sees each save's first line and a short excerpt, not the full post.
+Claude sees only the chosen passages, with each save's title, author, platform and date, never the whole library.
 
 ## Think aloud and Thoughts
 
@@ -109,6 +112,51 @@ Rows were joined by link, so each post appears once.
 - `published` / `saved`: see the table in the main README for what each platform gives.
 - `topic`: assigned later by `tools/omnisave/combine.py`.
 
-### Running it again
+### Running it again: the sync
 
-The collection depends on being signed in and on each site's private web requests, which can change without notice. It can't run unattended. Re-run it by hand in a signed-in browser, then rebuild with `tools/omnisave/combine.py`.
+New saves are added by a sync, run by hand or by an agent in a browser that is signed in to the four sites (it can't run unattended: it needs the signed-in tab).
+
+1. Print the newest keys you already have, so a sync can stop early:
+   ```bash
+   OMNISAVE_DATA=data/omnisave python3 tools/omnisave/sync/merge.py known --top 60 > known.json
+   ```
+2. On each site's saved list (LinkedIn My items > Saved posts, any instagram.com page, substack.com/inbox/saved, Medium's reading list), paste `tools/omnisave/sync/collect.js` into the console, then:
+   ```js
+   OMNI.start({mode: "new", known: <that site's list from known.json>})  // stops after 12 saves in a row you already have
+   OMNI.status()      // pages, items, phase, done
+   OMNI.download()    // saves omnisave-<site>-<date>.json
+   ```
+   `mode: "full"` reads the whole list (use it to fill fields such as authors on old saves, or to count saves you removed on the site). `text: false` skips fetching article text. An agent that can't download files can call `OMNI.parts()` and `OMNI.show(i)` to print the result in parts between `OSBEGIN` and `OSEND` lines and save the page text instead.
+3. Merge and rebuild:
+   ```bash
+   OMNISAVE_DATA=data/omnisave python3 tools/omnisave/sync/merge.py add omnisave-*.json --out apps/omnisave-web
+   python3 tools/omnisave/semantic.py --data data/omnisave --out apps/omnisave-web   # refresh the word map
+   ```
+
+`merge.py` keeps one save per dedupe key (LinkedIn activity id, Instagram shortcode, Medium story id, otherwise host and path), puts new saves on top of their platform file, only fills fields that are empty, adds text when it's missing or longer, records the day each new save first arrived in `firstseen.json` (the weekly digest reads it), and never deletes anything: saves you removed on the site are only counted in a full run. Files are written atomically. A sync reads each site through the requests its own page makes; those can change without notice, and `collect.js` then reports an error instead of guessing.
+
+## Search by meaning
+
+`tools/omnisave/semantic.py` builds `semantic.json`: TF-IDF over every passage, then a 256-dimension truncated SVD (latent semantic analysis), with each word's vector weighted by the square root of each dimension's strength and stored as int8 with a per-word scale (about 5 MB for 15,000 words). The page folds each passage, and each question, into the same space as the idf-weighted sum of its words' vectors, and ranks passages by cosine similarity, damped for very short passages so one-line captions don't win on a single word. No model, server or network call is needed at question time, and new saves are covered without a rebuild as long as their words are in the map; rebuild it after a big sync. It needs `numpy`, `scipy` and `scikit-learn` (`pip install scikit-learn`). The tokenizer in `semantic.py` must match `toks()` in the page. If `semantic.json` is missing, Ask uses keywords alone.
+
+It is a word map learned from your library, not a language model: it is good at "same topic, other words" (memory for agents, sharding, hallucination and guardrails) and weak where the library has little on a subject.
+
+## Weekly digest
+
+`tools/omnisave/digest.py` writes `digest-<date>.md` from the data files alone (standard library only, no browser or network): the week's count by platform, topics, the authors saved most, and every save of the week, numbered, grouped by topic, with its link and a short excerpt. A save counts when the sync first saw it that week (`firstseen.json`) or, for Substack, when it was saved.
+
+```bash
+python3 tools/omnisave/digest.py --data data/omnisave            # last 7 days, into data/omnisave/digests/
+python3 tools/omnisave/digest.py --data data/omnisave --days 14 --today 2026-12-04
+```
+
+A scheduled agent can run it and write a short summary that cites saves by their numbers. Until a sync has run, only Substack saves carry a date, so early digests are short.
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tests -p "test_omnisave_*.py" -v
+node --check tools/omnisave/sync/collect.js
+```
+
+`.github/workflows/tests.yml` runs these on every pull request and push to main, and also checks that the page's script parses. The tests use made-up saves only.

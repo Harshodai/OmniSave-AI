@@ -305,7 +305,7 @@ body.lock{overflow:hidden}
 
 <footer class="band"><div class="wrap">
   <p>Dates: Substack shows the day you saved a post. Medium, Instagram and LinkedIn show the day the post went up. Topics are sorted automatically from each post's words and can be wrong.</p>
-  <p>Ask and Think aloud find the closest saves with a keyword search on this page, then send only those (title, excerpt, author, platform, date) to Claude on your own account. Claude sees the excerpts, not the full posts, so open a source before you rely on a detail.</p>
+  <p>Ask, Research, Interview prep and Think aloud split your saves into short passages and find the closest ones on this page, by keyword and by meaning (a word map learned from your own library, so "splitting a database" also finds sharding). Only those passages, with their titles and authors, go to Claude on your own account. Open a source before you rely on a detail.</p>
   <p>The mic turns your speech into text (Claude's dictation where it's offered, otherwise your browser's speech recognition in Indian English); only the text is used. Read aloud uses a Claude voice where it's offered, otherwise your browser's voice. Thoughts are kept in your private space for this page, or in this browser when the page runs outside Claude.</p>
 </div></footer>
 
@@ -469,11 +469,40 @@ function buildChunks(onProg){
       len[ci]=t.length;tot+=t.length;const tf=new Map();t.forEach(w=>tf.set(w,(tf.get(w)||0)+1));
       tf.forEach((n,w)=>{let p=post.get(w);if(!p)post.set(w,p=[]);p.push(ci,n)});
       if(ci%600===599){onProg&&onProg(`Indexing passages (${fmt(ci+1)} of ${fmt(c.length)})`);await tick()}}
-    CK.c=c;CK.full=full;CK.ix={post,len,avg:tot/Math.max(1,c.length),N:c.length};CK.state="ok";
+    CK.c=c;CK.full=full;CK.ix={post,len,avg:tot/Math.max(1,c.length),N:c.length};
+    await semIndex(onProg).catch(()=>{SEM.state="none"});CK.state="ok";
     CK.note=FT.state==="ok"?"":"Full articles didn't load, so answers use titles and excerpts only.";
     return CK;})();
   return CK.p;
 }
+// ---------- Search by meaning: latent semantic analysis over your own saves ----------
+// semantic.json (built by tools/omnisave/semantic.py) holds a vector for each common word, learned from which
+// words share passages in your library. A passage or a question becomes the idf-weighted sum of its words' vectors,
+// so "splitting a database" lands near passages about sharding even when no word matches.
+const SEM={state:"idle",p:null,D:0,V:null,T:null,idf:null,P:null,pen:null};
+function loadSem(){if(SEM.p)return SEM.p;SEM.state="loading";
+  SEM.p=fetch("semantic.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+    const D=d.dims,n=d.terms.length,bin=atob(d.vec);if(bin.length!==n*D)throw 0;const V=new Float32Array(n*D);
+    for(let i=0;i<n*D;i++){let b=bin.charCodeAt(i);if(b>127)b-=256;V[i]=b*d.scale[(i/D)|0]}
+    const T=new Map();d.terms.forEach((t,i)=>T.set(t,i));Object.assign(SEM,{D,V,T,idf:Float32Array.from(d.idf),state:"loaded"})})
+  .catch(()=>{SEM.state="none"});return SEM.p}
+function semVec(words,out){const tf=new Map();for(const w of words){const r=SEM.T.get(w);if(r!=null)tf.set(r,(tf.get(r)||0)+1)}
+  out.fill(0);const D=SEM.D,V=SEM.V;tf.forEach((n,r)=>{const w=(1+Math.log(n))*SEM.idf[r],o=r*D;for(let k=0;k<D;k++)out[k]+=w*V[o+k]});
+  let s=0;for(let k=0;k<D;k++)s+=out[k]*out[k];s=Math.sqrt(s);if(s>0)for(let k=0;k<D;k++)out[k]/=s;return s>0}
+async function semIndex(onProg){await loadSem();if(SEM.state!=="loaded")return;const D=SEM.D,c=CK.c,P=new Float32Array(c.length*D),pen=new Float32Array(c.length),v=new Float32Array(D);
+  for(let ci=0;ci<c.length;ci++){const x=c[ci],r=all[x.i],tw=toks(x.t);
+    if(semVec([...toks(r.title),...toks(r.title),...toks(x.h),...tw,...toks(r.topic)],v))P.set(v,ci*D);pen[ci]=tw.length/(tw.length+40);
+    if(ci%800===799){onProg&&onProg(`Learning what your passages mean (${fmt(ci+1)} of ${fmt(c.length)})`);await tick()}}
+  SEM.P=P;SEM.pen=pen;SEM.state="ok";}
+// Passages closest in meaning to the question (and Claude's rewrites, at a lower weight). [[chunkIndex,score],...]
+function ssearch(q,rewrites,k=60){if(SEM.state!=="ok")return[];const D=SEM.D,qv=new Float32Array(D),v=new Float32Array(D);
+  if(!semVec(toks(q),qv))return[];
+  const rw=(rewrites||[]).join(" ");if(rw&&semVec(toks(rw),v)){for(let j=0;j<D;j++)qv[j]+=.6*v[j];let s=0;for(let j=0;j<D;j++)s+=qv[j]*qv[j];s=Math.sqrt(s);for(let j=0;j<D;j++)qv[j]/=s}
+  const P=SEM.P,N=CK.c.length,top=[];let min=-1;
+  for(let ci=0;ci<N;ci++){let d=0;const o=ci*D;for(let j=0;j<D;j++)d+=qv[j]*P[o+j];if(d<.2)continue;d*=SEM.pen[ci];
+    if(top.length<k){top.push([ci,d]);if(top.length===k){top.sort((a,b)=>b[1]-a[1]);min=top[k-1][1]}}
+    else if(d>min){top[k-1]=[ci,d];top.sort((a,b)=>b[1]-a[1]);min=top[k-1][1]}}
+  return top.sort((a,b)=>b[1]-a[1]);}
 // BM25 over passages. Returns [[chunkIndex,score],...] best first.
 function csearch(q,k=80){
   const X=CK.ix;if(!X)return[];const qs=new Map();
@@ -497,6 +526,7 @@ function retrieve(q,extra,rewrites,n,per){
   const lists=[csearch(q)];
   (rewrites||[]).forEach(r=>lists.push(csearch(r,60)));
   if(extra)lists.push(csearch(q+" "+extra,40));
+  const sem=ssearch(q,rewrites);if(sem.length)lists.push(sem);
   return fuse(lists,n,per);
 }
 // One quote-sized line from a passage: the sentence that best matches the question.
