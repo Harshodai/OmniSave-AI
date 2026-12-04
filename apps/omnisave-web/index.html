@@ -457,7 +457,7 @@ function buildChunks(onProg){
   if(CK.p)return CK.p;
   CK.state="building";
   CK.p=(async()=>{
-    await loadFT().catch(()=>{});
+    loadSem();await loadFT(onProg).catch(()=>{});
     const c=[];let full=0;
     for(let i=0;i<all.length;i++){const r=all[i],t=FT.m&&FT.m[r._k];
       if(typeof t==="string"&&t.trim().length>40){full++;chunkParas(i,t.split(/\n+/),c)}
@@ -660,7 +660,7 @@ async function ask(q,mode=A.mode){
   const done=()=>{ans.removeAttribute("aria-busy");if(think&&el._body)keepThought(el,q);if($("ra").checked&&el._body&&canSay())say(el)};
   let ret=[],ok=true;
   try{
-    if(CK.state!=="ok")wait("Getting your articles ready. This takes a few seconds the first time.");
+    if(CK.state!=="ok")wait("Getting your articles ready. The first time downloads about 16 MB, so it can take a minute.");
     await buildChunks(wait);
     if(sig.aborted)throw{code:"cancelled"};
     ret=retrieve(q,prev,[],M.n,M.per);const mark=A.srcs.length;
@@ -988,8 +988,12 @@ $("tools").addEventListener("click",e=>{const b=e.target.closest("[data-tool]");
   if(t==="clearnew")clearNew();else if(t==="sort")sortOther();else if(t==="stopsort"&&SORTING)SORTING.ctl.abort();else if(t==="brief")brief(st.topic)});
 // ---------- The reader: posts open here, not on another site ----------
 const FT={state:"idle",m:{}};
-function loadFT(){if(FT.state!=="idle")return FT.p||Promise.resolve();FT.state="loading";
-  const get=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()});
+function loadFT(onProg){if(FT.state!=="idle")return FT.p||Promise.resolve();FT.state="loading";let got=0,shown=0;
+  // read the two big files as streams so the first Ask can show how far the download has got
+  const get=u=>fetch(u).then(async r=>{if(!r.ok)throw 0;if(!onProg||!r.body||!r.body.getReader)return r.json();
+    const rd=r.body.getReader(),parts=[];for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;
+      if(got-shown>524288){shown=got;onProg(`Downloading your articles, first time only (${(got/1048576).toFixed(0)} of about 16 MB)`)}}
+    return JSON.parse(await new Blob(parts).text())});
   FT.p=Promise.all([get("fulltext.json").catch(()=>null),get("posts.json").catch(()=>null)]).then(([m,p])=>{if(!m&&!p)throw 0;FT.m=m&&typeof m==="object"?m:{};if(p&&typeof p==="object")for(const k in p)if(k!=="_pv"&&typeof FT.m[k]!=="string")FT.m[k]=p[k];FT.posts=p?Object.keys(p).length:0;FT.state="ok"},()=>{FT.state="none"});return FT.p}
 const R={i:-1,ids:[],max:0,last:null,rt:null,nt:null,ck:null};
 function paint(p,text,hls){const rg=[];hls.forEach(h=>{let at=text.indexOf(h);if(h&&at>=0)rg.push([at,at+h.length])});rg.sort((a,b)=>a[0]-b[0]);
