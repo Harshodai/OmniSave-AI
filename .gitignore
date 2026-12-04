@@ -233,3 +233,5 @@ ollama_data/
 data/omnisave/
 apps/omnisave-web/library.json
 *.csv
+apps/omnisave-web/fulltext.json
+*.fulltext.json
