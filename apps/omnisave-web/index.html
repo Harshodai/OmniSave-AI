@@ -215,6 +215,7 @@ body.lock{overflow:hidden}
 @media(max-width:760px){.ctl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ctl #q,.ctl #reset{grid-column:1/-1}}
 @media(max-width:600px){.total{text-align:left}.row{grid-template-columns:92px minmax(0,1fr);gap:10px}.row .lb b{font-size:18px}.cv{height:36px}.dh h2{width:100%}.af{flex-wrap:wrap}.box{flex-basis:100%}.btn.pri{flex:1}.tg{margin-left:0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#rtext h3{font-size:1.15em;font-weight:700;margin:1.4em 0 .4em;line-height:1.3}#rtext blockquote{margin:1em 0;padding-left:1em;border-left:3px solid var(--c,currentColor);opacity:.9}
 </style>
 
 <header class="band"><div class="wrap">
@@ -508,6 +509,7 @@ async function ask(q,mode=A.mode){
   const prompt=`${think?RULES_T():RULES()}\n\n${hist?hist+"\n\n":""}${content}`;
   A.busy=true;A.ctl=new AbortController();$("ab").textContent="Stop";
   ans.innerHTML=`<p class="wait">Reading ${ret.length} saves</p>`;
+  permState("sample").then(st=>{if(st==="prompt"&&A.busy&&!ans.dataset.live)ans.innerHTML=`<p class="wait">Claude needs your OK first. Press <b>Allow use of Claude</b> in the box that just opened, and your answer starts.</p>`});
   let ok=true;
   try{
     const res=await sample([{role:"user",content:prompt}],{cache:false,signal:A.ctl.signal,onText:({text:x})=>{const h=head(x);
@@ -528,6 +530,7 @@ async function ask(q,mode=A.mode){
     if(code!=="cancelled"&&!OFF.has(code)&&code!=="refused")acts.insertAdjacentHTML("afterbegin",`<button class="lk" type="button" data-retry="${esc(q)}" data-mode="${think?"think":"ask"}">Try again</button>`);
   }finally{A.busy=false;A.ctl=null;$("ab").textContent=A.mode==="think"?"Think it through":"Ask";delete ans.dataset.live;if(ok)done();else ans.removeAttribute("aria-busy")}
 }
+async function permState(n){try{const pm=window.claude&&window.claude.use?await window.claude.use("permissions"):null;return pm?await pm.state(n):"unknown"}catch(e){return "unknown"}}
 async function openPerms(b){try{const pm=window.claude&&window.claude.use?await window.claude.use("permissions"):null;if(!pm)throw 0;await pm.manage();A.sample=undefined;b.textContent="Ask again after allowing"}catch(e){b.textContent="Use the page's menu: Permissions"}}
 function offMsg(code){return code==="not_granted"?"Claude isn't switched on for this page yet. Tap Open permissions and allow Claude, then ask again. Meanwhile, here are the saves that best match.":code==="sampling_disabled"?"Claude answers aren't available for this account, so here are the saves that best match.":"Claude answers aren't available in this view (for example the phone app). Open the page in Chrome or the Claude desktop app for full answers; here are the saves that best match."}
 const fit=()=>{const a=$("aq");a.style.height="auto";a.style.height=Math.min(240,a.scrollHeight+2)+"px"};
@@ -631,6 +634,7 @@ $("mic").addEventListener("click",()=>{
   V.base=$("aq").value.trim();V.fin="";V.part="";V.heard=false;V.send=false;V.ns=false;V.manual=false;
   if(V.d){micUI(true);vs("Starting the microphone");
     let p;try{p=V.d.start()}catch(e){p=Promise.reject(e)}
+    permState("dictation").then(st=>{if(st==="prompt"&&V.on&&!V.heard)vs("Allow the microphone in the box that just opened, then start talking.")});
     p.catch(e=>{const c=(e&&e.code)||"upstream_error";try{console.warn("OmniSave mic",c,e&&e.message)}catch(_){}
       if(c==="not_granted"){V.d=null;micUI(false);vs("The microphone is turned off for this page. "+kbHint().replace("Voice input isn't offered in this view. ",""));return}
       if(c==="unavailable"){V.d=null;micUI(false);kbFocus();return}
@@ -787,10 +791,11 @@ const R={i:-1,ids:[],max:0,last:null,rt:null,nt:null};
 function paint(p,text,hls){const rg=[];hls.forEach(h=>{let at=text.indexOf(h);if(h&&at>=0)rg.push([at,at+h.length])});rg.sort((a,b)=>a[0]-b[0]);
   let pos=0;rg.forEach(([a,b])=>{if(a<pos)a=pos;if(b<=a)return;p.append(text.slice(pos,a));const m=document.createElement("mark");m.textContent=text.slice(a,b);p.append(m);pos=b});p.append(text.slice(pos));}
 function rText(r){const box=$("rtext"),full=FT.m[r._k],note=$("rnote"),n=U.notes[r._k],hls=n&&Array.isArray(n.hl)?n.hl:[];
-  let paras;if(typeof full==="string"&&full.trim()){paras=full.split(/\n+/);note.hidden=true}
+  let paras;if(typeof full==="string"&&full.trim()){paras=full.split(/\n+/);const pv=FT.m._pv&&FT.m._pv[r._k];note.hidden=!pv;
+    if(pv)note.textContent=pv==="cut"?"This article is very long, so OmniSave keeps the first part. Open original for the rest.":`This is the free preview ${r.platform} shows without a paid subscription. Open original for the rest.`}
   else{paras=[r.gist||""].filter(Boolean);note.hidden=false;
-    note.textContent=FT.state==="loading"?"Loading the full text":r.platform==="Substack"||r.platform==="Medium"?`The full article isn't stored in OmniSave yet; it gets added on the next sync in Chrome on your second Mac. Here's the summary you saved.`:`This is the post's text as ${r.platform} showed it in your saved list. Open original for the rest and any images.`;}
-  box.innerHTML="";paras.forEach(t=>{const p=document.createElement("p");paint(p,t.trim(),hls);box.append(p)});
+    note.textContent=FT.state==="loading"||FT.state==="idle"?"Loading the full article":r.platform==="Substack"||r.platform==="Medium"?`The full article isn't stored in OmniSave yet; it gets added on the next sync in Chrome on your second Mac. Here's the summary you saved.`:`This is the post's text as ${r.platform} showed it in your saved list. Open original for the rest and any images.`;}
+  box.innerHTML="";paras.forEach(t=>{t=t.trim();if(!t)return;let tag="p";if(/^#{2,4} /.test(t)){tag="h3";t=t.replace(/^#+ /,"")}else if(/^> /.test(t)){tag="blockquote";t=t.slice(2)}const p=document.createElement(tag);paint(p,t,hls);box.append(p)});
   const hl=$("rhl");hl.innerHTML=hls.map((h,j)=>`<li><span>${esc(h)}</span><button class="lk" type="button" data-unhl="${j}">Remove</button></li>`).join("");}
 function rShow(i){const r=all[i];if(!r)return;R.i=i;const [p,c,mk]=COL[r.platform]||["","--me","?"],src=r.source&&r.source!=="post"?r.source:p;
   $("reader").style.setProperty("--c",`var(${c})`);
