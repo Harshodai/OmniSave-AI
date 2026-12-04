@@ -1,5 +1,5 @@
 """
-SQLAlchemy ORM Models for LocalMash
+SQLAlchemy ORM Models for OmniSave AI
 
 This module defines the database tables for storing posts and labels in PostgreSQL.
 """

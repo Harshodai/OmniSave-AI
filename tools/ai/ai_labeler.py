@@ -100,7 +100,7 @@ def fetch_post_content(post: Dict) -> str:
 
 def main():
     print("\n" + "="*60)
-    print("LocalMash - AI Auto-Labeler")
+    print("OmniSave AI - AI Auto-Labeler")
     print(f"Time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     print("="*60)
     

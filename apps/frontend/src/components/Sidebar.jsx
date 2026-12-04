@@ -23,7 +23,7 @@ function Sidebar({
     <aside className="sidebar">
       <div className="sidebar-logo">
         <span className="logo-icon">📚</span>
-        <span className="logo-text">LocalMash</span>
+        <span className="logo-text">OmniSave AI</span>
       </div>
 
       {/* Curation Section */}

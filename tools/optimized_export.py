@@ -16,7 +16,7 @@ if sys.platform == 'win32':
 
 def main():
     print("\n" + "="*60)
-    print("LocalMash - Optimized Export (Playwright)")
+    print("OmniSave AI - Optimized Export (Playwright)")
     print(f"Time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     print("="*60)
     
