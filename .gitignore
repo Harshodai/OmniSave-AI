@@ -236,3 +236,5 @@ apps/omnisave-web/library.json
 apps/omnisave-web/fulltext.json
 *.fulltext.json
 apps/omnisave-web/posts.json
+apps/omnisave-web/semantic.json
+data/omnisave/digests/

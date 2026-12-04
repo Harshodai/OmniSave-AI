@@ -1,0 +1,38 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  omnisave:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install scikit-learn (word map test)
+        run: python3 -m pip install --quiet scikit-learn
+      - name: Python tests (library build, sync merge, digest, word map)
+        run: python3 -m unittest discover -s tests -p "test_omnisave_*.py" -v
+      - name: Collector and page scripts parse
+        run: |
+          node --check tools/omnisave/sync/collect.js
+          python3 - <<'PY'
+          import re, subprocess, tempfile, os
+          html = open('apps/omnisave-web/index.html', encoding='utf-8').read()
+          for i, js in enumerate(re.findall(r'<script>(.*?)</script>', html, re.S)):
+              p = os.path.join(tempfile.gettempdir(), f'page{i}.mjs')
+              open(p, 'w').write(js)
+              subprocess.run(['node', '--check', p], check=True)
+          print('page scripts parse')
+          PY

@@ -24,15 +24,26 @@ OmniSave AI (formerly LocalMash) has two parts:
 | `apps/omnisave-web/library.json` | One row per save (title, gist, author, link, dates, topic) | Everything |
 | `apps/omnisave-web/fulltext.json` | Full article text for Medium and Substack, keyed by a hash of the link | The reader and Ask (optional) |
 | `apps/omnisave-web/posts.json` | LinkedIn post text and Instagram captions, same keys | The reader and Ask (optional) |
+| `apps/omnisave-web/semantic.json` | Word vectors learned from your saves | Search by meaning in Ask (optional) |
 
 ```bash
 # build library.json from data/omnisave/{linkedin,medium,substack,instagram}.json
 python3 tools/omnisave/combine.py apps/omnisave-web
 # view it
 cd apps/omnisave-web && python3 -m http.server 8000
-# run the tests
-python3 -m unittest discover -s tests -p "test_*.py"
+# optional: the word map that lets Ask search by meaning (needs scikit-learn)
+python3 tools/omnisave/semantic.py --data data/omnisave --out apps/omnisave-web
+# run the tests (also run on every pull request by .github/workflows/tests.yml)
+python3 -m unittest discover -s tests -p "test_omnisave_*.py"
 ```
+
+| Tool | What it does |
+|------|--------------|
+| `tools/omnisave/sync/collect.js` + `merge.py` | The sync: read new saves from each site's saved list in a signed-in browser, then merge them without duplicates and rebuild |
+| `tools/omnisave/semantic.py` | Builds `semantic.json`, the word map for search by meaning (latent semantic analysis over your own saves) |
+| `tools/omnisave/digest.py` | Writes a weekly digest of new saves as Markdown, from the data files alone |
+
+How each works: [docs/OMNISAVE.md](docs/OMNISAVE.md).
 
 Served as a plain page, the library, search, filters, reader, notes and highlights all work, and reading state is kept in your browser. **Ask, Research, Interview prep, Think aloud, Claude's dictation and its voice need the page to run as a Claude artifact**, where Claude answers and your state is kept in your private space. Outside one, the mic and read-aloud fall back to the browser's own speech features.
 
