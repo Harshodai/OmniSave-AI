@@ -35,7 +35,13 @@ cd apps/omnisave-web && python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-Served this way, everything works except Claude's written answer: the Ask box shows the closest saves instead. The full page, with Claude answers, dictation and a Claude voice, runs as a Claude artifact, where the page declares the `sample`, `dictation` and `tts` capabilities.
+Served this way, everything works except Claude's written answer: the Ask box shows the closest saves instead. The full page, with Claude answers, dictation and a Claude voice, runs as a Claude artifact, where the page declares the `sample`, `dictation`, `tts`, `db` and `user` capabilities (`db` and `user` keep the private Thoughts history).
+
+## Look and motion
+
+The page is laid out as a reading room. At the top, a shelf row per platform draws one thin spine per save at true count, oldest on the left, so the four rows show at a glance how much is on each platform. The spines grow in on load, the ones that match a search or filter stay bright while the rest fade, and the saves an answer cites are drawn full height in ink. Tapping a shelf filters to that platform. Under it, the Ask desk is a full-width mint band with the Ask and Think aloud switch, the box, the mic and the answers. Then the Thoughts history, a sticky search bar with topics, and the card grid.
+
+Type is Space Grotesk for titles and figures and Inter for text. Light and dark follow the viewer's theme (`light-dark()` tokens, plus `data-theme`). Motion uses transform and opacity only: staggered card and source-card entrances, a sliding mode switch, a live waveform while the mic listens (faster while words arrive), a streaming caret on answers and a small press on every button. All motion is off under `prefers-reduced-motion`. The grid pages 60 cards at a time, loading more as you scroll.
 
 ## Ask your library
 
@@ -50,6 +56,12 @@ It works like Perplexity, over your own saves:
 7. **Fallback.** If Claude isn't available or allowed, the page still shows the closest saves.
 
 Claude only sees each save's first line and a short excerpt, not the full post.
+
+## Think aloud and Thoughts
+
+Switch the desk to **Think aloud** to talk freely instead of asking one question. The mic keeps listening through pauses (it stops after 30 seconds if nothing is heard), and nothing is sent until you tap **Think it through**. Claude first works out what you want, one of answer, connections, summary, plan or reflection, shows it as a line ("Plan: You want to pick a first AI agent project"), then answers in that shape from your saves with the same numbered citations.
+
+Each finished Think aloud answer is kept in **Thoughts**: what you said, the intent, Claude's answer and the cited sources with links. In a Claude artifact it is stored with the `db` capability in the viewer's private space (`data/users/<viewer id>`), which only that viewer can read, not even the artifact's owner. Served as a plain page it is kept in the browser's localStorage. Each thought can be opened, thought about again, or deleted (two taps).
 
 ## Voice
 

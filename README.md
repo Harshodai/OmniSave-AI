@@ -4,7 +4,7 @@
 
 OmniSave AI (formerly LocalMash) has two parts:
 
-1. **OmniSave AI web library** (`apps/omnisave-web/`): a single static page with every save from all four platforms, filters, and a Perplexity-style "Ask your library" box with numbered sources, inline citations, related questions, voice questions and read-aloud answers. See [docs/OMNISAVE.md](docs/OMNISAVE.md).
+1. **OmniSave AI web library** (`apps/omnisave-web/`): a single static page with every save from all four platforms, filters, and a Perplexity-style "Ask your library" box with numbered sources, inline citations, related questions, voice questions, a Think aloud mode with a private Thoughts history, and read-aloud answers. See [docs/OMNISAVE.md](docs/OMNISAVE.md).
 2. **Self-hosted LinkedIn app** (`apps/backend`, `apps/frontend`): a privacy-first LinkedIn saved posts manager that stores data locally and uses Ollama for AI features. Details below.
 
 ## OmniSave AI web library
@@ -26,7 +26,7 @@ python3 tools/omnisave/combine.py apps/omnisave-web
 cd apps/omnisave-web && python3 -m http.server 8000
 ```
 
-Ask your library: type or say a question, get a streamed answer that cites your saves as [1][2], a strip of source cards above it, and related follow-ups. Voice uses Claude's dictation and voice inside a Claude artifact, and the browser's speech recognition (Indian English) and voice elsewhere. Full details in [docs/OMNISAVE.md](docs/OMNISAVE.md).
+Ask your library: type or say a question, get a streamed answer that cites your saves as [1][2], a strip of source cards above it, and related follow-ups. Think aloud lets you talk freely: Claude works out whether you want an answer, connections, a summary, a plan or a reflection, answers from your saves, and keeps it in Thoughts. Voice uses Claude's dictation and voice inside a Claude artifact, and the browser's speech recognition (Indian English) and voice elsewhere. Full details in [docs/OMNISAVE.md](docs/OMNISAVE.md).
 
 ## Self-hosted LinkedIn app
 
