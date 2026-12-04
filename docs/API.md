@@ -1,8 +1,8 @@
-# LocalMash API Documentation
+# OmniSave AI API Documentation
 
 ## Overview
 
-LocalMash is a self-hosted LinkedIn saved posts manager with local LLM support.
+OmniSave AI is a self-hosted LinkedIn saved posts manager with local LLM support.
 
 ## API Endpoints
 

@@ -1,11 +1,11 @@
-# LocalMash Architecture
+# OmniSave AI Architecture
 
 ## Overview
 
-LocalMash is structured as a monorepo following Agentic AI SDLC standards.
+OmniSave AI is structured as a monorepo following Agentic AI SDLC standards.
 
 ```
-LocalMash/
+OmniSave-AI/
 ├── apps/
 │   ├── backend/          # FastAPI backend
 │   │   ├── src/

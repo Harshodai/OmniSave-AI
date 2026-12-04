@@ -208,7 +208,7 @@ marimo/_lsp/
 __marimo__/
 
 # =====================================
-# LocalMash - Project Specific
+# OmniSave AI - Project Specific
 # =====================================
 
 # Browser profiles (Playwright)
@@ -228,3 +228,11 @@ cookies.json
 
 # Docker volumes
 ollama_data/
+
+# OmniSave AI web library: personal saves data never committed
+data/omnisave/
+apps/omnisave-web/library.json
+*.csv
+apps/omnisave-web/fulltext.json
+*.fulltext.json
+apps/omnisave-web/posts.json

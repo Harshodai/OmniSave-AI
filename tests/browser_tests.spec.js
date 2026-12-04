@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('LocalMash UI Tests', () => {
+test.describe('OmniSave AI UI Tests', () => {
     test.beforeEach(async ({ page }) => {
         // Assuming the app is running (e.g., via Docker)
         await page.goto('http://frontend:80');
@@ -12,7 +12,7 @@ test.describe('LocalMash UI Tests', () => {
 
     test('should load the feed with posts', async ({ page }) => {
         await page.goto('http://localhost:3000');
-        await expect(page).toHaveTitle(/LocalMash/);
+        await expect(page).toHaveTitle(/OmniSave AI/);
 
         // Check if posts are visible
         const posts = page.locator('.post-card');

@@ -64,7 +64,7 @@ def extract_posts(html):
 
 def main():
     print("="*60)
-    print("LocalMash - Cookie-Based Export")
+    print("OmniSave AI - Cookie-Based Export")
     print(f"Time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     print("="*60)
     

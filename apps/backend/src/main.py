@@ -1,7 +1,7 @@
 """
 main.py
 
-The entry point for the LocalMash Backend API.
+The entry point for the OmniSave AI Backend API.
 This file ties together the database, CRUD operations, AI services, and scraping.
 
 Endpoints:
@@ -33,12 +33,12 @@ async def lifespan(app: FastAPI):
     Lifecycle manager for the FastAPI app.
     Runs startup and shutdown logic.
     """
-    logger.info("Starting up LocalMash Backend...")
+    logger.info("Starting up OmniSave AI Backend...")
     database.create_tables()
     yield
     logger.info("Shutting down...")
 
-app = FastAPI(title="LocalMash API", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="OmniSave AI API", version="0.2.0", lifespan=lifespan)
 
 # Mount Static Files (Frontend)
 # We expect the frontend build to be at /app/static inside the container

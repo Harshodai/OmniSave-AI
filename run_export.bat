@@ -1,5 +1,5 @@
 @echo off
-echo [LocalMash] Starting Automated Export...
+echo [OmniSave AI] Starting Automated Export...
 
 :: Find Chrome Path
 set "CHROME_PATH="
