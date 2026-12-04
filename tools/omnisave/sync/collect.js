@@ -55,7 +55,7 @@
   };
 
   const S = { platform, mode: 'new', stopped: false, phase: 'idle', pages: 0, n: 0, known: 0, texts: 0, err: null, done: false, complete: false, items: [] };
-  let opts = { mode: 'new', known: [], stopAfter: 12, text: true, delay: 1200, maxPages: 400 };
+  let opts = { mode: 'new', known: [], stopAfter: 12, text: true, delay: 1200, maxPages: 400, maxEmpty: 8 };
   let knownSet = new Set(), run = 0, seen = new Set(), R = {};
   // A checkpoint after every page, in this site's localStorage, so a sync that is cut off (the tab
   // reloads or moves to another page) can go on with OMNI.resume() instead of starting over.
@@ -107,7 +107,8 @@
     const csrf = (document.cookie.match(/JSESSIONID="?([^";]+)/) || [])[1];
     const headers = { 'csrf-token': csrf, accept: 'application/vnd.linkedin.normalized+json+2.1', 'x-restli-protocol-version': '2.0.0' };
     let { start = 0, tok = null } = R.cur || {}, empty = 0;
-    while (S.pages < opts.maxPages && empty < 3) {
+    // LinkedIn sometimes returns empty pages in the middle of the list, so only a long run of them ends it.
+    while (S.pages < opts.maxPages && empty < opts.maxEmpty) {
       const x = new URL(cap.url, location.href);
       let v = x.searchParams.get('variables').replace(/start:\d+/, 'start:' + start);
       v = tok ? v.replace(/paginationToken:[^,)]+/, 'paginationToken:' + tok) : v.replace(/paginationToken:[^,)]+,?/, '');
@@ -127,7 +128,7 @@
       }
       start += 10; ck({ start, tok }); await sleep(opts.delay);
     }
-    return empty >= 3;
+    return empty >= opts.maxEmpty;
   };
   C.Instagram = async () => {
     const kind = m => m.product_type === 'clips' ? 'Reel' : m.media_type === 8 ? 'Carousel' : m.media_type === 2 ? 'Video' : 'Photo';
