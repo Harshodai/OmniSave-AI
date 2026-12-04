@@ -1,10 +1,34 @@
-# LocalMash
+# OmniSave AI
 
-**Open-source LinkedIn Saved Posts Manager with Local LLM Support**
+**Your saved posts from LinkedIn, Medium, Substack and Instagram, in one place you can search, ask and listen to.**
 
-A privacy-first alternative to LinkedMash.com that stores your data locally and uses Ollama for AI features.
+OmniSave AI (formerly LocalMash) has two parts:
 
-## Features
+1. **OmniSave AI web library** (`apps/omnisave-web/`): a single static page with every save from all four platforms, filters, and a Perplexity-style "Ask your library" box with numbered sources, inline citations, related questions, voice questions and read-aloud answers. See [docs/OMNISAVE.md](docs/OMNISAVE.md).
+2. **Self-hosted LinkedIn app** (`apps/backend`, `apps/frontend`): a privacy-first LinkedIn saved posts manager that stores data locally and uses Ollama for AI features. Details below.
+
+## OmniSave AI web library
+
+| Platform  | What the date means |
+|-----------|---------------------|
+| LinkedIn  | How long ago the post went up (approximate) |
+| Instagram | Day the post went up |
+| Substack  | Day it was saved |
+| Medium    | Day the story went up |
+**The saves themselves are not in this repo.** Only the code is here; `data/omnisave/` and `apps/omnisave-web/library.json` are in `.gitignore`.
+
+```bash
+# build the library from data/omnisave/platforms/*.json
+python3 tools/omnisave/combine.py apps/omnisave-web
+# view it
+cd apps/omnisave-web && python3 -m http.server 8000
+```
+
+Ask your library: type or say a question, get a streamed answer that cites your saves as [1][2], a strip of source cards above it, and related follow-ups. Voice uses Claude's dictation and voice inside a Claude artifact, and the browser's speech recognition (Indian English) and voice elsewhere. Full details in [docs/OMNISAVE.md](docs/OMNISAVE.md).
+
+## Self-hosted LinkedIn app
+
+### Features
 
 - 🔄 **Sync & Import** - Fetch new posts directly from LinkedIn (using cookies)
 - 📥 **Export Data** - Download full JSON archive (Data Ownership)
@@ -13,19 +37,19 @@ A privacy-first alternative to LinkedMash.com that stores your data locally and 
 - 🌙 **Premium UI** - LinkedIn-style Dark Mode with Masonry/Feed toggle
 - 📦 **Optimized Docker** - Single lightweight container for entire stack
 
-## Quick Start (The Reliable Way)
+### Quick Start (The Reliable Way)
 
 Since LinkedIn requires authentication, we use a **Hybrid Workflow**:
 1.  **Export Data** on your host machine (handles login/CAPTCHAs).
 2.  **Run App** in Docker to view/analyze.
 
-### 1. Export Data (Host)
+#### 1. Export Data (Host)
 Double-click **`run_export.bat`** in the project folder.
 - Does NOT require running python manually.
 - Automatically launches Chrome in debug mode.
 - Connects to your session and saves `all_saved_posts.json`.
 
-### 2. Run App (Docker)
+#### 2. Run App (Docker)
 Start the viewer and AI engine.
 ```bash
 docker-compose up -d --build
@@ -33,7 +57,7 @@ docker-compose up -d --build
 
 Access at: **http://localhost:3000**
 
-### 3. Features Guide
+#### 3. Features Guide
 - **Sync**: Sidebar -> Tools -> Sync (Import)
 - **AI Label**: Sidebar -> Tools -> Auto-Label
 - **Fetch Content**: Sidebar -> Tools -> Fetch Content
@@ -42,17 +66,19 @@ Access at: **http://localhost:3000**
 ## Project Structure
 
 ```
-LocalMash/
+OmniSave-AI/
 ├── apps/
-│   ├── backend/     # FastAPI backend
-│   └── frontend/    # React/Vite frontend
-├── tools/           # Export & utility scripts
+│   ├── backend/       # FastAPI backend
+│   ├── frontend/      # React/Vite frontend
+│   └── omnisave-web/  # OmniSave AI web library (static page)
+├── tools/             # Export & utility scripts
+│   └── omnisave/      # combine.py: builds the web library data
 ├── docs/            # Documentation
 ├── data/            # Persistent data
 └── .agent/workflows # Agent workflows
 ```
 
-### 4. Advanced: Manual Browser Export
+#### 4. Advanced: Manual Browser Export
 If you prefer seeing the browser open and scroll:
 ```bash
 # Script located in tools/ folder
@@ -71,6 +97,7 @@ python tools/full_export_playwright.py
 
 ## Documentation
 
+- [OmniSave AI web library](docs/OMNISAVE.md)
 - [API Documentation](docs/API.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Workflows](.agent/workflows/)
