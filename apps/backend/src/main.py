@@ -191,7 +191,7 @@ def export_posts():
     return Response(
         content=json_str,
         media_type="application/json",
-        headers={"Content-Disposition": "attachment; filename=localmash_export.json"}
+        headers={"Content-Disposition": "attachment; filename=omnisave_export.json"}
     )
 
 @app.post("/api/v1/posts/process", status_code=202)
