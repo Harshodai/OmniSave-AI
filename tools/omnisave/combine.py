@@ -1,0 +1,46 @@
+import json, csv, re, sys, os
+ROOT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+D=os.environ.get('OMNISAVE_DATA',os.path.join(ROOT,'data','omnisave'))
+PDIR=os.path.join(D,'platforms') if os.path.isdir(os.path.join(D,'platforms')) else D
+TOPICS=[
+ ('AI agents', r'\bagent|agentic|mcp\b|tool call|harness|multi-agent|langgraph|crewai|autogen'),
+ ('LLMs & RAG', r'\bllm|\brag\b|retrieval|embedding|prompt|gpt|claude|gemini|transformer|attention|fine-tun|token|context window|context engineering|vector|openai|anthropic|genai|generative ai|\bai\b|machine learning|\bml\b|deep learning|neural'),
+ ('Data engineering', r'data engineer|pipeline|spark|kafka|flink|airflow|dbt|snowflake|databricks|delta lake|iceberg|warehouse|lakehouse|etl|elt|streaming|cdc|data quality|great expectations|data platform|batch'),
+ ('SQL & databases', r'\bsql\b|database|postgres|mysql|index|query|join|nosql|redis|mongodb'),
+ ('System design', r'system design|architecture|distributed|scalab|microservice|latency|throughput|lld|hld|load balanc|cache|caching|bloom filter|design (a|an) '),
+ ('Career & interviews', r'interview|resume|career|job|hiring|salary|offer|promotion|leetcode|dsa|faang|referral|layoff|visa|h-1b'),
+ ('Coding & dev', r'python|java\b|javascript|typescript|golang|rust\b|code|coding|debug|developer|programming|git\b|api\b|async|docker|kubernetes|devops|backend|frontend|react'),
+ ('Money & investing', r'invest|money|wealth|stock|mutual fund|salary|ctc|tax|finance|savings|crypto|trading|income'),
+ ('Travel & places', r'travel|trip|places|visit|resort|beach|temple|trek|bucket list|island|waterfall|city|tourism|hill'),
+ ('Movies, memes & fun', r'movie|film|series|meme|comedy|funny|cricket|song|music|tollywood|bollywood|ipl|telugu'),
+ ('Health & fitness', r'fitness|workout|gym|diet|weight|yoga|sleep|running|exercise|nutrition'),
+ ('Business & startups', r'startup|founder|business|product|market|growth|sales|invest|money|finance|economy|stock|ceo|strategy|leadership|management'),
+ ('Writing & ideas', r'writing|write|essay|book|reading|learn|habit|life|productivity|mindset|psychology|philosophy|history|culture|politic'),
+]
+def topic(r):
+    t=(r['title']+' '+r['gist']+' '+r.get('source','')).lower()
+    for name,pat in TOPICS:
+        if re.search(pat,t): return name
+    return 'Other'
+recs=[]
+for p in ['linkedin','medium','substack','instagram']:
+    f=os.path.join(PDIR,p+'.json')
+    if not os.path.exists(f): print('missing',p); continue
+    rs=json.load(open(f)); print(p,len(rs)); recs+=rs
+for r in recs:
+    for k in r:
+        if isinstance(r[k],str): r[k]=r[k].replace('\ufffd','').strip()
+    r['topic']=topic(r)
+recs=[r for r in recs if r['title'] or r['url']]
+from collections import Counter
+print(Counter(r['topic'] for r in recs).most_common())
+json.dump(recs,open(os.path.join(D,'library.json'),'w'),ensure_ascii=False)
+with open(os.path.join(D,'library.csv'),'w',newline='') as fh:
+    w=csv.DictWriter(fh,fieldnames=['platform','title','gist','author','source','url','published','saved','topic']); w.writeheader(); w.writerows(recs)
+# compact for the page: one array per record
+keys=['platform','title','gist','author','source','url','published','saved','topic']
+P={'LinkedIn':0,'Medium':1,'Substack':2,'Instagram':3}
+os.makedirs(sys.argv[1],exist_ok=True)
+with open(os.path.join(sys.argv[1],'library.json'),'w') as fh:
+    fh.write('[\n'+',\n'.join(json.dumps([r[k] for k in keys],ensure_ascii=False) for r in recs)+'\n]')
+print('total',len(recs))

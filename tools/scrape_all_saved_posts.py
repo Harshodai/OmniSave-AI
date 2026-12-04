@@ -247,7 +247,7 @@ def save_export(posts: List[Dict], filename: str = "all_saved_posts.json"):
 
 def main():
     print("\n" + "="*60)
-    print("LocalMash - LinkedIn Full Export")
+    print("OmniSave AI - LinkedIn Full Export")
     print(f"Time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     print("="*60)
     

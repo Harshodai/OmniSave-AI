@@ -1,7 +1,7 @@
 """
 ai_labeler.py
 
-AI-Powered Auto-Labeler & Content Enricher for LocalMash
+AI-Powered Auto-Labeler & Content Enricher for OmniSave AI
 1. Reads optimized_saved_posts.json
 2. Fetches missing content/media (OpenGraph/Meta tags) for "Read More" functionality
 3. Uses Ollama to label posts
