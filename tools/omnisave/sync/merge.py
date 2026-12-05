@@ -16,12 +16,21 @@ day each new save was first merged, which the weekly digest reads (not with --ba
 first import of an old list, so it doesn't show up as this week's saves). Text is added when missing
 or when the new copy is longer. Nothing is deleted: saves you removed on the site are only
 counted, in a full run.
+
+Safety net (add): the data is checked against schema.py before anything is written, and a
+sync on broken data stops (exit 2). A snapshot of every file it may change goes to
+DATA/snapshots/ first (safe.py, newest 5 kept). After the build the data and the page's
+library.json are checked again and no platform may shrink; if either fails, the snapshot is
+put back and the run exits 3. Each run writes DATA/sync-reports/<time>.json with new,
+updated and failed counts per site and plain flags: signed out, read nothing, empty pages,
+retries, stopped before reaching saves you already have.
 """
 import argparse, json, os, re, sys
 from datetime import date
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+sys.path.insert(0, HERE)
 from keys import norm, rec_key  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
@@ -66,6 +75,7 @@ def read_collected(paths):
             if isinstance(d, dict) and 'items' in d:
                 o = out.setdefault(d['platform'], {'items': [], 'complete': False, 'mode': d.get('mode', '')})
                 o['items'] += d['items']
+                o['health'] = d.get('health') or o.get('health')
                 o['complete'] = o['complete'] or bool(d.get('complete'))
                 continue
             texts = [p.get('text', '') for p in d if isinstance(p, dict)] if isinstance(d, list) else [raw]
@@ -77,6 +87,7 @@ def read_collected(paths):
                 head = json.loads(lines[0])
                 o = out.setdefault(head['platform'], {'items': [], 'complete': False, 'mode': head.get('mode', ''), 'parts': set(), 'of': head.get('of')})
                 o.setdefault('parts', set()).add(head['part'])
+                o['health'] = head.get('health') or o.get('health')
                 o['complete'] = o['complete'] or bool(head.get('complete'))
                 o['items'] += [json.loads(x) for x in lines[1:] if x.strip()]
     for p, o in out.items():
@@ -160,6 +171,42 @@ def merge(collected, d, dry=False, backfill=False):
     return report
 
 
+def health_flags(p, o, rep, known_n):
+    """Plain-word warnings about a site's read: signed out, empty pages, cut short, text failures."""
+    h = o.get('health') or {}
+    flags = []
+    if h.get('signedOut'):
+        flags.append('signed out: sign in on the site and run it again')
+    if h.get('err'):
+        flags.append('stopped early: ' + str(h['err'])[:120])
+    if rep['read'] == 0 and known_n:
+        flags.append('read nothing: the saved list came back empty (signed out, or the page changed)')
+    elif o.get('mode') == 'new' and known_n and rep['read'] and not h.get('stopped') and not o.get('complete'):
+        flags.append('never reached saves you already have, so the read may be cut short')
+    if h.get('emptyPages'):
+        flags.append(f"{h['emptyPages']} empty pages along the way")
+    if h.get('retries'):
+        flags.append(f"{h['retries']} retries after the site throttled")
+    if h.get('textErrors'):
+        flags.append(f"{h['textErrors']} texts could not be read")
+    return flags
+
+
+def write_report(d, rep, collected, status, problems):
+    rd = os.path.join(d, 'sync-reports')
+    os.makedirs(rd, exist_ok=True)
+    from datetime import datetime
+    out = {'at': datetime.now().isoformat(timespec='seconds'), 'status': status, 'problems': problems, 'platforms': {}}
+    for p, r in rep.items():
+        o = collected.get(p, {})
+        out['platforms'][p] = dict(r, mode=o.get('mode', ''), complete=bool(o.get('complete')), health=o.get('health') or {}, flags=r.get('flags', []))
+    path = os.path.join(rd, out['at'].replace(':', '') + '.json')
+    save(path, out)
+    for f in sorted(os.listdir(rd))[:-30]:
+        os.remove(os.path.join(rd, f))
+    return path
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -174,19 +221,50 @@ def main(argv=None):
     args = ap.parse_args(argv)
     if args.cmd == 'known':
         print(json.dumps(known(args.top), separators=(',', ':')))
-        return
+        return 0
+    import schema, safe
     d = data_dir()
-    rep = merge(read_collected(args.files), d, args.dry_run, args.backfill)
+    page = None if args.no_build else args.out
+    collected = read_collected(args.files)
+    before = schema.counts(d)
+    pre = schema.check_all(d)
+    if pre.errors:
+        # Refuse to build on top of broken files: fix or restore them first (safe.py restore).
+        for e in pre.errors[:10]:
+            print('error before sync:', e)
+        print('Nothing written. Restore the last good snapshot with: python3 tools/omnisave/sync/safe.py restore')
+        return 2
+    snap = None if args.dry_run else safe.snapshot(d, page)
+    rep = merge(collected, d, args.dry_run, args.backfill)
     for p, r in rep.items():
-        gone = '' if r['gone'] is None else f", {r['gone']} no longer in your saved list (kept)"
-        fill = ', '.join(f'{n} {f}' for f, n in r['filled'].items()) or 'nothing'
-        print(f"{p}: read {r['read']}, {r['new']} new, filled {fill}, {r['text']} texts added{gone}")
+        r['flags'] = health_flags(p, collected[p], r, before.get(p) or 0)
     if not args.dry_run and not args.no_build:
         os.environ['OMNISAVE_DATA'] = d
         import combine
         combine.D, combine.PDIR = d, pdir(d)
         combine.main(args.out)
+    status, problems = 'ok', []
+    if not args.dry_run:
+        post = schema.check_all(d, page)
+        problems = post.errors + schema.compare_counts(before, schema.counts(d))
+        if problems:
+            put = safe.restore(snap, d, page)
+            status = 'rolled back'
+            print(f'Sync rolled back ({len(put)} files restored from {os.path.basename(snap)}):')
+            for e in problems[:10]:
+                print('  ', e)
+    for p, r in rep.items():
+        gone = '' if r['gone'] is None else f", {r['gone']} no longer in your saved list (kept)"
+        fill = ', '.join(f'{n} {f}' for f, n in r['filled'].items()) or 'nothing'
+        print(f"{p}: read {r['read']}, {r['new']} new, filled {fill}, {r['text']} texts added{gone}")
+        for f in r['flags']:
+            print(f'  ! {p}: {f}')
+    if not args.dry_run:
+        print('report:', write_report(d, rep, collected, status, problems))
+        after = schema.counts(d)
+        print('saves:', ', '.join(f'{p} {after[p]}' for p in schema.PLATFORMS if after.get(p) is not None))
+    return 0 if status == 'ok' else 3
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

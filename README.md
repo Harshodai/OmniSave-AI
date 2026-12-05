@@ -39,6 +39,7 @@ python3 -m unittest discover -s tests -p "test_omnisave_*.py"
 | Tool | What it does |
 |------|--------------|
 | `tools/omnisave/sync/collect.js` + `merge.py` | The sync: read new saves from each site's saved list in a signed-in browser, then merge them without duplicates and rebuild |
+| `tools/omnisave/schema.py` + `sync/safe.py` | The safety net: one data shape checked before and after every sync, a snapshot before it writes, automatic roll back if a check fails or a site shrinks, and a per-site report in `sync-reports/` |
 | `tools/omnisave/semantic.py` | Builds `semantic.json`, the word map for search by meaning (latent semantic analysis over your own saves) |
 | `tools/omnisave/digest.py` | Writes a weekly digest of new saves as Markdown, from the data files alone |
 

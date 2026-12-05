@@ -82,14 +82,21 @@
     if (opts.mode === 'new' && run >= opts.stopAfter) { S.stopped = true; return false; }
     return true;
   };
+  // Health of this read, reported with the result so merge.py can say what went wrong in plain words.
+  const H = { retries: 0, emptyPages: 0, signedOut: false, textErrors: 0 };
+  const signedOut = () => { H.signedOut = true; return new Error('signed out of ' + platform + ': sign in on the site, then run it again'); };
   const get = async (u, init) => {
-    for (let a = 0; a < 5; a++) {
-      const r = await fetch(u, Object.assign({ credentials: 'include' }, init || {}));
-      if (r.status === 429 || r.status >= 500) { await sleep(5000 * (a + 1)); continue; }
+    for (let a = 0; a < 6; a++) {
+      let r;
+      try { r = await fetch(u, Object.assign({ credentials: 'include' }, init || {})); }
+      catch (e) { H.retries++; await sleep(2000 * 2 ** a + Math.random() * 1000); continue; }  // network blip
+      if (r.status === 401 || r.status === 403) throw signedOut();
+      if (r.redirected && /\/(login|signin|uas\/login|accounts\/login|i\/flow\/login)/i.test(r.url)) throw signedOut();
+      if (r.status === 429 || r.status >= 500) { H.retries++; await sleep(4000 * 2 ** a + Math.random() * 2000); continue; }
       if (!r.ok) throw new Error('status ' + r.status);
       return r;
     }
-    throw new Error('the site kept refusing (throttled)');
+    throw new Error('the site kept refusing (throttled); try again later');
   };
   // Capture one of the page's own requests so query ids and versions always match the site.
   const capture = (test, trigger, ms) => new Promise((res, rej) => {
@@ -123,7 +130,7 @@
       const d = j.data && j.data.data || {}; const top = d[Object.keys(d).find(k => !k.startsWith('$'))];
       tok = top && top.metadata && top.metadata.paginationToken || tok;
       const ents = (j.included || []).filter(e => /EntityResultViewModel/.test(e.$type));
-      empty = ents.length ? 0 : empty + 1;
+      empty = ents.length ? 0 : empty + 1; if (!ents.length) H.emptyPages++;
       for (const e of ents) {
         const url = (e.navigationUrl || '').split('?')[0]; if (!url) continue;
         const text = clean(e.summary && e.summary.text); const id = (url.match(/:(\d{15,})/) || [])[1];
@@ -294,7 +301,7 @@
           S.phase = 'text'; let k = 0;
           for (const it of S.items) {
             if (it.text || it.textErr || (knownSet.has(it.key) && opts.text !== 'all')) continue;
-            try { await T[platform](it); S.texts++; } catch (e) { it.textErr = String(e.message || e).slice(0, 80); }
+            try { await T[platform](it); S.texts++; } catch (e) { it.textErr = String(e.message || e).slice(0, 80); H.textErrors++; }
             if (++k % 10 === 0) ck({ listDone: true });
             await sleep(300);
           }
@@ -311,7 +318,7 @@
     start(o) {
       if (!platform) throw new Error('open LinkedIn, Instagram, Medium, Substack or X first');
       if (S.phase === 'list' || S.phase === 'text') return 'already running';
-      opts = Object.assign(opts, o || {}); knownSet = new Set(opts.known || []); run = 0; seen = new Set(); R = {};
+      opts = Object.assign(opts, o || {}); knownSet = new Set(opts.known || []); run = 0; seen = new Set(); R = {}; Object.assign(H, { retries: 0, emptyPages: 0, signedOut: false, textErrors: 0 });
       Object.assign(S, { mode: opts.mode, phase: 'list', pages: 0, n: 0, known: 0, texts: 0, err: null, done: false, complete: false, stopped: false, items: [], startedAt: new Date().toISOString() });
       go();
       return 'started ' + platform;
@@ -330,8 +337,9 @@
     },
     checkpoint() { try { const c = JSON.parse(localStorage.getItem(CKEY) || 'null'); return c && { platform: c.platform, at: c.at, saves: (c.items || []).length, pages: c.S && c.S.pages, cur: c.cur }; } catch (e) { return null; } },
     clear() { try { localStorage.removeItem(CKEY); } catch (e) {} return 'cleared'; },
-    status() { const { items, ...s } = S; s.newItems = items.filter(i => !knownSet.has(i.key)).length; return s; },
-    result() { return { platform, mode: S.mode, complete: S.complete, collectedAt: new Date().toISOString(), items: S.items }; },
+    status() { const { items, ...s } = S; s.newItems = items.filter(i => !knownSet.has(i.key)).length; s.health = Object.assign({}, H); return s; },
+    health() { return Object.assign({}, H, { pages: S.pages, read: S.n, stopped: S.stopped, err: S.err }); },
+    result() { return { platform, mode: S.mode, complete: S.complete, collectedAt: new Date().toISOString(), health: this.health(), items: S.items }; },
     download() {
       const b = new Blob([JSON.stringify(this.result())], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'omnisave-' + platform.toLowerCase() + '-' + new Date().toISOString().slice(0, 10) + '.json';
@@ -346,7 +354,7 @@
     },
     show(i) {
       if (!this._parts) this.parts(); const id = platform.slice(0, 2).toUpperCase() + i;
-      const head = JSON.stringify({ platform, mode: S.mode, complete: S.complete, part: i, of: this._parts.length, collectedAt: new Date().toISOString() });
+      const head = JSON.stringify({ platform, mode: S.mode, complete: S.complete, part: i, of: this._parts.length, collectedAt: new Date().toISOString(), health: this.health() });
       const pre = document.createElement('pre'); pre.textContent = 'OSBEGIN ' + id + '\n' + head + '\n' + this._parts[i].join('\n') + '\nOSEND ' + id;
       document.body.innerHTML = ''; document.body.appendChild(pre); return pre.textContent.length;
     }
