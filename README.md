@@ -4,7 +4,7 @@
 
 OmniSave AI (formerly LocalMash) has two parts:
 
-1. **OmniSave AI web library** (`apps/omnisave-web/`): a single static page with every save from all five platforms, filters, and a Perplexity-style "Ask your library" box with numbered sources, inline citations, related questions, voice questions, a Think aloud mode with a private Thoughts history, and read-aloud answers. See [docs/OMNISAVE.md](docs/OMNISAVE.md).
+1. **OmniSave AI web library** (`apps/omnisave-web/`): a single static page with every save from all five platforms, filters, an **Up next** reading queue with TL;DRs, done/later/archive and hands-free listening, and a Perplexity-style "Ask your library" box with numbered sources, inline citations, related questions, voice questions, a Think aloud mode with a private Thoughts history, and read-aloud answers. See [docs/OMNISAVE.md](docs/OMNISAVE.md).
 2. **Self-hosted LinkedIn app** (`apps/backend`, `apps/frontend`): a privacy-first LinkedIn saved posts manager that stores data locally and uses Ollama for AI features. Details below.
 
 ## OmniSave AI web library

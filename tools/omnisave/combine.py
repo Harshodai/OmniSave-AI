@@ -57,7 +57,19 @@ def main(out):
   os.makedirs(out,exist_ok=True)
   with open(os.path.join(out,'library.json'),'w') as fh:
       fh.write('[\n'+',\n'.join(json.dumps([r[k] for k in keys],ensure_ascii=False) for r in recs)+'\n]')
-  print('total',len(recs))
+  # the page's header shows the day of the latest sync; merge.py records it in meta.json
+  meta=load_meta(D)
+  with open(os.path.join(out,'meta.json'),'w') as fh: json.dump(meta,fh)
+  print('total',len(recs),'collected',meta['collected'])
+
+def load_meta(d):
+  """The latest sync date from d/meta.json; today if no sync has been recorded yet."""
+  try:
+    m=json.load(open(os.path.join(d,'meta.json')))
+    if re.fullmatch(r'\d{4}-\d{2}-\d{2}',str(m.get('collected',''))): return {'collected':m['collected']}
+  except (OSError,ValueError,AttributeError): pass
+  import datetime
+  return {'collected':datetime.date.today().isoformat()}
 
 if __name__=='__main__':
     main(sys.argv[1] if len(sys.argv)>1 else os.path.join(ROOT,'apps','omnisave-web'))

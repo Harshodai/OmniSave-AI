@@ -134,7 +134,8 @@ def merge(collected, d, dry=False, backfill=False):
                         r[f] = it[f]
                         rep['filled'][f] = rep['filled'].get(f, 0) + 1
             t = (it.get('text') or '').strip()
-            if len(t) > 40:
+            # a post is short by nature, so any post text counts; article text must be more than a line
+            if len(t) > (0 if p in POSTS else 40):
                 key = rec_key(r)
                 store = posts if p in POSTS else full
                 if len(t) > len(store.get(key) or ''):
@@ -155,6 +156,7 @@ def merge(collected, d, dry=False, backfill=False):
         save(os.path.join(d, 'posts.json'), posts)
         save(os.path.join(d, 'fulltext.json'), full)
         save(os.path.join(d, 'firstseen.json'), first)
+        save(os.path.join(d, 'meta.json'), {'collected': today})
     return report
 
 

@@ -70,6 +70,20 @@ There are no mode tabs. Each message is routed in the browser before anything go
 - **Kinds of answer.** Clear wording picks the kind straight away: interview, prep me, quiz me go to interview prep; research, compare, vs, pros and cons, overview go to a research brief; long typed text, about 25 words or more by voice, or openings like "I keep" or "help me decide" go to think it through. Anything else is sent with Claude's keyword rewrite, which also names the kind (ask, research, interview or think), so one quick call does both.
 - The chosen kind shows as a tag on the answer, and **Answer as** under it redoes the same words as any other kind.
 
+## Up next: reading and finishing saves
+
+Above the Ask box, **Up next** is a queue of the saves most worth your time today, and a count of how many are left to clear.
+
+- **Order.** Mixed (default) favours saves you have started, new saves, recent ones, topics you have been asking about, and saves whose TL;DR says "worth reading", and avoids putting two from the same platform next to each other. Quick wins puts short posts first, Deep reads puts articles first, Newest sorts by date. Duplicates show once.
+- **Clearing.** Each row has Done, Later (back in a week) and Archive, with Undo. A save also counts as done once you read 90% of it. The progress bar, today's count against a daily goal (5, 10 or 20), a streak and an estimate of how long the backlog will take sit above the list. **Tidy N duplicates** clears the extra copies of a save, keeping the one with the most text or progress.
+- **TL;DR.** "Summarize these" writes a two-line TL;DR, three points and a verdict (worth reading, skim it, can skip) for the visible queue in one Claude call; the reader writes one for a single post on its TL;DR button, and on its own when opened from the queue once Claude is allowed. TL;DRs are stored in the viewer's private space (`data/users/<id>/sums/s`), apart from Thoughts.
+- **Read in order** opens the reader on the first save and moves through the queue; **Done, next** (or D) clears the save and opens the next.
+- **Listen hands-free** reads each save aloud (title, author, TL;DR, then the text, with the paragraph being read highlighted), marks it done when it finishes and goes on to the next.
+
+## Ask by platform or time
+
+Any question can be narrowed in words: "on LinkedIn", "from my Substack saves", "my X likes", and "past year", "last 3 months", "this week", "last month", "in 2025", "since March". The answer says "Only searched: LinkedIn · past year", searches only those saves, and tells Claude so. Short platform names (x, ig) count only after "on", so "migrating from x to kafka" is not narrowed. **Save as file** under an answer downloads it as Markdown with its sources.
+
 ## Deep read: whole posts, and why each one matters
 
 Search still picks the passages, but every answer (except the digest) also sends Claude the best-matching saves whole: 6 for a quick answer or think it through, 7 for interview prep, 8 for a research brief. A post or article up to 6,000 characters goes in complete; a longer article goes in as the passages search found, their neighbours and its opening, with gaps marked. All of it stays under about 40,000 characters, and passages from those saves are shortened in the list so nothing is sent twice. Only saves with stored text count (Substack and Medium articles, LinkedIn posts, Instagram captions, X posts); a save with only an excerpt stays a passage.
@@ -86,6 +100,8 @@ Every finished answer is kept in **Thoughts**: what you asked or said, its kind 
 ## Voice
 
 - **Mic.** Tap the mic and speak; the words appear in the box as you talk, and the question is sent when you pause (about 1.6 seconds of silence). Tap the mic again to stop without sending. In a Claude artifact it uses Claude's `dictation` capability, started straight from the tap with no language forced (an earlier version asked for `en-IN`, which some views reject). `dictation` is only offered in a Chromium browser tab and the Claude desktop app's main window; Safari, Firefox and the Claude phone apps don't get it. The browser's own speech recognition is used only when the page is not inside a frame, because the artifact frame blocks the microphone. Everywhere else, tapping the mic puts the cursor in the box and tells you to use the keyboard's own dictation: the mic key on a phone keyboard, Fn twice on a Mac, Windows + H on Windows.
+- **Reader voice commands.** In the reader, tap the mic (or press Space or V) and say one command: "next", "back", "done", "later", "archive", "summarize", "read it" or "listen", "stop", "read them all", "close", "note …" (saves a spoken note on the post), or "ask …" (sends a question to the Ask box). Each command needs its own tap or key press, and the mic can't listen while the page is reading aloud. Keys without voice: D done, L later, A archive, R listen, T TL;DR, arrows to move.
+- **Where voice works.** Mic and read-aloud: desktop Chrome and the Claude desktop app, after you allow them once. iPhone and the Claude phone apps: no mic in the page (the reader's mic hides itself); use the keyboard's dictation key in the Ask box instead.
 - **Read aloud.** "Read answers aloud" reads each answer when it finishes, and every answer has a Listen button. In a Claude artifact it uses the `tts` capability (a Claude voice); elsewhere the browser's own voice. Citation numbers and markdown marks are dropped before reading. If the viewer turns reading aloud off for the page, the control hides and the page never switches to the browser voice instead.
 
 ## Reader
