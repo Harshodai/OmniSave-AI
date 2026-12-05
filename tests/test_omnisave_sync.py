@@ -109,6 +109,21 @@ class MergeX(Merge):
         self.assertEqual(json.load(open(os.path.join(self.d, "firstseen.json"))), {})
 
 
+class SyncDate(Merge):
+    def test_sync_records_the_date_even_with_nothing_new(self):
+        f = os.path.join(self.d, "c.txt")
+        open(f, "w").write(self.part([li(1)], complete=True))
+        merge.merge(merge.read_collected([f]), self.d)
+        m = json.load(open(os.path.join(self.d, "meta.json")))
+        self.assertEqual(m["collected"], merge.date.today().isoformat())
+
+    def test_dry_run_records_nothing(self):
+        f = os.path.join(self.d, "c.txt")
+        open(f, "w").write(self.part([li(1)], complete=True))
+        merge.merge(merge.read_collected([f]), self.d, dry=True)
+        self.assertFalse(os.path.exists(os.path.join(self.d, "meta.json")))
+
+
 class CollectorX(unittest.TestCase):
     """The collector's own X rules, run in node (skipped where node is missing)."""
     def test_x_record(self):

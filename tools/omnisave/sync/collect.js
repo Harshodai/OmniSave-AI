@@ -203,10 +203,14 @@
     const qu = q && q.core && q.core.user_results && q.core.user_results.result || {};
     const qtext = q && q.legacy ? (q.note_tweet && q.note_tweet.note_tweet_results && q.note_tweet.note_tweet_results.result || {}).text || q.legacy.full_text || '' : '';
     const art = r.article && r.article.article_results && r.article.article_results.result;
-    const media = ((L.extended_entities || {}).media || []).map(m => m.type);
+    const ms = (L.extended_entities || {}).media || [], media = ms.map(m => m.type);
+    const alts = ms.map(m => m.ext_alt_text).filter(Boolean);
+    // a link card's own title and description, so a post that is only a link still says what it links to
+    const bv = {}; ((r.card && r.card.legacy && r.card.legacy.binding_values) || []).forEach(v => { if (v && v.value && v.value.string_value) bv[v.key] = v.value.string_value; });
+    const cardText = [bv.title, bv.description].filter(Boolean).join(': ');
     const links = ((L.entities || {}).urls || []).map(x => x.expanded_url).filter(Boolean);
     return xRecord({ id: r.rest_id, sn: u.screen_name || '', name: u.name || '', created: L.created_at || '', text: (nt && nt.text) || L.full_text || '',
-      qh: (qu.core || qu.legacy || {}).screen_name || '', qtext, art: art ? { title: art.title, preview: art.preview_text } : null, media, urls: links });
+      qh: (qu.core || qu.legacy || {}).screen_name || '', qtext, art: art ? { title: art.title, preview: art.preview_text } : null, media, urls: links, alts, card: cardText });
   };
   // One saved post as a library item (exposed as OMNI._xRecord so tests and imports use the same rules).
   const xRecord = t => {
@@ -217,7 +221,9 @@
     if (!title) title = (t.qtext ? 'Quote' : kind) + ' by @' + t.sn;
     const parts = [body];
     if (t.art && t.art.preview) parts.push(clean(t.art.preview));
+    if (t.card) parts.push('Link: ' + clean(t.card));
     if (t.urls.length) parts.push('Links: ' + t.urls.join(' '));
+    if (t.alts && t.alts.length) parts.push('Image: ' + t.alts.map(clean).join(' / '));
     if (t.qtext) parts.push('Quoting @' + t.qh + ': ' + noTco(t.qtext));
     const text = clean(parts.filter(Boolean).join('\n\n'));
     const rest = line1(lines.slice(1).join(' ') || (t.qtext ? 'Quoting @' + t.qh + ': ' + noTco(t.qtext) : '')).slice(0, 160);
