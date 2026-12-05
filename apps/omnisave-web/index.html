@@ -363,6 +363,49 @@ h1{font-size:clamp(28px,3.4vw,40px)}
 body.lock .vdock{display:none}
 @media (max-width:600px){.vdock{left:50%;right:auto;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}.vdock:hover{transform:translateX(-50%)}.vdock:active{transform:translateX(-50%) scale(.96)}footer{padding-bottom:100px}}
 @media (prefers-reduced-motion:reduce){.vdock[aria-pressed=true]{animation:none}.qi,.qb,.vdock{transition:none}}
+
+/* Phone pass: header in two lines, Up next inside the first screen, one-row filters */
+.nxp b{font-size:clamp(26px,2.6vw,32px)}
+.vdock{right:max(76px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 22px);min-height:58px}
+@media (max-width:600px){
+  header{padding-block:14px 0}
+  .hdr{flex-direction:column;align-items:stretch;gap:6px}
+  h1{font-size:28px}
+  .sub{display:none}
+  .total{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;text-align:left}
+  .total>b{display:inline;font-size:24px;letter-spacing:-.02em}
+  .total .sync{margin-left:auto}
+  .shelf{margin-top:10px}
+  .cv{height:16px}
+  .hint{display:none}
+  .next{margin-top:10px;padding-block:4px 14px}
+  .next>.wrap{padding:16px 14px;border-radius:20px}
+  .nxh{flex-wrap:nowrap;align-items:baseline}
+  .nxh h2{font-size:28px}
+  .nxh .lede{display:none}
+  .nxp{text-align:right;white-space:nowrap}.nxp b{font-size:24px}.nxp span{font-size:12px}
+  .qbar{margin:12px 0 6px}
+  .nxs{font-size:14px}
+  .nxc{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:12px -14px 2px;padding:0 14px 2px}
+  .nxc::-webkit-scrollbar{display:none}
+  .nxc .chips{flex-wrap:nowrap;overflow:visible}
+  .nxc .chip{min-height:40px;padding:6px 14px;font-size:14.5px}
+  .nxc select{flex:none}
+  .nxa{gap:8px;margin-top:14px}
+  .btn.big{min-height:56px}
+  .nxm{display:flex;flex-wrap:nowrap;gap:8px}
+  .nxm .btn{flex:1 1 0;min-height:44px;font-size:14px;padding:6px 8px;white-space:nowrap;border-color:var(--line)}
+  .queue{gap:8px;margin-top:12px}
+  .qi{grid-template-columns:20px minmax(0,1fr);gap:4px 10px;padding:12px;align-items:start}
+  .qi .mk{margin-top:3px}
+  .qt{font-size:16px}
+  .qs{font-size:14.5px;-webkit-line-clamp:3;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+  .vdock{left:auto;right:16px;transform:none;padding:0;width:60px;min-height:60px;justify-content:center;bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
+  .vdock span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .vdock:hover,.vdock:active{transform:none}
+  .nxc .chips{flex:none}
+}
+.qvs:empty{display:none}
 </style>
 
 <header class="band"><div class="wrap">
@@ -410,7 +453,7 @@ body.lock .vdock{display:none}
 
 <section class="thoughts band" aria-labelledby="thh"><div class="wrap">
   <div class="thh"><h2 id="thh">Thoughts</h2><span id="thc">Loading</span></div>
-  <p class="lede">Every answer is kept here with what you asked or said, Claude's answer and its sources, so you can come back to it. Only you can see your Thoughts.</p>
+  <p class="lede">Your past questions and answers, kept for you alone.</p>
   <ol class="tlist" id="tlist"></ol>
   <button class="btn more" id="tmore" type="button" hidden>Show all thoughts</button>
 </div></section>
@@ -987,7 +1030,7 @@ function redo(el,q){if(el._kind==="digest"||!el._body)return;const p=document.cr
   p.innerHTML=`<span>Answer as</span>`+["ask","research","interview","think"].filter(k=>k!==el._kind).map(k=>`<button class="lk" type="button" data-redo="${k}">${KIND[k].name}</button>`).join("");
   p.dataset.q=q;el.querySelector(".acts").after(p)}
 const STARTS=["How should I evaluate a RAG system?","Research agent memory: approaches and trade-offs","Prep me for a senior data engineer interview","This week's digest","Show my unread saves","I keep saving posts about AI agents but I'm not sure what to build first. Help me pick."];
-function initDesk(){$("lede").textContent="Ask anything, typed or spoken. Claude works out whether you want a quick answer, a research brief, interview prep or help thinking it through, and answers from your saves with numbered sources. It reads your best-matching saves in full first, then shows why each one matters with the line that matters, so you rarely need to open them. It also takes library requests like “show unread”, “duplicates”, “this week's digest” or “read my queue to me”, and you can narrow any question with “on LinkedIn” or “last month”.";
+function initDesk(){$("lede").textContent="Type or speak a question. Claude answers from your saves with numbered sources. Add “on LinkedIn” or “last month” to narrow it.";
   $("ab").textContent="Ask";micLabel();$("starts").innerHTML=STARTS.map(s=>`<button class="chip" type="button">${esc(s)}</button>`).join("");
   try{localStorage.removeItem("osmode")}catch(e){}}
 function micLabel(){const b=$("mic"),l=V.on?"Stop listening":"Ask by voice";b.title=l;b.setAttribute("aria-label",l)}
@@ -1538,7 +1581,7 @@ initDesk();permUI();
 // The header date is the day of the latest sync, which merge.py writes to meta.json.
 fetch("meta.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(m=>{const d=m&&/^\d{4}-\d{2}-\d{2}$/.test(m.collected||"")?m.collected.split("-").map(Number):null;if(d)$("asof").textContent=`saves, collected ${MON[d[1]-1]} ${d[2]}, ${d[0]}`}).catch(()=>{});
 fetch("library.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(data=>{
-  all=data.map((a,ix)=>{const r={_i:ix};const arr=Array.isArray(a);K.forEach((k,i)=>r[k]=String((arr?a[i]:a&&a[k])||""));if(r.platform==="X")r.source="";r._s=(r.title+" "+r.gist+" "+r.author+" "+r.source+" "+r.topic+" "+r.platform).toLowerCase();r._w=when(r);r._k=hk(r.url||r.platform+"|"+r.title);r._t0=r.topic;return r;});
+  all=data.map((a,ix)=>{const r={_i:ix};const arr=Array.isArray(a);K.forEach((k,i)=>r[k]=String((arr?a[i]:a&&a[k])||""));if(r.platform==="X")r.source="";{const g=r.gist.trim();if(g.length>=105&&!/[.!?…)"”’']$/.test(g))r.gist=g.replace(/[\s,;:·–-]+$/,"")+"…"}r._s=(r.title+" "+r.gist+" "+r.author+" "+r.source+" "+r.topic+" "+r.platform).toLowerCase();r._w=when(r);r._k=hk(r.url||r.platform+"|"+r.title);r._t0=r.topic;return r;});
   uDerive();applyTags();U.tagSig=JSON.stringify(U.tags).length+":"+Object.keys(U.tags).length;dupBuild();
   $("total").textContent=fmt(all.length);
   const cnt={};all.forEach(r=>{if(r.author)cnt[r.author]=(cnt[r.author]||0)+1});
