@@ -29,6 +29,9 @@ class Keys(unittest.TestCase):
         self.assertEqual(keys.norm("https://medium.com/@a/my-title-26b9ceed44f1?source=x"),
                          keys.norm("https://pub.towardsai.net/my-title-26b9ceed44f1", "Medium"))
         self.assertEqual(keys.norm("https://www.Example.substack.com/p/slug/"), "example.substack.com/p/slug")
+        self.assertEqual(keys.norm("https://twitter.com/someone/status/123456789?s=20"), "x:123456789")
+        self.assertEqual(keys.norm("https://x.com/i/web/status/123456789"), keys.norm("https://x.com/Someone/status/123456789/photo/1"))
+        self.assertNotEqual(keys.norm("https://box.com/a/status/1"), "x:1")
 
 
 class Merge(unittest.TestCase):
@@ -90,3 +93,40 @@ class Merge(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MergeX(Merge):
+    def test_x_text_goes_to_posts_and_backfill_skips_firstseen(self):
+        it = dict(platform="X", title="Hello", url="https://x.com/someone/status/42", text="x " * 30)
+        f = os.path.join(self.d, "c.txt")
+        open(f, "w").write(self.part([it], platform="X"))
+        rep = merge.merge(merge.read_collected([f]), self.d, backfill=True)["X"]
+        self.assertEqual(rep["new"], 1)
+        recs = json.load(open(os.path.join(self.d, "x.json")))
+        self.assertEqual(recs[0]["platform"], "X")
+        posts = json.load(open(os.path.join(self.d, "posts.json")))
+        self.assertTrue(posts[keys.rec_key(recs[0])].startswith("x x"))
+        self.assertEqual(json.load(open(os.path.join(self.d, "firstseen.json"))), {})
+
+
+class CollectorX(unittest.TestCase):
+    """The collector's own X rules, run in node (skipped where node is missing)."""
+    def test_x_record(self):
+        import shutil, subprocess
+        if not shutil.which("node"):
+            self.skipTest("node not installed")
+        js = os.path.join(ROOT, "tools", "omnisave", "sync", "collect.js")
+        prog = ("global.window={};global.location={hostname:'x.com',pathname:'/i/history/likes'};"
+                "global.localStorage={getItem(){return null},setItem(){},removeItem(){}};"
+                "eval(require('fs').readFileSync(process.argv[1],'utf8'));"
+                "console.log(JSON.stringify([window.OMNI.platform,"
+                "window.OMNI._xRecord({id:'7',sn:'ann',name:'Ann',created:'Mon Oct 05 07:13:54 +0000 2020',text:'Tips &amp; tricks\\nline two https://t.co/abc',media:['photo'],urls:['https://e.com/a']}),"
+                "window.OMNI._xRecord({id:'8',sn:'bo',text:'https://t.co/zz',media:['video']})]))")
+        out = json.loads(subprocess.run(["node", "-e", prog, js], capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out[0], "X")
+        a, b = out[1], out[2]
+        self.assertEqual((a["title"], a["gist"], a["author"], a["source"], a["published"]), ("Tips & tricks", "line two", "Ann (@ann)", "Photo", "2020-10-05"))
+        self.assertEqual(a["url"], "https://x.com/ann/status/7")
+        self.assertIn("Links: https://e.com/a", a["text"])
+        self.assertNotIn("t.co", a["text"])
+        self.assertEqual((b["title"], b["source"], b["author"]), ("Video by @bo", "Video", "@bo"))

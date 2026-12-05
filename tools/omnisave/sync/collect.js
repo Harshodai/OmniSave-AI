@@ -9,6 +9,8 @@
  *   Instagram  any instagram.com page while signed in
  *   Medium     https://medium.com/@<you>/list/reading-list
  *   Substack   https://substack.com/inbox/saved
+ *   X          https://x.com/i/history/likes (Likes) or https://x.com/i/bookmarks (Bookmarks);
+ *              pass xList: 'likes' or 'bookmarks' to choose, else it follows the open tab
  *
  * Then:
  *   OMNI.start({mode: 'new', known: [...]})   // or mode 'full' to read the whole list
@@ -30,7 +32,8 @@
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const host = location.hostname;
   const platform = /linkedin\.com$/.test(host) ? 'LinkedIn' : /instagram\.com$/.test(host) ? 'Instagram'
-    : /substack\.com$/.test(host) ? 'Substack' : /medium\.com$/.test(host) ? 'Medium' : '';
+    : /substack\.com$/.test(host) ? 'Substack' : /medium\.com$/.test(host) ? 'Medium'
+    : /(^|\.)(x|twitter)\.com$/.test(host) ? 'X' : '';
   const clean = s => String(s || '').replace(/[\t\r ]+/g, ' ').replace(/[ ]*\n[ ]*/g, '\n').trim();
   const line1 = s => clean(s).replace(/\n+/g, ' ');
   const split = t => { const ls = clean(t).split('\n').map(x => x.trim()).filter(Boolean);
@@ -40,6 +43,7 @@
     u = String(u || '').trim(); if (!u) return '';
     let m = u.match(/urn:li:(?:activity|ugcPost|share):(\d+)/); if (m) return 'li:' + m[1];
     m = u.match(/instagram\.com\/(?:[^/]+\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/); if (m) return 'ig:' + m[1];
+    m = u.match(/(?:^|[/.])(?:x|twitter)\.com\/(?:[^/]+|i\/web)\/status(?:es)?\/(\d+)/); if (m) return 'x:' + m[1];
     if (p === 'Medium' || /medium\.com/.test(u)) { m = u.split('?')[0].match(/-([0-9a-f]{8,12})(?:[/?#]|$)/); if (m) return 'md:' + m[1]; }
     try { const x = new URL(u); return (x.host.toLowerCase().replace(/^www\./, '') + x.pathname.replace(/\/+$/, '')).toLowerCase(); } catch (e) { return u.toLowerCase(); }
   };
@@ -186,6 +190,74 @@
     }
     return !cur;
   };
+  // X: the site signs every list request, so instead of replaying requests this reads the page's own
+  // responses while it scrolls the list (Likes or Bookmarks), until a page comes back with no posts.
+  const unesc = s => String(s || '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  const noTco = s => unesc(s).replace(/\s*https:\/\/t\.co\/\w+/g, '').trim();
+  const xItem = r => {
+    if (r.__typename === 'TweetWithVisibilityResults') r = r.tweet;
+    if (!r || r.__typename !== 'Tweet' || !r.rest_id) return null;
+    const uu = (r.core && r.core.user_results && r.core.user_results.result) || {}, u = uu.core || uu.legacy || {};
+    const L = r.legacy || {}, nt = r.note_tweet && r.note_tweet.note_tweet_results && r.note_tweet.note_tweet_results.result;
+    let q = r.quoted_status_result && r.quoted_status_result.result; if (q && q.tweet) q = q.tweet;
+    const qu = q && q.core && q.core.user_results && q.core.user_results.result || {};
+    const qtext = q && q.legacy ? (q.note_tweet && q.note_tweet.note_tweet_results && q.note_tweet.note_tweet_results.result || {}).text || q.legacy.full_text || '' : '';
+    const art = r.article && r.article.article_results && r.article.article_results.result;
+    const media = ((L.extended_entities || {}).media || []).map(m => m.type);
+    const links = ((L.entities || {}).urls || []).map(x => x.expanded_url).filter(Boolean);
+    return xRecord({ id: r.rest_id, sn: u.screen_name || '', name: u.name || '', created: L.created_at || '', text: (nt && nt.text) || L.full_text || '',
+      qh: (qu.core || qu.legacy || {}).screen_name || '', qtext, art: art ? { title: art.title, preview: art.preview_text } : null, media, urls: links });
+  };
+  // One saved post as a library item (exposed as OMNI._xRecord so tests and imports use the same rules).
+  const xRecord = t => {
+    const body = noTco(t.text), lines = body.split('\n').map(x => x.trim()).filter(Boolean);
+    const kind = t.art ? 'Article' : t.qtext ? 'Quote' : t.media.some(m => m === 'video' || m === 'animated_gif') ? 'Video' : t.media.length ? 'Photo' : 'Post';
+    let title = t.art && t.art.title ? line1(t.art.title) : line1(lines[0] || '');
+    if (title.length > 120) title = title.slice(0, title.slice(0, 120).lastIndexOf(' ') > 40 ? title.slice(0, 120).lastIndexOf(' ') : 120).replace(/[ ,.;:-]+$/, '') + '…';
+    if (!title) title = (t.qtext ? 'Quote' : kind) + ' by @' + t.sn;
+    const parts = [body];
+    if (t.art && t.art.preview) parts.push(clean(t.art.preview));
+    if (t.urls.length) parts.push('Links: ' + t.urls.join(' '));
+    if (t.qtext) parts.push('Quoting @' + t.qh + ': ' + noTco(t.qtext));
+    const text = clean(parts.filter(Boolean).join('\n\n'));
+    const rest = line1(lines.slice(1).join(' ') || (t.qtext ? 'Quoting @' + t.qh + ': ' + noTco(t.qtext) : '')).slice(0, 160);
+    return { url: 'https://x.com/' + t.sn + '/status/' + t.id, title, gist: rest, author: t.name ? t.name + ' (@' + t.sn + ')' : '@' + t.sn,
+      source: kind, published: t.created ? isoDay(Date.parse(t.created)) : '', saved: '', text, preview: false };
+  };
+  C.X = async () => {
+    if (!/^\/i\/(history|bookmarks)/.test(location.pathname)) throw new Error('open https://x.com/i/history/likes (Likes) or https://x.com/i/bookmarks (Bookmarks) first');
+    const which = opts.xList || (/\/likes/.test(location.pathname) ? 'likes' : 'bookmarks');
+    const re = which === 'likes' ? /\/graphql\/[^/]+\/Likes\?/ : /\/graphql\/[^/]+\/Bookmarks\?/;
+    const got = [], of = window.fetch, oo = XMLHttpRequest.prototype.open, os = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function (m, u) { this.__u = String(u); return oo.apply(this, arguments); };
+    XMLHttpRequest.prototype.send = function () { if (re.test(this.__u || '')) this.addEventListener('load', () => { try { got.push(JSON.parse(this.responseText)); } catch (e) {} }); return os.apply(this, arguments); };
+    window.fetch = async function (i) { const r = await of.apply(this, arguments); try { if (re.test(typeof i === 'string' ? i : i.url)) r.clone().json().then(j => got.push(j), () => {}); } catch (e) {} return r; };
+    try {
+      // The open tab loaded its first page before the hooks went in, so open the other tab and come back.
+      const tab = h => [...document.querySelectorAll('a[href="' + h + '"]')][0];
+      const mine = which === 'likes' ? '/i/history/likes' : '/i/history', other = which === 'likes' ? '/i/history' : '/i/history/likes';
+      if (tab(other) && tab(mine)) { tab(other).click(); await sleep(2500); tab(mine).click(); }
+      else { location.assign(mine); throw new Error('opened ' + mine + '; paste this file again and start once it has loaded'); }
+      let done = 0, idle = 0, end = false;
+      while (!end && idle < (opts.maxIdle || 8) && S.pages < opts.maxPages) {
+        await sleep(opts.delay + 1300);
+        if (done === got.length) idle++; else idle = 0;
+        for (; done < got.length; done++) {
+          S.pages++; let n = 0;
+          const walk = o => { if (!o || typeof o !== 'object') return; if (Array.isArray(o.instructions)) { o.instructions.forEach(ins => (ins.entries || []).forEach(e => {
+            if (!/^tweet-/.test(e.entryId || '')) return; n++;
+            const it = xItem(e.content && e.content.itemContent && e.content.itemContent.tweet_results && e.content.itemContent.tweet_results.result);
+            if (it && !add(it)) end = 'stopped';
+          })); return; } Object.values(o).forEach(walk); };
+          walk(got[done]);
+          if (end) return true;
+          if (!n) end = true;
+        }
+        if (!end) window.scrollTo(0, document.body.scrollHeight);
+      }
+      return end === true;
+    } finally { window.fetch = of; XMLHttpRequest.prototype.open = oo; XMLHttpRequest.prototype.send = os; }
+  };
   // Full text for articles (Medium and Substack). Only for saves that are not yet known.
   const T = {};
   T.Substack = async it => {
@@ -228,8 +300,9 @@
 
   window.OMNI = {
     platform,
+    _xRecord: t => xRecord(Object.assign({ text: '', qtext: '', qh: '', art: null, media: [], urls: [], created: '', name: '' }, t)),
     start(o) {
-      if (!platform) throw new Error('open LinkedIn, Instagram, Medium or Substack first');
+      if (!platform) throw new Error('open LinkedIn, Instagram, Medium, Substack or X first');
       if (S.phase === 'list' || S.phase === 'text') return 'already running';
       opts = Object.assign(opts, o || {}); knownSet = new Set(opts.known || []); run = 0; seen = new Set(); R = {};
       Object.assign(S, { mode: opts.mode, phase: 'list', pages: 0, n: 0, known: 0, texts: 0, err: null, done: false, complete: false, stopped: false, items: [], startedAt: new Date().toISOString() });
