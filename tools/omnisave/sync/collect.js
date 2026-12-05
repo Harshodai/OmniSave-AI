@@ -114,10 +114,11 @@
     // LinkedIn sometimes returns empty pages in the middle of the list, so only a long run of them ends it.
     while (S.pages < opts.maxPages && empty < opts.maxEmpty) {
       const x = new URL(cap.url, location.href);
-      let v = x.searchParams.get('variables').replace(/start:\d+/, 'start:' + start);
-      v = tok ? v.replace(/paginationToken:[^,)]+/, 'paginationToken:' + tok) : v.replace(/paginationToken:[^,)]+,?/, '');
-      x.searchParams.set('variables', v);
-      const u = x.toString().replace(/variables=[^&]+/, 'variables=' + v.replace(/=/g, '%3D'));
+      // The captured request may be the first page, which has no paginationToken field: drop any token, then add ours after start.
+      // Without the token LinkedIn ignores start and returns the first page again.
+      const v = x.searchParams.get('variables').replace(/paginationToken:[^,)]+,?/, '').replace(/start:\d+/, 'start:' + start + (tok ? ',paginationToken:' + tok : ''));
+      const enc = encodeURIComponent(v).replace(/%28/g, '(').replace(/%29/g, ')').replace(/%3A/g, ':').replace(/%2C/g, ',');
+      const u = x.toString().replace(/variables=[^&]+/, 'variables=' + enc);
       const j = await (await get(u, { headers })).json(); S.pages++;
       const d = j.data && j.data.data || {}; const top = d[Object.keys(d).find(k => !k.startsWith('$'))];
       tok = top && top.metadata && top.metadata.paginationToken || tok;
