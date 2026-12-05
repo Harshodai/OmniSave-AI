@@ -95,6 +95,17 @@ h1{font-size:clamp(36px,5vw,52px);line-height:1.02;letter-spacing:-.03em;font-we
 .ans ul,.ans ol{margin:0 0 10px;padding-left:22px}
 .ans li{margin:4px 0}
 .ans .wait{color:var(--mute)}
+.why{margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--line);max-width:72ch}
+.why h4{margin:0 0 4px;font-size:15px}
+.why .g{margin:12px 0 6px;font-size:13px;font-weight:700;color:var(--mute)}
+.why ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.why li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:start}
+.why li>div{min-width:0}
+.why .wt{font:inherit;font-size:15px;font-weight:600;background:none;border:0;padding:0;color:var(--ink);text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;overflow-wrap:anywhere}
+.why .wt:hover,.why .wt:focus-visible{text-decoration-color:var(--ink);outline:none}
+.why .wm{display:block;color:var(--mute);font-size:13px;margin-top:1px}
+.why .ww{margin:4px 0 0;font-size:15px;line-height:1.5}
+.why blockquote{margin:6px 0 0;padding:6px 10px;border-left:3px solid var(--mline);background:var(--soft);border-radius:0 8px 8px 0;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 .ans.live>:last-child::after{content:"";display:inline-block;width:.45em;height:1em;margin-left:3px;vertical-align:-2px;background:currentColor;animation:bl 1s steps(2) infinite}
 @keyframes bl{50%{opacity:0}}
 @keyframes in{from{opacity:0;transform:translateY(10px)}}
@@ -541,8 +552,8 @@ const KIND={
 const recOf=ci=>CK.c[ci]?CK.c[ci].i:null;
 const recsOf=ids=>[...new Set(ids.map(recOf).filter(i=>i!=null))];
 function cite(ci){if(!A.num.has(ci)){A.srcs.push(ci);A.num.set(ci,A.srcs.length)}return A.num.get(ci)}
-function srcLine(ci){const x=CK.c[ci],r=all[x.i];
-  return `[${cite(ci)}] "${r.title.slice(0,200)}" (${r.platform}${r.source&&r.source!=="post"?", "+r.source.slice(0,60):""}, by ${r.author||"unknown author"}, ${r._w.lab||"date unknown"})${x.h&&x.h!==r.title?"\n    Section: "+x.h:""}${x.g?"\n    (Only the saved excerpt is stored for this save.)":""}\n    ${x.t.replace(/\n+/g," ").slice(0,1500)}`}
+function srcLine(ci,inSave){const x=CK.c[ci],r=all[x.i];
+  return `[${cite(ci)}] "${r.title.slice(0,200)}" (${r.platform}${r.source&&r.source!=="post"?", "+r.source.slice(0,60):""}, by ${r.author||"unknown author"}, ${r._w.lab||"date unknown"})${x.h&&x.h!==r.title?"\n    Section: "+x.h:""}${x.g?"\n    (Only the saved excerpt is stored for this save.)":""}\n    ${inSave?x.t.replace(/\n+/g," ").slice(0,300)+(x.t.length>300?" … (this save is given in full in the SAVE blocks above)":""):x.t.replace(/\n+/g," ").slice(0,1500)}`}
 const BASE=()=>`You work inside OmniSave, a personal library of ${fmt(all.length)} posts the reader saved from LinkedIn, Medium, Substack and Instagram, plus posts they liked on X. Each message comes with numbered passages that search picked from those saves: the full text of ${fmt(CK.full)} saves (Substack and Medium articles, LinkedIn posts, Instagram captions and X posts), and the saved excerpt for the rest. Several passages can come from the same save.`;
 const CITE=()=>`- Use only the numbered passages. Put the number of every passage you rely on in square brackets right after the claim, like [3] or [3][8]. Cite the passage that actually says it, and use only numbers that appear in this conversation.
 - If the passages do not answer it, begin with exactly: Your saves don't cover this directly. Then say in a sentence or two what the closest passages are about. Never invent posts, authors, numbers or details the passages do not contain. A short line of general knowledge is fine only if you end it with "(general knowledge, not from your saves)".
@@ -583,6 +594,52 @@ Rules:
 - Second line, exactly: HEARD: one sentence in the second person saying what they want, in plain words (fix obvious mishearings).
 - Then respond the way the intent calls for. For plan, give numbered steps. For connect, name the links between saves. For reflect, name the two or three threads in what they said and the saves that speak to each. No headings.
 ${CITE()}`};
+// ---------- Deep read: the top saves go to Claude whole, so answers and quotes come from the entire post ----------
+// Short posts go in complete; a long article goes in as the parts search found plus their neighbours and its opening.
+const DEEP={ask:6,research:8,interview:7,think:6},DEEPMAX=6000,DEEPALL=40000;
+let RC=null;
+function recChunks(i){if(!RC||RC.n!==CK.c.length){RC=new Map();RC.n=CK.c.length;CK.c.forEach((x,ci)=>{let a=RC.get(x.i);if(!a)RC.set(x.i,a=[]);a.push(ci)})}return RC.get(i)||[]}
+function deepText(i,hits){const full=FT.m&&FT.m[all[i]._k];
+  if(typeof full!=="string"||full.trim().length<=40)return null;
+  if(full.length<=DEEPMAX)return{t:full.trim(),whole:true};
+  const cs=recChunks(i),has=new Set(cs),want=[];const add=ci=>{if(has.has(ci)&&!want.includes(ci))want.push(ci)};
+  hits.forEach(add);hits.forEach(ci=>{add(ci-1);add(ci+1)});add(cs[0]);hits.forEach(ci=>{add(ci-2);add(ci+2)});
+  const pick=[];let len=0;for(const ci of want){const n=CK.c[ci].t.length;if(len+n>DEEPMAX&&pick.length)continue;pick.push(ci);len+=n}
+  pick.sort((a,b)=>a-b);let t="",prev=null;
+  for(const ci of pick){const x=CK.c[ci];if(prev!=null&&ci!==prev+1)t+="\n[…]\n";else if(prev==null&&ci!==cs[0])t+="[…]\n";
+    t+=(x.h&&(prev==null||ci!==prev+1)&&!x.t.startsWith("## ")?"## "+x.h+"\n":"")+x.t+"\n";prev=ci}
+  if(prev!==cs[cs.length-1])t+="[… the article continues]";
+  return{t:t.trim(),whole:false}}
+// Which saves to read in full: the best-ranked ones that have stored text, within the size budget.
+function deepPick(ret,mode){const K=DEEP[mode]||0,out=[];if(!K||FT.state!=="ok")return out;let tot=0;
+  for(const ci of ret){const i=recOf(ci);if(i==null||out.some(o=>o.i===i))continue;
+    const d=deepText(i,ret.filter(c=>recOf(c)===i));if(!d)continue;if(tot+d.t.length>DEEPALL)continue;tot+=d.t.length;out.push({i,...d});if(out.length>=K)break}
+  return out}
+function deepBlocks(deep,ret){return deep.map(d=>{const r=all[d.i],ns=ret.filter(c=>recOf(c)===d.i).map(c=>"["+cite(c)+"]");
+  return `=== SAVE: "${r.title.slice(0,200)}" (${r.platform}${r.source&&r.source!=="post"?", "+r.source.slice(0,60):""}, by ${r.author||"unknown author"}, ${r._w.lab||"date unknown"}); cite it as ${ns.join(" or ")}${d.whole?"":"; a long article, so this is its most relevant parts with gaps marked […]"}\n${d.t}\n=== END SAVE`}).join("\n\n")}
+const DEEPRULE=()=>`- Before the numbered passages you also get the top saves in full, as SAVE blocks. Read each one through before you answer and build the answer mainly from them. Cite a SAVE with one of the passage numbers in its header.
+- After the answer and before the FOLLOWUPS line, add a line that is exactly SOURCES: and then one line for each save you relied on, most useful first, at most 6, each in exactly this form:
+SRC: [n] | core or related | why this save matters for the question, in under 20 words | "a quote of 8 to 35 words copied word for word from that save"
+(core: the answer rests on it. related: useful background. n is one of that save's passage numbers.)`;
+// The SOURCES block Claude adds after the answer: [{n, kind, why, q}]
+function splitSrc(t){const k=t.search(/(^|\n)\s*\**SOURCES:?\**\s*(\n|$)/);const at=k<0?t.search(/(^|\n)\s*(?:[-*]\s*)?SRC:/):k;if(at<0)return[t,[]];
+  const lines=[...t.slice(at).matchAll(/^\s*(?:[-*]\s*)?SRC:\s*(.+)$/gm)].map(m=>m[1]);return[t.slice(0,at),lines.map(parseSrc).filter(Boolean).slice(0,8)]}
+function parseSrc(l){const p=l.split("|").map(s=>s.trim()),m=/\[(\d{1,4})\]/.exec(p[0]||"");if(!m)return null;
+  return{n:+m[1],kind:/related/i.test(p[1]||"")?"related":"core",why:(p[2]||"").replace(/\*\*/g,"").slice(0,240),q:p.slice(3).join(" | ").replace(/^[\s"“”'‘’]+|[\s"“”'‘’]+$/g,"").slice(0,400)}}
+const cutTail=t=>{const k=t.search(/\n\s*\**(SOURCES:|SRC:|FOLLOWUPS:)/);return k<0?t:t.slice(0,k)};
+const nz=s=>String(s||"").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+// A quote counts only if it is really in the save (whole, or its first and last eight words), so nothing made up is shown as a quote.
+function quoteOk(i,q){const nq=nz(q);if(nq.length<15)return false;const full=FT.m&&FT.m[all[i]._k],hay=nz(typeof full==="string"?full:(all[i].title+" "+all[i].gist));
+  if(hay.includes(nq))return true;const w=nq.split(" ");return w.length>=12&&hay.includes(w.slice(0,8).join(" "))&&hay.includes(w.slice(-8).join(" "))}
+function quoteCk(i,q){const w=nz(q).split(" ").slice(0,6).join(" ");return recChunks(i).find(ci=>nz(CK.c[ci].t).includes(w))}
+function whyItems(why){const seen=new Set(),out=[];
+  for(const s of why){const ci=A.srcs[s.n-1];if(ci==null)continue;const i=recOf(ci);if(i==null||seen.has(i))continue;seen.add(i);
+    const ok=!!s.q&&quoteOk(i,s.q),qc=ok?quoteCk(i,s.q):null;out.push({...s,ci,i,q:ok?s.q:"",ck:qc!=null?qc:ci})}
+  return out}
+function whyHTML(items){if(!items.length)return"";
+  const li=x=>{const r=all[x.i];return `<li>${mk(x.ci)}<div><button class="wt" type="button" data-read="${x.i}" data-ck="${x.ck}" title="Read it here, at this part">${esc(r.title||"Untitled")}</button><span class="wm">${esc(r.source&&r.source!=="post"?r.source:r.platform)}${r.author?" · "+esc(r.author):""}${r._w.lab?" · "+esc(r._w.lab):""}</span>${x.why?`<p class="ww">${esc(x.why)}</p>`:""}${x.q?`<blockquote>“${esc(x.q)}”</blockquote>`:""}</div></li>`};
+  const c=items.filter(x=>x.kind==="core"),r=items.filter(x=>x.kind!=="core");
+  return `<h4>Why these saves</h4>${c.length?(r.length?`<p class="g">Most useful</p>`:"")+`<ol>${c.map(li).join("")}</ol>`:""}${r.length?`<p class="g">${c.length?"Also relevant":"Background"}</p><ol>${r.map(li).join("")}</ol>`:""}`}
 const MISS="Your saves don't cover this directly";
 const CODEMSG={invalid_request:"Something in the request was off on my side. Here are the closest passages; tap Try again.",upstream_error:"Claude's connection dropped. Here are the closest passages; tap Try again.",rate_limited:"Claude is busy, or you've reached a usage limit. Try again in a little while.",session_expired:"Your Claude sign-in expired. Sign in again, then ask.",refused:"Claude declined this. Try asking it a different way.",prompt_too_large:"This thread got too long. Start a new thread and ask again.",empty_completion:"Claude returned an empty answer. Try rephrasing."};
 const OFF=new Set(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"]);
@@ -613,10 +670,11 @@ function strip(el,ids,cap,nUsed=0){el._ids=ids;el._nu=nUsed;const extra=ids.leng
   el.querySelector(".strip").innerHTML=ids.slice(0,cap).map((ci,k)=>(nUsed&&k===nUsed?`<span class="sep">Other relevant</span>`:"")+srcCard(ci,k,el._q||"")).join("")+(extra>0?`<button class="sc more" style="--k:${Math.min(cap,9)}" type="button" data-more>+${extra} more</button>`:"")}
 function showIds(ids){if(!ids.length)return;st={...blank(),so:st.so,ids:new Set(ids)};$("q").value="";$("au").value="";go();$("count").scrollIntoView({block:"start"});window.scrollBy(0,-150);}
 function retLabel(ret,used){const nr=recsOf(ret).length;
-  return !ret.length?"No passage matched these words. Try other words.":used&&used.length?`Referenced · <b>${used.length}</b> passages from ${recsOf(used).length} saves · ${fmt(ret.length)} read`:`Reading <b>${fmt(ret.length)}</b> passages from ${fmt(nr)} saves`}
+  const dn=A.deep?`, ${A.deep} read in full`:"";
+  return !ret.length?"No passage matched these words. Try other words.":used&&used.length?`Referenced · <b>${used.length}</b> passages from ${recsOf(used).length} saves · ${fmt(ret.length)} read${dn}`:`Reading <b>${fmt(ret.length)}</b> passages from ${fmt(nr)} saves${dn}`}
 function finish(el,text,ret,note){
-  const h=head(text||""),[body,fus]=splitFU(h.body);
-  const used=[...new Set([...(body.matchAll(/\[(\d{1,4})\]/g))].map(m=>A.srcs[+m[1]-1]).filter(i=>i!=null))].sort((a,b)=>A.num.get(a)-A.num.get(b));
+  const h=head(text||""),[b0,fus]=splitFU(h.body),[body,why]=splitSrc(b0),wi=whyItems(why);
+  const used=[...new Set([...[...(body.matchAll(/\[(\d{1,4})\]/g))].map(m=>A.srcs[+m[1]-1]),...wi.map(x=>x.ci)].filter(i=>i!=null))].sort((a,b)=>A.num.get(a)-A.num.get(b));
   const ids=[...used,...ret.filter(i=>!used.includes(i))];
   strip(el,ids,Math.max(8,used.length+3),used.length);
   const miss=body.trim().startsWith(MISS);
@@ -624,7 +682,8 @@ function finish(el,text,ret,note){
   const hd=el.querySelector(".heard");if(h.intent||h.heard){hd.hidden=false;hd.innerHTML=heardHTML(h)}
   const ans=el.querySelector(".ans");ans.classList.remove("live");
   ans.innerHTML=(note?`<p class="note">${esc(note)}</p>`:"")+(body.trim()?md(body):"");
-  el._body=body.trim();el._used=used;el._intent=h.intent;el._heard=h.heard;
+  const wy=el.querySelector(".why");if(wy){wy.innerHTML=whyHTML(wi);wy.hidden=!wi.length}
+  el._body=body.trim();el._used=used;el._why=wi;el._intent=h.intent;el._heard=h.heard;
   const show=recsOf(used.length?used:ret.slice(0,12));
   el.querySelector(".acts").innerHTML=(el._body?`<button class="lk" type="button" data-copy>Copy answer</button><button class="lk" type="button" data-say aria-pressed="false"${canSay()?"":" hidden"}>Listen</button>`:"")+(show.length?`<button class="lk" type="button" data-all="${show.join(",")}">Show these ${show.length} saves in the library</button>`:"");
   el.querySelector(".rel").innerHTML=fus.length?`<p class="lab">Related</p>`+fus.map(q=>`<button class="rq" type="button" data-q="${esc(q)}">${esc(q)}</button>`).join(""):"";
@@ -706,7 +765,7 @@ async function ask(q,o={}){
   let mode=rt.kind,M=KIND[mode],think=mode==="think";const dg=mode==="digest";
   const prev=A.turns.length?A.turns.filter(x=>x.role==="user").slice(-1)[0].q:"";
   const el=document.createElement("article");el.className="qa";el._q=q;
-  el.innerHTML=`<p class="mtag" hidden></p><h3></h3><p class="heard" hidden></p><p class="xq" hidden></p><p class="lab"></p><div class="strip"></div><div class="ans live" aria-busy="true"><p class="wait">Searching your saves</p></div><div class="acts"></div><div class="rel"></div>`;
+  el.innerHTML=`<p class="mtag" hidden></p><h3></h3><p class="heard" hidden></p><p class="xq" hidden></p><p class="lab"></p><div class="strip"></div><div class="ans live" aria-busy="true"><p class="wait">Searching your saves</p></div><div class="why" hidden></div><div class="acts"></div><div class="rel"></div>`;
   el.querySelector("h3").textContent=q.length>160?q.slice(0,157).trimEnd()+"…":q;if(q.length>160)el.querySelector("h3").title=q;
   $("thread").append(el);$("newc").hidden=false;$("starts").hidden=true;
   el.scrollIntoView({block:"start",behavior:RM.matches?"auto":"smooth"});
@@ -715,7 +774,7 @@ async function ask(q,o={}){
   A.busy=true;A.ctl=new AbortController();const sig=A.ctl.signal;$("ab").textContent="Stop";
   const ans=el.querySelector(".ans"),wait=t=>{if(!ans.dataset.live)ans.innerHTML=`<p class="wait">${esc(t)}</p>`};
   const done=()=>{ans.removeAttribute("aria-busy");if(el._body)keepThought(el,q);redo(el,q);if($("ra").checked&&el._body&&canSay())say(el)};
-  let ret=[],ok=true;
+  let ret=[],ok=true;A.deep=0;
   try{
     if(CK.state!=="ok")wait("Getting your articles ready. The first time downloads about 16 MB, so it can take a minute.");
     await buildChunks(wait);
@@ -729,18 +788,20 @@ async function ask(q,o={}){
     try{const x=await rewrite(sample,q,mode,sig,!rt.sure);rw=x.q;if(!rt.sure&&x.kind&&x.kind!==mode){mode=x.kind;M=KIND[mode];think=mode==="think";tag()}}catch(e){if(sig.aborted)throw{code:"cancelled"};if(e&&OFF.has(e.code))throw e}}
     if(rw.length){A.srcs.splice(mark).forEach(ci=>A.num.delete(ci));ret=retrieve(q,prev,rw,M.n,M.per);strip(el,ret,8);el.querySelector(".lab").innerHTML=retLabel(ret);
       const xq=el.querySelector(".xq");xq.hidden=false;xq.textContent="Also searched: "+rw.join(" · ");}
-    wait(`Reading ${fmt(ret.length)} passages from ${fmt(recsOf(ret).length)} saves`);
+    const deep=dg?[]:deepPick(ret,mode),inSave=new Set(deep.map(d=>d.i));A.deep=deep.length;
+    wait(deep.length?`Reading your top ${deep.length} saves in full, plus ${fmt(ret.length)} passages`:`Reading ${fmt(ret.length)} passages from ${fmt(recsOf(ret).length)} saves`);
     const label=o.voice&&mode==="ask"?"Question (spoken)":o.voice&&think?"Spoken transcript":M.label;
-    const content=`${label}: ${q}\n\nPassages found for this:\n${ret.length?ret.map(srcLine).join("\n\n"):"(none matched)"}`;
+    const pass=ret.length?ret.map(ci=>srcLine(ci,inSave.has(recOf(ci)))).join("\n\n"):"(none matched)";
+    const content=`${label}: ${q}\n\n${deep.length?"The top saves, in full:\n"+deepBlocks(deep,ret)+"\n\n":""}Passages found for this:\n${pass}`;
     const hist=A.turns.slice(-6).map(x=>(x.role==="user"?"Earlier message: "+x.q:"Your earlier answer: "+x.content.slice(0,1500))).join("\n\n");
-    const prompt=`${BASE()}\n${RULE[mode]?RULE[mode]():RULE.ask()}\n\n${hist?hist+"\n\n":""}${content}`;
+    const prompt=`${BASE()}\n${RULE[mode]?RULE[mode]():RULE.ask()}${deep.length?"\n"+DEEPRULE():""}\n\n${hist?hist+"\n\n":""}${content}`;
     const res=await sample([{role:"user",content:prompt}],{cache:false,signal:sig,onText:({text:x})=>{const h=head(x);
       if(think&&!(h.heard&&/HEARD:[^\n]*\n/i.test(x))&&x.length<400){wait("Working out what you mean");return}
       ans.dataset.live="1";
       if(h.intent||h.heard){const hd=el.querySelector(".heard");hd.hidden=false;hd.innerHTML=heardHTML(h)}
-      ans.innerHTML=md(splitFU(h.body)[0])||`<p class="wait">Thinking</p>`}});
+      ans.innerHTML=md(cutTail(splitFU(h.body)[0]))||`<p class="wait">Thinking</p>`}});
     const body=finish(el,res.text,ret,res.truncated?"This answer was cut short. Ask a narrower question for the rest.":dnote);
-    A.turns.push({role:"user",content,q},{role:"assistant",content:body.trim()||"(no answer)"});
+    A.turns.push({role:"user",content:"",q},{role:"assistant",content:body.trim()||"(no answer)"});
     permUI();
   }catch(e){
     ok=false;const code=(e&&e.code)||"upstream_error";
@@ -776,7 +837,7 @@ function redo(el,q){if(el._kind==="digest"||!el._body)return;const p=document.cr
   p.innerHTML=`<span>Answer as</span>`+["ask","research","interview","think"].filter(k=>k!==el._kind).map(k=>`<button class="lk" type="button" data-redo="${k}">${KIND[k].name}</button>`).join("");
   p.dataset.q=q;el.querySelector(".acts").after(p)}
 const STARTS=["How should I evaluate a RAG system?","Research agent memory: approaches and trade-offs","Prep me for a senior data engineer interview","This week's digest","Show my unread saves","I keep saving posts about AI agents but I'm not sure what to build first. Help me pick."];
-function initDesk(){$("lede").textContent="Ask anything, typed or spoken. Claude works out whether you want a quick answer, a research brief, interview prep or help thinking it through, and answers from your saves with numbered sources. It also takes library requests like “show unread”, “duplicates” or “this week's digest”.";
+function initDesk(){$("lede").textContent="Ask anything, typed or spoken. Claude works out whether you want a quick answer, a research brief, interview prep or help thinking it through, and answers from your saves with numbered sources. It reads your best-matching saves in full first, then shows why each one matters with the line that matters, so you rarely need to open them. It also takes library requests like “show unread”, “duplicates” or “this week's digest”.";
   $("ab").textContent="Ask";micLabel();$("starts").innerHTML=STARTS.map(s=>`<button class="chip" type="button">${esc(s)}</button>`).join("");
   try{localStorage.removeItem("osmode")}catch(e){}}
 function micLabel(){const b=$("mic"),l=V.on?"Stop listening":"Ask by voice";b.title=l;b.setAttribute("aria-label",l)}
@@ -791,7 +852,7 @@ function thRender(){
   $("thc").textContent=it.length?`${fmt(it.length)} kept`:"";
   $("tlist").innerHTML=it.length?show.map(t=>{const src=Array.isArray(t.src)?t.src:[],cf=n=>src.some(x=>x.n===n)?`<sup>${n}</sup>`:"",id=esc(t.id);
     return `<li><details data-id="${id}"${open.has(String(t.id))||TH.armed===t.id?" open":""}><summary><span class="tm">${t.intent&&INT[t.intent]?`<span class="ik">${INT[t.intent]}</span>`:t.kind2&&KIND[t.kind2]&&KIND[t.kind2].tag?`<span class="ik">${KIND[t.kind2].tag}</span>`:""}<time>${stamp(t.at)}</time></span><span class="hd2">${esc(t.heard||t.said||"")}</span></summary>
-    <blockquote>${esc(t.said||"")}</blockquote><div class="ans">${md(String(t.answer||""),cf)}</div>${src.length?`<ol class="src">${src.map(s=>`<li value="${+s.n||0}">${safeUrl(s.u)?`<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`:esc(s.t)} <small>${esc(s.p||"")}</small></li>`).join("")}</ol>`:""}
+    <blockquote>${esc(t.said||"")}</blockquote><div class="ans">${md(String(t.answer||""),cf)}</div>${src.length?`<ol class="src">${src.map(s=>`<li value="${+s.n||0}">${safeUrl(s.u)?`<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`:esc(s.t)} <small>${esc(s.p||"")}</small>${s.w?`<br><small>${esc(s.w)}</small>`:""}${s.q?`<br><small>“${esc(s.q)}”</small>`:""}</li>`).join("")}</ol>`:""}
     <div class="acts"><button class="lk" type="button" data-again="${id}">Ask this again</button><button class="lk" type="button" data-del="${id}">${TH.armed===t.id?"Tap again to delete for good":"Delete"}</button></div></details></li>`}).join("")
     :`<li class="tempty">${TH.col||TH.local?"Nothing here yet. Ask something above, typed or spoken; what you asked and Claude's answer land here.":"Thoughts couldn't load just now. Reload the page to try again."}</li>`;
   $("tmore").hidden=TH.all||it.length<=6;$("tmore").textContent=`Show all ${fmt(it.length)} thoughts`;
@@ -807,7 +868,7 @@ async function thInit(c){
   if(!ok){TH.local=true;TH.items=lsGet();thRender();setTimeout(()=>uSnap(null))}
 }
 async function keepThought(el,said){
-  const src=(el._used||[]).map(ci=>{const r=all[recOf(ci)];return{n:cite(ci),t:r.title.slice(0,200),u:safeUrl(r.url),p:r.platform}});
+  const src=(el._used||[]).map(ci=>{const r=all[recOf(ci)];const w=(el._why||[]).find(x=>x.ci===ci);return{n:cite(ci),t:r.title.slice(0,200),u:safeUrl(r.url),p:r.platform,...(w?{w:w.why.slice(0,240),q:w.q.slice(0,400)}:{})}});
   const t={kind:"thought",kind2:el._kind||"",at:Date.now(),said:said.slice(0,4000),intent:el._intent||"",heard:(el._heard||"").slice(0,400),answer:(el._body||"").slice(0,20000),src};
   const id="t"+t.at.toString(36)+Math.random().toString(36).slice(2,6);
   const acts=el.querySelector(".acts"),mark=document.createElement("span");mark.className="note";mark.style.margin="0";acts.prepend(mark);

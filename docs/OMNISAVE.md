@@ -70,6 +70,12 @@ There are no mode tabs. Each message is routed in the browser before anything go
 - **Kinds of answer.** Clear wording picks the kind straight away: interview, prep me, quiz me go to interview prep; research, compare, vs, pros and cons, overview go to a research brief; long typed text, about 25 words or more by voice, or openings like "I keep" or "help me decide" go to think it through. Anything else is sent with Claude's keyword rewrite, which also names the kind (ask, research, interview or think), so one quick call does both.
 - The chosen kind shows as a tag on the answer, and **Answer as** under it redoes the same words as any other kind.
 
+## Deep read: whole posts, and why each one matters
+
+Search still picks the passages, but every answer (except the digest) also sends Claude the best-matching saves whole: 6 for a quick answer or think it through, 7 for interview prep, 8 for a research brief. A post or article up to 6,000 characters goes in complete; a longer article goes in as the passages search found, their neighbours and its opening, with gaps marked. All of it stays under about 40,000 characters, and passages from those saves are shortened in the list so nothing is sent twice. Only saves with stored text count (Substack and Medium articles, LinkedIn posts, Instagram captions, X posts); a save with only an excerpt stays a passage.
+
+Claude ends the answer with a SOURCES block: for each save it relied on, most useful first, whether it is core or background, why it matters for the question, and a short quote copied from the save. The page shows these under the answer as **Why these saves** (Most useful, then Also relevant). A quote is shown only when it is really in the stored text of that save (the whole quote, or its first and last eight words), so a made-up quote is dropped and only the reason stays. Tapping a title opens the reader at the passage holding the quote. Thoughts keep each source's reason and quote.
+
 
 ## Thinking out loud and Thoughts
 
