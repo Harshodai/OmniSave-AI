@@ -277,6 +277,92 @@ body.lock{overflow:hidden}
 .rkeys{font-size:12.5px;color:var(--mute);margin:-6px 0 14px}.rkeys:empty{display:none}
 .qa .xq.sc{color:var(--ink);font-weight:500}
 .rbody:focus{outline:none}
+
+/* ---------- Design pass (Dec 5): the queue and reader lead, voice is one big tap away ---------- */
+:root{--mute:light-dark(#4a504d,#b3bbb7);--line:light-dark(#dfe4e1,#2a302d);--soft:light-dark(#f1f4f2,#161a19);--card:light-dark(#ffffff,#121615);--acc:light-dark(#0f7a4a,#5fe0a0);--accink:light-dark(#ffffff,#05140c)}
+body{-webkit-font-smoothing:antialiased}
+:focus-visible{outline:3px solid var(--li)!important;outline-offset:2px}
+/* compact header: the shelves become a slim strip so Up next shows in the first screen */
+header{padding-block:clamp(18px,2.6vw,30px) 4px}
+.hdr{align-items:center}
+h1{font-size:clamp(28px,3.4vw,40px)}
+.sub{font-size:15px;margin-top:4px}
+.total>b{font-size:clamp(34px,4.2vw,48px)}
+.total span{font-size:13px}
+.shelf{margin-top:14px;gap:2px}
+.row{grid-template-columns:132px minmax(0,1fr);gap:12px;align-items:center;padding:2px 0;border-bottom-width:1px;border-bottom-color:var(--line)}
+.row .lb{flex-direction:row;align-items:baseline;gap:6px;padding:0}
+.row .lb b{font-size:15px}.row .lb span{font-size:12.5px}
+.cv{height:20px}
+.hint{font-size:12.5px;margin-top:6px}
+/* Up next as the hero panel */
+.next{margin-top:14px;padding-block:8px 18px}
+.next>.wrap{background:var(--soft);border:1px solid var(--line);border-radius:24px;padding:clamp(18px,2.6vw,30px)}
+.nxh{align-items:flex-start}
+.nxh h2{font-size:clamp(30px,3.6vw,42px)}
+.nxh .lede{font-size:15.5px;max-width:56ch}
+.nxp b{font-size:clamp(28px,3vw,36px)}
+.nxp span{font-size:13px}
+.qbar{height:10px;border:0;background:color-mix(in srgb,var(--ink) 10%,transparent);margin:16px 0 8px}
+.qbar i{background:var(--acc);min-width:4px}
+.nxs{font-size:15px}
+.nxc{margin:16px 0 4px}
+.nxc .chip{min-height:40px;display:inline-flex;align-items:center;padding:8px 16px;font-size:15px}
+.nxc select{min-height:42px;border-radius:999px;padding:6px 14px;font-size:15px}
+.nxa{align-items:center;gap:10px;margin:18px 0 6px}
+.btn.big{min-height:60px;padding:12px 22px;font-size:17px;border-radius:16px;display:inline-flex;align-items:center;gap:10px}
+.btn.big svg{width:22px;height:22px;flex:none}
+.nxa .btn.pri.big{background:var(--acc);border-color:var(--acc);color:var(--accink);min-height:60px}
+.btn.lis{background:var(--card);border:2px solid var(--acc)}
+.nxm{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.nxm .btn{min-height:44px;font-size:14.5px}
+.queue{border-top:0;display:grid;gap:10px;margin-top:16px}
+.qi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;transition:transform .15s,box-shadow .2s,border-color .2s}
+.qi:hover{border-color:color-mix(in srgb,var(--acc) 50%,var(--line));box-shadow:0 6px 22px -14px rgba(0,0,0,.5)}
+.qt{font-size:17px;line-height:1.35}
+.qm{font-size:13.5px;margin-top:4px}
+.qs{font-size:15px;color:color-mix(in srgb,var(--ink) 85%,var(--bg))}
+.qx{gap:6px}
+.qb{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;min-width:44px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid var(--line);font-size:14.5px;font-weight:600;background:var(--bg);transition:transform .12s,background .15s}
+.qb:hover{background:var(--soft)}.qb:active{transform:scale(.96)}
+.qb.dn{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb:focus-visible{outline:3px solid var(--li);outline-offset:2px}
+@media (max-width:600px){
+  .qi{grid-template-columns:22px minmax(0,1fr);padding:14px}
+  .qx{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:6px}
+  .nxa .btn.big{flex:1 1 100%;justify-content:center}
+  .nxm{margin-left:0;width:100%}.nxm .btn{flex:1}
+  .row{grid-template-columns:108px minmax(0,1fr)}
+  .hdr{align-items:flex-end}
+}
+/* Ask desk: bigger mic */
+.af .btn.mic{min-width:60px;min-height:60px;border-radius:16px}
+.af .btn.mic svg{width:26px;height:26px}
+.af textarea{min-height:60px}
+.af .btn.pri{min-height:60px}
+/* Reader: a calmer reading column with a thumb-height action dock */
+.reader{width:min(780px,100%);box-shadow:-24px 0 60px -30px rgba(0,0,0,.6)}
+.rbody{padding:28px max(20px,env(safe-area-inset-right,0px)) 32px clamp(20px,4vw,48px)}
+.rbody h2{font-size:clamp(26px,3.2vw,36px);max-width:22ch}
+.rtext{font-size:clamp(17px,1.4vw,19px);line-height:1.75;max-width:64ch}
+.rmeta{font-size:14.5px}
+.rdock{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) clamp(16px,4vw,48px);border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg) 92%,var(--soft))}
+.rdock .btn{min-height:52px;font-size:15.5px;padding:8px 16px;border-radius:14px;display:inline-flex;align-items:center;gap:8px}
+.rdock .btn svg{width:20px;height:20px}
+.rdock{padding-right:max(72px,env(safe-area-inset-right,0px))}.rdock .btn[data-ra=later]{margin-left:auto}.rdock .btn.pri{min-width:120px;justify-content:center;background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.rdock .btn.mic.rm{min-width:60px;min-height:60px;border-radius:999px;padding:0;justify-content:center;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rdock .btn.mic.rm svg{width:26px;height:26px}
+.rdock .btn.mic.rm[aria-pressed=true]{background:var(--acc);color:var(--accink);border-color:var(--acc);box-shadow:0 0 0 6px color-mix(in srgb,var(--acc) 30%,transparent)}
+@media (max-width:600px){.rdock{gap:6px;padding-right:16px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 56px)}.rdock .btn[data-ra=later]{margin-left:0}.rdock .btn{padding:8px 12px;font-size:15px;flex:1 1 auto;justify-content:center}.rdock .btn.pri{margin-left:0}}
+/* Floating voice button */
+.vdock{position:fixed;z-index:20;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 72px);display:inline-flex;align-items:center;gap:10px;min-height:64px;padding:0 24px 0 20px;border-radius:999px;border:0;cursor:pointer;font:600 17px/1 Inter,system-ui,sans-serif;background:var(--ink);color:var(--bg);box-shadow:0 14px 34px -12px rgba(0,0,0,.55);transition:transform .15s,background .2s}
+.vdock svg{width:26px;height:26px}
+.vdock:hover{transform:translateY(-2px)}.vdock:active{transform:scale(.96)}
+.vdock[aria-pressed=true]{background:var(--acc);color:var(--accink);animation:vpulse 1.4s ease-in-out infinite}
+@keyframes vpulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 45%,transparent)}50%{box-shadow:0 0 0 12px color-mix(in srgb,var(--acc) 0%,transparent)}}
+body.lock .vdock{display:none}
+@media (max-width:600px){.vdock{left:50%;right:auto;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}.vdock:hover{transform:translateX(-50%)}.vdock:active{transform:translateX(-50%) scale(.96)}footer{padding-bottom:100px}}
+@media (prefers-reduced-motion:reduce){.vdock[aria-pressed=true]{animation:none}.qi,.qb,.vdock{transition:none}}
 </style>
 
 <header class="band"><div class="wrap">
@@ -299,7 +385,7 @@ body.lock{overflow:hidden}
   <div class="qbar" id="qbar" role="progressbar" aria-label="Backlog cleared" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="qbi"></i></div>
   <p class="nxs" id="nxs"></p>
   <div class="nxc"><div class="chips" id="qmode" role="group" aria-label="What kind of reading"></div><select id="qgoal" aria-label="Daily goal"><option value="5">Goal: 5 a day</option><option value="10">Goal: 10 a day</option><option value="20">Goal: 20 a day</option></select></div>
-  <div class="nxa"><button class="btn pri" id="qread" type="button">Read in order</button><button class="btn" id="qlisten" type="button">Listen hands-free</button><button class="btn" id="qsum" type="button">Summarize these</button><button class="btn ghost" id="qmerge" type="button" hidden>Tidy duplicates</button></div>
+  <div class="nxa"><button class="btn pri big" id="qread" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg><span>Start reading</span></button><button class="btn big lis" id="qlisten" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/></svg><span>Listen hands-free</span></button><span class="nxm"><button class="btn ghost" id="qsum" type="button">Summarize these</button><button class="btn ghost" id="qmerge" type="button" hidden>Tidy duplicates</button></span></div>
   <p class="qvs" id="qvs" role="status"></p>
   <ol class="queue" id="queue"><li class="qe">Loading your queue</li></ol>
 </div></section>
@@ -350,12 +436,11 @@ body.lock{overflow:hidden}
 
 <div class="scrim" id="scrim" hidden></div>
 <aside class="reader" id="reader" role="dialog" aria-modal="true" aria-labelledby="rt" hidden>
-  <div class="rbar"><span class="sp" id="rsp"></span><button class="btn mic" type="button" id="rmic" aria-pressed="false" aria-label="Say a command" title="Say a command: next, done, later, archive, summarize, read, note …, ask …" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="btn" type="button" id="rprev" aria-label="Previous save">Prev</button><button class="btn" type="button" id="rnext" aria-label="Next save">Next</button><button class="btn" type="button" id="rclose">Close</button></div>
+  <div class="rbar"><span class="sp" id="rsp"></span><button class="btn" type="button" id="rprev" aria-label="Previous save">Prev</button><button class="btn" type="button" id="rnext" aria-label="Next save">Next</button><button class="btn" type="button" id="rclose">Close</button></div>
   <div class="rprog"><i id="rpi"></i></div>
   <div class="rbody" id="rbody" tabindex="-1">
     <h2 id="rt"></h2><p class="rmeta" id="rmeta"></p>
     <p class="rvs" id="rvs" role="status" aria-live="polite"></p>
-    <div class="ract rtop"><button class="btn" type="button" data-ra="say" aria-pressed="false">Listen</button><button class="btn" type="button" data-ra="sum">TL;DR</button><button class="btn" type="button" data-ra="done">Done</button><button class="btn" type="button" data-ra="later">Later</button><button class="btn" type="button" data-ra="arch">Archive</button></div>
     <p class="rkeys" id="rkeys"></p>
     <div class="rsum" id="rsum" hidden></div>
     <p class="rnote" id="rnote" hidden></p>
@@ -364,8 +449,10 @@ body.lock{overflow:hidden}
     <ul class="hls" id="rhl"></ul>
     <div class="rnotes"><label for="rn">Your notes</label><textarea id="rn" placeholder="Anything you want to remember about this post"></textarea><p class="nt" id="rns" aria-live="polite"></p></div>
   </div>
+  <div class="rdock" role="toolbar" aria-label="Reader actions"><button class="btn mic rm" type="button" id="rmic" aria-pressed="false" aria-label="Say a command" title="Say a command: next, done, later, archive, summarize, read, note …, ask …" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="btn" type="button" data-ra="say" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/></svg><span>Listen</span></button><button class="btn" type="button" data-ra="sum">TL;DR</button><button class="btn" type="button" data-ra="later">Later</button><button class="btn" type="button" data-ra="arch">Archive</button><button class="btn pri" type="button" data-ra="done">Done</button></div>
 </aside>
 <button class="btn pri hlbtn" id="hlbtn" type="button" hidden>Highlight</button>
+<button class="vdock" id="vdock" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="vdl">Speak</span></button>
 
 <footer class="band"><div class="wrap">
   <p>Dates: Substack shows the day you saved a post. Medium, Instagram, LinkedIn and X show the day the post went up. Topics are sorted automatically from each post's words and can be wrong.</p>
@@ -1106,8 +1193,9 @@ function applyTags(){all.forEach(r=>{const t=U.tags[r._k];const nt=t&&t!==r._t0&
 function uSeen(){if(U.seenDone||!U.got||!all.length)return;U.seenDone=true;const d=U.docs.st_seen,keys=all.map(r=>r._k);
   if(!d||!d.keys){uPut("st_seen",{kind:"st",keys:keys.join(","),fresh:""});U.fresh=new Set()}
   else{const known=new Set(String(d.keys).split(",")),nk=keys.filter(k=>!known.has(k));
-    if(nk.length){U.fresh=new Set(nk);uPut("st_seen",{kind:"st",keys:keys.join(","),fresh:nk.join(",")})}
-    else U.fresh=new Set(String(d.fresh||"").split(",").filter(Boolean))}
+    if(nk.length>keys.length/2){U.fresh=new Set();uPut("st_seen",{kind:"st",keys:keys.join(","),fresh:""})}
+    else if(nk.length){U.fresh=new Set(nk);uPut("st_seen",{kind:"st",keys:keys.join(","),fresh:nk.join(",")})}
+    else{const f=String(d.fresh||"").split(",").filter(Boolean);U.fresh=new Set(f.length>keys.length/2?[]:f)}}
   render();
 }
 function clearNew(){U.fresh=new Set();uPut("st_seen",{kind:"st",keys:all.map(r=>r._k).join(","),fresh:""});if(st.view==="new")st.view="all";go()}
@@ -1286,7 +1374,7 @@ function qMeta(r){const m=mins(r);return [r.author,r.platform,m?`${m} min read`:
 function qRow(r){const [,c,mk]=COL[r.platform]||["","--me","?"],s=SM.m[r._k],pr=prog(r);
   return `<li class="qi" style="--c:var(${c})"><span class="mk" aria-hidden="true">${mk}</span><div><button class="qt" type="button" data-qopen="${r._i}">${esc(r.title||"Untitled")}</button>
   <p class="qm">${esc(qMeta(r))}${pr>0?` · ${Math.round(pr*100)}% read`:""}${U.fresh.has(r._k)?" · new":""}${s?` <span class="vd ${esc(s.v)}">${esc(VERD[s.v]||"")}</span>`:""}</p>${s?`<p class="qs">${esc(s.s)}</p>`:""}</div>
-  <div class="qx"><button class="lk" type="button" data-qdo="d" data-i="${r._i}">Done</button><button class="lk" type="button" data-qdo="s" data-i="${r._i}">Later</button><button class="lk" type="button" data-qdo="a" data-i="${r._i}">Archive</button></div></li>`}
+  <div class="qx"><button class="qb dn" type="button" data-qdo="d" data-i="${r._i}">Done</button><button class="qb" type="button" data-qdo="s" data-i="${r._i}">Later</button><button class="qb" type="button" data-qdo="a" data-i="${r._i}">Archive</button></div></li>`}
 function nextUI(){if(!all.length)return;const tot=all.length,done=all.filter(cleared).length,left=tot-done,pct=done/tot;
   $("nxleft").textContent=fmt(left);$("nxdone").textContent=`to go · ${fmt(done)} cleared (${pct>0&&pct<.01?"under 1":Math.round(pct*100)}%)`;
   $("qbi").style.setProperty("--p",pct.toFixed(4));$("qbar").setAttribute("aria-valuenow",Math.round(pct*100));
@@ -1368,7 +1456,7 @@ function rLines(r,from){const out=[];if(!from){out.push({text:(r.title||"Untitle
   [...$("rtext").children].forEach((p,j)=>{if(j<(from||0))return;const t=p.textContent.replace(/\s+/g," ").trim();for(let a=0;a<t.length;a+=1900)out.push({text:t.slice(a,a+1900),id:"p"+j})});return out.slice(0,300)}
 function rHl(j){$("rtext").querySelectorAll(".say").forEach(x=>x.classList.remove("say"));if(j<0)return;RS.at=j;const p=$("rtext").children[j];if(!p)return;p.classList.add("say");
   const b=$("rbody"),y=p.getBoundingClientRect().top-b.getBoundingClientRect().top;if(y<40||y>b.clientHeight-80)b.scrollTo({top:b.scrollTop+y-90,behavior:RM.matches?"auto":"smooth"})}
-function rSayUI(){document.querySelectorAll("[data-ra=say]").forEach(b=>{b.textContent=RS.on?"Stop":"Listen";b.setAttribute("aria-pressed",RS.on)})}
+function rSayUI(){document.querySelectorAll("[data-ra=say]").forEach(b=>{const t=b.querySelector("span");(t||b).textContent=RS.on?"Stop":"Listen";b.setAttribute("aria-pressed",RS.on)})}
 function rSayStop(){RS.run++;const was=RS.on;RS.on=false;rSayUI();rHl(-1);if(!was)return;if(V.t)V.t.stop().catch(()=>{});else if(window.speechSynthesis)speechSynthesis.cancel()}
 function ssSpeak(lines,run){return new Promise((res,rej)=>{const ss=window.speechSynthesis;ss.cancel();
   lines.forEach((l,j)=>{const u=new SpeechSynthesisUtterance(l.text);u.lang="en-IN";u.onstart=()=>{if(run===RS.run&&l.id[0]==="p")rHl(+l.id.slice(1))};
@@ -1383,7 +1471,7 @@ async function rSay(auto,from){const r=all[R.i];if(!r)return;if(!canSay()){rvs("
     else rvs(c==="no_gesture"?"Tap Listen to start reading.":c==="busy"?"Reading aloud has to wait while the microphone is on.":c==="rate_limited"?"Reading aloud is busy. Try again in a little while.":"Couldn't read this aloud.")}}
 // Voice commands in the reader: tap the mic (or press Space or V) and say one.
 const micAvail=()=>!!V.d||!!SR&&!V.srOff&&!FRAMED;
-function rMicUI(){$("rmic").hidden=!micAvail();$("rkeys").textContent=TOUCH?"":`Keys: ${micAvail()?"Space or V to say a command, ":""}D done, L later, A archive, R listen, T TL;DR, arrows to move.`}
+function rMicUI(){$("rmic").hidden=!micAvail();vdockUI();$("rkeys").textContent=TOUCH?"":`Keys: ${micAvail()?"Space or V to say a command, ":""}D done, L later, A archive, R listen, T TL;DR, arrows to move.`}
 function rMic(){
   if(V.on){if(V.cmd){if(V.d)V.d.stop().catch(()=>{});if(V.rec)V.rec.stop()}else quietMic();return}
   if(A.busy){rvs("Wait for the answer to finish first.");return}
@@ -1450,7 +1538,7 @@ initDesk();permUI();
 // The header date is the day of the latest sync, which merge.py writes to meta.json.
 fetch("meta.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(m=>{const d=m&&/^\d{4}-\d{2}-\d{2}$/.test(m.collected||"")?m.collected.split("-").map(Number):null;if(d)$("asof").textContent=`saves, collected ${MON[d[1]-1]} ${d[2]}, ${d[0]}`}).catch(()=>{});
 fetch("library.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(data=>{
-  all=data.map((a,ix)=>{const r={_i:ix};K.forEach((k,i)=>r[k]=a[i]||"");if(r.platform==="X")r.source="";r._s=(r.title+" "+r.gist+" "+r.author+" "+r.source+" "+r.topic+" "+r.platform).toLowerCase();r._w=when(r);r._k=hk(r.url||r.platform+"|"+r.title);r._t0=r.topic;return r;});
+  all=data.map((a,ix)=>{const r={_i:ix};const arr=Array.isArray(a);K.forEach((k,i)=>r[k]=String((arr?a[i]:a&&a[k])||""));if(r.platform==="X")r.source="";r._s=(r.title+" "+r.gist+" "+r.author+" "+r.source+" "+r.topic+" "+r.platform).toLowerCase();r._w=when(r);r._k=hk(r.url||r.platform+"|"+r.title);r._t0=r.topic;return r;});
   uDerive();applyTags();U.tagSig=JSON.stringify(U.tags).length+":"+Object.keys(U.tags).length;dupBuild();
   $("total").textContent=fmt(all.length);
   const cnt={};all.forEach(r=>{if(r.author)cnt[r.author]=(cnt[r.author]||0)+1});
@@ -1458,4 +1546,15 @@ fetch("library.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json(
   shelfBuild();render();if(io)io.observe($("more"));buildIndex();$("ab").disabled=false;uSeen();nextUI();
 }).catch(()=>{$("list").innerHTML=`<li class="empty">The library file didn't load. Reload the page to try again.</li>`;$("count").textContent="Couldn't load the saves";});
 }
+
+// Floating voice button: the reader's command mic when a post is open, otherwise the Ask mic; without a mic it opens the Ask box for keyboard dictation.
+function vdockUI(){const b=$("vdock");if(!b)return;const m=micAvail();$("vdl").textContent=m?"Speak":"Ask";b.setAttribute("aria-label",m?"Speak to OmniSave":"Ask your library");
+  b.setAttribute("aria-pressed",String($("mic").getAttribute("aria-pressed")==="true"||$("rmic").getAttribute("aria-pressed")==="true"))}
+$("vdock").addEventListener("click",()=>{const open=$("reader").classList.contains("on");
+  if(open&&micAvail()){$("rmic").click();return}
+  $("desk").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});
+  if(micAvail())$("mic").click();else $("aq").focus({preventScroll:true})});
+new MutationObserver(vdockUI).observe($("mic"),{attributes:true,attributeFilter:["aria-pressed"]});
+new MutationObserver(vdockUI).observe($("rmic"),{attributes:true,attributeFilter:["aria-pressed"]});
+vdockUI();
 </script>
