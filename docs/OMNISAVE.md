@@ -1,16 +1,17 @@
 # OmniSave AI web library
 
-`apps/omnisave-web/` is a single static page: one searchable library of saved posts from LinkedIn, Medium, Substack and Instagram, with an "Ask your library" box on top. It needs no server and no build step. It loads `library.json` from the same folder.
+`apps/omnisave-web/` is a single static page: one searchable library of saved posts from LinkedIn, Medium, Substack and Instagram, and liked posts from X, with an "Ask your library" box on top. It needs no server and no build step. It loads `library.json` from the same folder.
 
 ## Build the data
 
-The saves are personal, so they are never committed (`data/omnisave/` and `apps/omnisave-web/library.json` are in `.gitignore`). Put four files here:
+The saves are personal, so they are never committed (`data/omnisave/` and `apps/omnisave-web/library.json` are in `.gitignore`). Put five files here:
 
 ```
 data/omnisave/platforms/linkedin.json
 data/omnisave/platforms/medium.json
 data/omnisave/platforms/substack.json
 data/omnisave/platforms/instagram.json
+data/omnisave/platforms/x.json
 ```
 
 Each is a JSON array of objects with these fields (strings, empty when unknown):
@@ -26,7 +27,7 @@ Each is a JSON array of objects with these fields (strings, empty when unknown):
 python3 tools/omnisave/combine.py apps/omnisave-web
 ```
 
-It joins the four lists by link, drops empty rows, tags each save with a topic by keyword rules (first match wins, so topics can be wrong), and writes `data/omnisave/library.json`, `data/omnisave/library.csv` and `apps/omnisave-web/library.json`. Set `OMNISAVE_DATA` to read the platform files from somewhere else.
+It joins the five lists by link, drops empty rows, tags each save with a topic by keyword rules (first match wins, so topics can be wrong), and writes `data/omnisave/library.json`, `data/omnisave/library.csv` and `apps/omnisave-web/library.json`. Set `OMNISAVE_DATA` to read the platform files from somewhere else.
 
 ## View it
 
@@ -97,13 +98,13 @@ Tapping a card's title, or a source card under an answer, opens the post in a re
 - **Views.** All, New, Unread, In progress, With notes and Duplicates (same link, or the same title of 24 characters or more), with live counts.
 - **Sort with Claude.** One tap sorts the saves filed under Other into the existing topics, 60 at a time with Claude's quick tier. Sorting can be stopped; it never runs on its own.
 - **Topic brief.** With a topic chosen, **Brief me** writes a short brief from its 40 newest saves, with numbered citations that open the reader, and keeps it until you refresh it.
-- **Sync now.** Explains that new saves come in from the daily 8:55 AM message in the OmniSave chat, since reading the four sites needs Chrome on the Mac.
+- **Sync now.** Explains that new saves come in from the daily 8:55 AM message in the OmniSave chat, since reading the five sites needs Chrome on the Mac.
 
 Reading state (read and progress, New, notes and highlights, sorted topics, briefs) is stored with the `db` capability in the viewer's private space (`data/users/<viewer id>`), one document per kind (`st_reads`, `st_seen`, `st_tags`, `n_<key>`, `dg_<topic>`), with one write at a time per document. Served as a plain page, it is kept in the browser's localStorage under `os:`.
 
-## How the saves were collected (Dec 3 to 4, 2026)
+## How the saves were collected (Dec 3 to 5, 2026)
 
-All four lists were read from Chrome on a Mac, already signed in to each site, using the Claude in Chrome extension. Each list was read through the same web requests the site's own page makes when you scroll your saved items, from inside the signed-in tab. Nothing was posted, changed or unsaved on any site. No password, cookie or token was copied out of the browser or stored anywhere.
+All five lists were read from Chrome on a Mac, already signed in to each site, using the Claude in Chrome extension. Each list was read through the same web requests the site's own page makes when you scroll your saved items, from inside the signed-in tab. Nothing was posted, changed or unsaved on any site. No password, cookie or token was copied out of the browser or stored anywhere.
 
 | Platform | Where | How the list was read | Where it ended |
 |----------|-------|------------------------|----------------|
@@ -111,12 +112,13 @@ All four lists were read from Chrome on a Mac, already signed in to each site, u
 | Medium | Your lists > Reading list | The reading-list request the page uses, paged by offset. | Medium reports 307 entries, but only 242 distinct stories: some stories appear more than once, and one entry was empty or removed. |
 | Substack | Reader > Saved | The reader's saved-posts request, paged with its cursor. | Site reported no more pages at 984. |
 | Instagram | Profile > Saved > All posts | The saved-posts feed request the web app uses, paged with `max_id`. | Site reported no more items at 1,389. Instagram shows no total. |
+| X | x.com/i/history/likes (Likes) | The Likes request the page makes as you scroll, read from the page's own responses (X signs each request, so `collect.js` listens instead of calling it). | An empty page at 210 likes, on Dec 5. Bookmarks (x.com/i/bookmarks, which now opens the Bookmarks tab of /i/history) were empty on this account, so Likes stand in for saves. X shows no liked date, so `saved` is empty and `published` is the day the post went up. Long posts, quoted posts and link targets are kept in the text; t.co links are removed. |
 
 Rows were joined by link, so each post appears once.
 
 ### Fields
 
-- `title`: the post's title, or its first line when it has none (LinkedIn, Instagram).
+- `title`: the post's title, or its first line when it has none (LinkedIn, Instagram, X).
 - `gist`: the next ~160 characters of the post, or its subtitle.
 - `author`: who posted it. `source`: the publication, Substack name or post type (Reel, Carousel).
 - `published` / `saved`: see the table in the main README for what each platform gives.
@@ -124,13 +126,13 @@ Rows were joined by link, so each post appears once.
 
 ### Running it again: the sync
 
-New saves are added by a sync, run by hand or by an agent in a browser that is signed in to the four sites (it can't run unattended: it needs the signed-in tab).
+New saves are added by a sync, run by hand or by an agent in a browser that is signed in to the five sites (it can't run unattended: it needs the signed-in tab).
 
 1. Print the newest keys you already have, so a sync can stop early:
    ```bash
    OMNISAVE_DATA=data/omnisave python3 tools/omnisave/sync/merge.py known --top 60 > known.json
    ```
-2. On each site's saved list (LinkedIn My items > Saved posts, any instagram.com page, substack.com/inbox/saved, Medium's reading list), paste `tools/omnisave/sync/collect.js` into the console, then:
+2. On each site's saved list (LinkedIn My items > Saved posts, any instagram.com page, substack.com/inbox/saved, Medium's reading list, x.com/i/history/likes or x.com/i/bookmarks), paste `tools/omnisave/sync/collect.js` into the console, then:
    ```js
    OMNI.start({mode: "new", known: <that site's list from known.json>})  // stops after 12 saves in a row you already have
    OMNI.status()      // pages, items, phase, done
@@ -143,7 +145,11 @@ New saves are added by a sync, run by hand or by an agent in a browser that is s
    python3 tools/omnisave/semantic.py --data data/omnisave --out apps/omnisave-web   # refresh the word map
    ```
 
-`merge.py` keeps one save per dedupe key (LinkedIn activity id, Instagram shortcode, Medium story id, otherwise host and path), puts new saves on top of their platform file, only fills fields that are empty, adds text when it's missing or longer, records the day each new save first arrived in `firstseen.json` (the weekly digest reads it), and never deletes anything: saves you removed on the site are only counted in a full run. Files are written atomically. A sync reads each site through the requests its own page makes; those can change without notice, and `collect.js` then reports an error instead of guessing.
+`merge.py` keeps one save per dedupe key (LinkedIn activity id, Instagram shortcode, X post id, Medium story id, otherwise host and path), puts new saves on top of their platform file, only fills fields that are empty, adds text when it's missing or longer, records the day each new save first arrived in `firstseen.json` (the weekly digest reads it), and never deletes anything: saves you removed on the site are only counted in a full run. Files are written atomically. A sync reads each site through the requests its own page makes; those can change without notice, and `collect.js` then reports an error instead of guessing.
+
+On X, open x.com/i/history/likes (or x.com/i/bookmarks) before `OMNI.start()`; pass `xList: "likes"` or `"bookmarks"` to pick one when the address doesn't say. `collect.js` hooks the page's own Likes or Bookmarks request, switches tabs once so the first page loads again, then scrolls until X returns an empty page. Its hooks are removed when it stops.
+
+When a source joins with old saves, merge with `--backfill` so they don't all show up as new in the next weekly digest: `merge.py add omnisave-x-*.json --backfill --out apps/omnisave-web`.
 
 LinkedIn sometimes answers a saved-posts page with no entries in the middle of the list, more often after a lot of reading in one sitting. `collect.js` treats eight empty pages in a row as the end (`maxEmpty`). If many pages come back empty, stop and run the full read another day: on 4 December a second full read in one afternoon got half its pages back empty and was stopped at 1,323 saves.
 

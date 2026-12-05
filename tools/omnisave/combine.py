@@ -36,7 +36,7 @@ def tidy_title(r):
     return t
 def main(out):
   recs=[]
-  for p in ['linkedin','medium','substack','instagram']:
+  for p in ['linkedin','medium','substack','instagram','x']:
       f=os.path.join(PDIR,p+'.json')
       if not os.path.exists(f): print('missing',p); continue
       rs=json.load(open(f)); print(p,len(rs)); recs+=rs
@@ -53,7 +53,7 @@ def main(out):
       w=csv.DictWriter(fh,fieldnames=['platform','title','gist','author','source','url','published','saved','topic']); w.writeheader(); w.writerows(recs)
   # compact for the page: one array per record
   keys=['platform','title','gist','author','source','url','published','saved','topic']
-  P={'LinkedIn':0,'Medium':1,'Substack':2,'Instagram':3}
+  P={'LinkedIn':0,'Medium':1,'Substack':2,'Instagram':3,'X':4}
   os.makedirs(out,exist_ok=True)
   with open(os.path.join(out,'library.json'),'w') as fh:
       fh.write('[\n'+',\n'.join(json.dumps([r[k] for k in keys],ensure_ascii=False) for r in recs)+'\n]')

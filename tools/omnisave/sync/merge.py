@@ -1,18 +1,19 @@
 """Merge what collect.js read into the OmniSave data files, then rebuild the library.
 
   python3 tools/omnisave/sync/merge.py known [--top 60]       # keys to pass to OMNI.start({known})
-  python3 tools/omnisave/sync/merge.py add FILE... [--out DIR] [--no-build] [--dry-run]
+  python3 tools/omnisave/sync/merge.py add FILE... [--out DIR] [--no-build] [--dry-run] [--backfill]
 
 FILE is a download from OMNI.download(), or saved page text holding the OSBEGIN/OSEND
-parts from OMNI.show(i). Data lives in OMNISAVE_DATA (default data/omnisave): the four
-platform files (linkedin.json, medium.json, substack.json, instagram.json, in platforms/
-if that folder exists), posts.json (LinkedIn and Instagram post text) and fulltext.json
+parts from OMNI.show(i). Data lives in OMNISAVE_DATA (default data/omnisave): the
+platform files (linkedin.json, medium.json, substack.json, instagram.json, x.json, in
+platforms/ if that folder exists), posts.json (LinkedIn, Instagram and X post text) and fulltext.json
 (Medium and Substack article text). All of it stays out of git.
 
 Rules: one save per dedupe key (keys.norm). New saves go to the top of their platform
 file in the order the site lists them (newest saved first). A save you already have keeps
 its fields; only empty ones are filled in (an author, a date). firstseen.json records the
-day each new save was first merged, which the weekly digest reads. Text is added when missing
+day each new save was first merged, which the weekly digest reads (not with --backfill, for a
+first import of an old list, so it doesn't show up as this week's saves). Text is added when missing
 or when the new copy is longer. Nothing is deleted: saves you removed on the site are only
 counted, in a full run.
 """
@@ -24,10 +25,10 @@ sys.path.insert(0, os.path.dirname(HERE))
 from keys import norm, rec_key  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
-FILES = {'LinkedIn': 'linkedin', 'Medium': 'medium', 'Substack': 'substack', 'Instagram': 'instagram'}
+FILES = {'LinkedIn': 'linkedin', 'Medium': 'medium', 'Substack': 'substack', 'Instagram': 'instagram', 'X': 'x'}
 FIELDS = ['platform', 'title', 'gist', 'author', 'source', 'url', 'published', 'saved']
 FILL = ['author', 'gist', 'source', 'published', 'saved']
-POSTS = {'LinkedIn', 'Instagram'}
+POSTS = {'LinkedIn', 'Instagram', 'X'}
 
 
 def data_dir():
@@ -96,7 +97,7 @@ def known(top):
     return res
 
 
-def merge(collected, d, dry=False):
+def merge(collected, d, dry=False, backfill=False):
     posts = load(os.path.join(d, 'posts.json'), {})
     first = load(os.path.join(d, 'firstseen.json'), {})
     today = date.today().isoformat()
@@ -125,7 +126,8 @@ def merge(collected, d, dry=False):
                     r['title'] = p + ' post'
                 new.append(r)
                 idx[k] = r
-                first.setdefault(k, today)
+                if not backfill:
+                    first.setdefault(k, today)
             else:
                 for f in FILL:
                     if not r.get(f) and it.get(f):
@@ -166,12 +168,13 @@ def main(argv=None):
     a.add_argument('--out', default=os.path.join(ROOT, 'apps', 'omnisave-web'), help='where the page reads library.json')
     a.add_argument('--no-build', action='store_true')
     a.add_argument('--dry-run', action='store_true')
+    a.add_argument('--backfill', action='store_true', help='first import of an old list: do not count these saves as new this week')
     args = ap.parse_args(argv)
     if args.cmd == 'known':
         print(json.dumps(known(args.top), separators=(',', ':')))
         return
     d = data_dir()
-    rep = merge(read_collected(args.files), d, args.dry_run)
+    rep = merge(read_collected(args.files), d, args.dry_run, args.backfill)
     for p, r in rep.items():
         gone = '' if r['gone'] is None else f", {r['gone']} no longer in your saved list (kept)"
         fill = ', '.join(f'{n} {f}' for f, n in r['filled'].items()) or 'nothing'

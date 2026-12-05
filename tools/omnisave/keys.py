@@ -26,6 +26,7 @@ def rec_key(r):
 
 LI = re.compile(r'urn:li:(?:activity|ugcPost|share):(\d+)')
 IG = re.compile(r'instagram\.com/(?:[^/]+/)?(?:p|reel|reels|tv)/([A-Za-z0-9_-]+)')
+XS = re.compile(r'(?:^|[/.])(?:x|twitter)\.com/(?:[^/]+|i/web)/status(?:es)?/(\d+)')
 MD = re.compile(r'-([0-9a-f]{8,12})(?:[/?#]|$)')
 
 def norm(url, platform=''):
@@ -38,6 +39,9 @@ def norm(url, platform=''):
     m = IG.search(u)
     if m:
         return 'ig:' + m.group(1)
+    m = XS.search(u)
+    if m:
+        return 'x:' + m.group(1)
     if platform == 'Medium' or 'medium.com' in u:
         m = MD.search(u.split('?')[0])
         if m:

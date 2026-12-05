@@ -1,10 +1,10 @@
 # OmniSave AI
 
-**Your saved posts from LinkedIn, Medium, Substack and Instagram, in one place you can search, ask and listen to.**
+**Your saved posts from LinkedIn, Medium, Substack and Instagram, and your liked posts on X, in one place you can search, ask and listen to.**
 
 OmniSave AI (formerly LocalMash) has two parts:
 
-1. **OmniSave AI web library** (`apps/omnisave-web/`): a single static page with every save from all four platforms, filters, and a Perplexity-style "Ask your library" box with numbered sources, inline citations, related questions, voice questions, a Think aloud mode with a private Thoughts history, and read-aloud answers. See [docs/OMNISAVE.md](docs/OMNISAVE.md).
+1. **OmniSave AI web library** (`apps/omnisave-web/`): a single static page with every save from all five platforms, filters, and a Perplexity-style "Ask your library" box with numbered sources, inline citations, related questions, voice questions, a Think aloud mode with a private Thoughts history, and read-aloud answers. See [docs/OMNISAVE.md](docs/OMNISAVE.md).
 2. **Self-hosted LinkedIn app** (`apps/backend`, `apps/frontend`): a privacy-first LinkedIn saved posts manager that stores data locally and uses Ollama for AI features. Details below.
 
 ## OmniSave AI web library
@@ -15,7 +15,8 @@ OmniSave AI (formerly LocalMash) has two parts:
 | Instagram | 1,389 | Day the post went up |
 | Substack  |   984 | Day it was saved |
 | Medium    |   242 | Day the story went up |
-| **Total** | **5,659** | Collected Dec 4, 2026 |
+| X (Likes) |   210 | Day the post went up (X gives no liked date) |
+| **Total** | **5,869** | Collected Dec 4 to 5, 2026 |
 
 **The saves themselves are not in this repo.** Only the code is here. Your data lives in `data/omnisave/`, and the three data files beside the page are in `.gitignore`:
 
@@ -23,11 +24,11 @@ OmniSave AI (formerly LocalMash) has two parts:
 |------|---------------|------------|
 | `apps/omnisave-web/library.json` | One row per save (title, gist, author, link, dates, topic) | Everything |
 | `apps/omnisave-web/fulltext.json` | Full article text for Medium and Substack, keyed by a hash of the link | The reader and Ask (optional) |
-| `apps/omnisave-web/posts.json` | LinkedIn post text and Instagram captions, same keys | The reader and Ask (optional) |
+| `apps/omnisave-web/posts.json` | LinkedIn post text, Instagram captions and X post text, same keys | The reader and Ask (optional) |
 | `apps/omnisave-web/semantic.json` | Word vectors learned from your saves | Search by meaning in Ask (optional) |
 
 ```bash
-# build library.json from data/omnisave/{linkedin,medium,substack,instagram}.json
+# build library.json from data/omnisave/{linkedin,medium,substack,instagram,x}.json
 python3 tools/omnisave/combine.py apps/omnisave-web
 # view it
 cd apps/omnisave-web && python3 -m http.server 8000
