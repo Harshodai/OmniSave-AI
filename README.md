@@ -127,4 +127,4 @@ python tools/full_export_playwright.py
 
 ## License
 
-MIT
+MIT, see [LICENSE](LICENSE).

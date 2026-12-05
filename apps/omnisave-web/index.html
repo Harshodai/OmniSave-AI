@@ -873,7 +873,7 @@ function finish(el,text,ret,note){
   const wy=el.querySelector(".why");if(wy){wy.innerHTML=whyHTML(wi);wy.hidden=!wi.length}
   el._body=body.trim();el._used=used;el._why=wi;el._intent=h.intent;el._heard=h.heard;
   const show=recsOf(used.length?used:ret.slice(0,12));
-  el.querySelector(".acts").innerHTML=(el._body?`<button class="lk" type="button" data-copy>Copy answer</button><button class="lk" type="button" data-say aria-pressed="false"${canSay()?"":" hidden"}>Listen</button><button class="lk" type="button" data-file${DL.api?"":" hidden"}>Save as file</button>`:"")+(show.length?`<button class="lk" type="button" data-all="${show.join(",")}">Show these ${show.length} saves in the library</button>`:"");
+  el.querySelector(".acts").innerHTML=(el._body?`<button class="lk" type="button" data-copy>Copy answer</button><button class="lk" type="button" data-say aria-pressed="false"${canSay()?"":" hidden"}>Listen</button><button class="lk" type="button" data-file${DL.api?"":" hidden"}>Save as file</button><button class="lk" type="button" data-docx${DL.api?"":" hidden"}>Save as Word doc</button>`:"")+(show.length?`<button class="lk" type="button" data-all="${show.join(",")}">Show these ${show.length} saves in the library</button>`:"");
   el.querySelector(".rel").innerHTML=fus.length?`<p class="lab">Related</p>`+fus.map(q=>`<button class="rq" type="button" data-q="${esc(q)}">${esc(q)}</button>`).join(""):"";
   lit=new Set(recsOf(used));shelfSync();
   return body;
@@ -1190,6 +1190,8 @@ $("thread").addEventListener("click",e=>{
   const rd=e.target.closest("[data-read]");if(rd){openReader(+rd.dataset.read,art&&art._ids?recsOf(art._ids):[+rd.dataset.read],rd.dataset.ck!=null?+rd.dataset.ck:null);return}
   const a=e.target.closest("[data-all]");if(a){showIds(a.dataset.all.split(",").map(Number));return}
   if(e.target.closest("[data-say]")){if(V.sayOn&&V.sayEl===art)stopSay();else say(art);return}
+  const dx=e.target.closest("[data-docx]");if(dx){const d=DL.api;if(!d)return;let data;try{data=answerDocx(art)}catch(x){dx.textContent="Couldn't make it";setTimeout(()=>dx.textContent="Save as Word doc",2200);return}
+    d.save({filename:`omnisave-answer-${ymd()}.docx`,data}).then(()=>{dx.textContent="Saved"},x=>{dx.textContent=x&&x.code==="declined"?"Not saved":"Couldn't save"}).finally(()=>setTimeout(()=>dx.textContent="Save as Word doc",2200));return}
   const fl=e.target.closest("[data-file]");if(fl){const d=DL.api;if(!d)return;d.save({filename:`omnisave-answer-${ymd()}.md`,data:answerMd(art)}).then(()=>{fl.textContent="Saved"},x=>{fl.textContent=x&&x.code==="declined"?"Not saved":"Couldn't save"}).finally(()=>setTimeout(()=>fl.textContent="Save as file",2200));return}
   const cp=e.target.closest("[data-copy]");if(cp){const ids=art._used||[];const txt=art._body+(ids.length?"\n\nSources:\n"+ids.map(ci=>{const r=all[recOf(ci)];return `[${cite(ci)}] ${r.title}${safeUrl(r.url)?" "+r.url:""}`}).join("\n"):"");
     (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{cp.textContent="Copied"},()=>{cp.textContent="Couldn't copy"}).finally(()=>setTimeout(()=>cp.textContent="Copy answer",1800));return}
@@ -1213,7 +1215,7 @@ try{for(let j=0;j<localStorage.length;j++){const key=localStorage.key(j);if(key&
 function uDerive(){const d=U.docs;U.reads=(d.st_reads&&d.st_reads.m&&typeof d.st_reads.m==="object")?{...d.st_reads.m}:{};
   U.state=(d.st_state&&d.st_state.m&&typeof d.st_state.m==="object")?{...d.st_state.m}:{};U.days=(d.st_days&&d.st_days.m&&typeof d.st_days.m==="object")?{...d.st_days.m}:{};
   U.tags=(d.st_tags&&d.st_tags.m&&typeof d.st_tags.m==="object")?d.st_tags.m:{};U.notes={};
-  Object.keys(d).forEach(id=>{const x=d[id];if(id.startsWith("n_")&&x&&x.k)U.notes[x.k]=x});}
+  Object.keys(d).forEach(id=>{const x=d[id];if(id.startsWith("n_")&&x&&x.k)U.notes[x.k]=x});if(typeof dupFold==="function"&&ALIAS.size)dupFold();}
 function uSnap(ds){
   if(ds)ds.forEach(x=>{if(x.kind==="st"||x.kind==="note"||x.kind==="digest"){const id=x.id;if(!(U.w[id]&&(U.w[id].busy||U.w[id].next)))U.docs[id]=x}});
   const keepReads=U.reads,keepSt=stT?[U.state,U.days]:null,first=!U.got;U.got=true;uDerive();if(keepSt){U.state=keepSt[0];U.days=keepSt[1]}
@@ -1242,14 +1244,33 @@ function uSeen(){if(U.seenDone||!U.got||!all.length)return;U.seenDone=true;const
   render();
 }
 function clearNew(){U.fresh=new Set();uPut("st_seen",{kind:"st",keys:all.map(r=>r._k).join(","),fresh:""});if(st.view==="new")st.view="all";go()}
-// Duplicates: same link, or the same long title
-let DUP=new Map();
-function dupBuild(){const g=new Map(),nt=t=>t.toLowerCase().replace(/[^a-z0-9]+/g," ").trim().slice(0,90),nu=u=>u.replace(/[?#].*$/,"").replace(/\/+$/,"").toLowerCase();
+// Duplicates: the same link, or (outside Instagram, where captions repeat across different reels)
+// the same title and opening text. Each group shows as one save; the other copies are hidden and
+// their marks (progress, done or later, notes, topic) are read onto the copy that stays.
+let DUP=new Map(),HIDE=new Set(),ALIAS=new Map(),MEM=new Map();
+function dupBuild(){const nt=t=>t.toLowerCase().replace(/[^a-z0-9]+/g," ").trim(),nu=u=>u.replace(/[?#].*$/,"").replace(/\/+$/,"").toLowerCase();
+  const g=new Map(),par=all.map((_,i)=>i),f=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x]}return x};
   const add=(key,i)=>{if(!g.has(key))g.set(key,[]);g.get(key).push(i)};
-  all.forEach(r=>{const t=nt(r.title||"");if(t.length>=24)add("t"+t,r._i);if(r.url)add("u"+nu(r.url),r._i)});
-  DUP=new Map();g.forEach((v,key)=>{if(v.length>1)v.forEach(i=>{if(!DUP.has(i))DUP.set(i,key)})});}
-const VIEWS=[["all","All"],["new","New"],["unread","Unread"],["prog","In progress"],["done","Done"],["notes","With notes"],["dups","Duplicates"]];
-function inView(r){const v=st.view;if(!v||v==="all")return true;if(v==="new")return U.fresh.has(r._k);const p=prog(r);
+  all.forEach(r=>{if(r.url)add("u"+nu(r.url),r._i);if(r.platform==="Instagram")return;const t=nt(r.title||"").slice(0,90),gs=nt(r.gist||"").slice(0,100);
+    if(t.length<24||/^@/.test((r.title||"").trim())||/^(photo|video|quote|post) by /.test(t))return;
+    if(gs.length>=30)add("t"+t+"|"+gs,r._i);else if(r.author)add("t"+t+"|a"+nt(r.author),r._i)});
+  g.forEach(v=>{for(let j=1;j<v.length;j++){const a=f(v[0]),b=f(v[j]);if(a!==b)par[b]=a}});
+  const grp=new Map();all.forEach((r,i)=>{const k=f(i);if(!grp.has(k))grp.set(k,[]);grp.get(k).push(i)});
+  DUP=new Map();HIDE=new Set();ALIAS=new Map();MEM=new Map();
+  grp.forEach((v,k)=>{if(v.length<2)return;v.forEach(i=>DUP.set(i,"g"+k));
+    const rank=i=>{const r=all[i],s=U.state[r._k]||"";return(s==="m"?-1e7:0)+(U.reads[r._k]||0)*1e5+(U.notes[r._k]?5e4:0)+(r.gist||"").length-i/1e6};
+    const keep=v.slice().sort((a,b)=>rank(b)-rank(a))[0],kk=all[keep]._k;MEM.set(kk,[kk]);
+    v.forEach(i=>{if(i===keep)return;HIDE.add(i);ALIAS.set(all[i]._k,kk);MEM.get(kk).push(all[i]._k)})});
+  dupFold()}
+// Marks left on a hidden copy are shown on the copy that stays. Nothing is deleted.
+function dupFold(){ALIAS.forEach((kk,k)=>{
+  if((U.reads[k]||0)>(U.reads[kk]||0))U.reads[kk]=U.reads[k];
+  const sx=U.state[k],sk=U.state[kk];if(sx&&sx!=="m"&&(!sk||sk==="m"))U.state[kk]=sx;else if(sk==="m")delete U.state[kk];
+  if(U.tags[k]&&!U.tags[kk])U.tags[kk]=U.tags[k];
+  const nx=U.notes[k];if(nx&&!U.notes[kk])U.notes[kk]={...nx,k:kk}})}
+const ftOf=r=>{const t=FT.m[r._k];if(typeof t==="string"&&t.trim())return t;for(const k of MEM.get(r._k)||[]){const x=FT.m[k];if(typeof x==="string"&&x.trim())return x}return t};
+const VIEWS=[["all","All"],["new","New"],["unread","Unread"],["prog","In progress"],["done","Done"],["notes","With notes"],["dups","Saved twice"]];
+function inView(r){const v=st.view;if(v!=="dups"&&HIDE.has(r._i))return false;if(!v||v==="all")return true;if(v==="new")return U.fresh.has(r._k);const p=prog(r);
   if(v==="unread")return!cleared(r);if(v==="done")return cleared(r);if(v==="prog")return p>0&&p<.9;if(v==="notes")return!!noteOf(r);if(v==="dups")return DUP.has(r._i);return true}
 function viewsUI(){if(!all.length)return;const keep=st.view,n={};VIEWS.forEach(([v])=>{st.view=v;n[v]=all.filter(inView).length});st.view=keep;
   $("views").innerHTML=VIEWS.filter(([v])=>v==="all"||v==="unread"||n[v]>0||v===st.view).map(([v,l])=>`<button class="chip" type="button" data-v="${v}" aria-pressed="${st.view===v}">${l}<b>${fmt(n[v])}</b></button>`).join("");
@@ -1318,7 +1339,7 @@ const R={i:-1,ids:[],max:0,last:null,rt:null,nt:null,ck:null,fromQ:false};
 function paint(p,text,hls){const rg=[];hls.forEach(h=>{let at=text.indexOf(h);if(h&&at>=0)rg.push([at,at+h.length])});rg.sort((a,b)=>a[0]-b[0]);
   let pos=0;rg.forEach(([a,b])=>{if(a<pos)a=pos;if(b<=a)return;p.append(text.slice(pos,a));const m=document.createElement("mark");m.textContent=text.slice(a,b);p.append(m);pos=b});p.append(text.slice(pos));}
 const qnorm=x=>String(x).toLowerCase().replace(/[“”"‘’'…]/g,"").replace(/\s+/g," ").trim();
-function rText(r){const box=$("rtext"),full=FT.m[r._k],note=$("rnote"),n=U.notes[r._k],hls=n&&Array.isArray(n.hl)?n.hl:[];
+function rText(r){const box=$("rtext"),full=ftOf(r),note=$("rnote"),n=U.notes[r._k],hls=n&&Array.isArray(n.hl)?n.hl:[];
   let paras;if(typeof full==="string"&&full.trim()){paras=full.split(/\n+/);const pv=FT.m._pv&&FT.m._pv[r._k];note.hidden=!pv;
     if(pv)note.textContent=pv==="cut"?"This article is very long, so OmniSave keeps the first part. Open original for the rest.":`This is the free preview ${r.platform} shows without a paid subscription. Open original for the rest.`}
   else{paras=[r.gist||""].filter(Boolean);note.hidden=false;
@@ -1403,7 +1424,7 @@ let KIX=null;const byKey=k=>{if(!KIX)KIX=new Map(all.map(r=>[r._k,r]));return KI
 // topics of the saves behind your last dozen Thoughts: what you're thinking about lately
 function hotTopics(){const t=new Map();TH.items.slice(0,12).forEach(x=>(Array.isArray(x.src)?x.src:[]).forEach(s=>{const r=s&&s.k&&byKey(s.k);if(r&&r.topic&&r.topic!=="Other")t.set(r.topic,(t.get(r.topic)||0)+1)}));return t}
 function qBuild(){const now=Date.now(),hot=hotTopics(),day=ymd(),seen=new Set(),out=[];
-  all.forEach(r=>{if(cleared(r)||snoozed(r))return;const dk=DUP.get(r._i);if(dk){if(seen.has(dk))return;seen.add(dk)}
+  all.forEach(r=>{if(HIDE.has(r._i)||cleared(r)||snoozed(r))return;
     const p=prog(r),post=POSTP.has(r.platform),age=r._w.t?(now-r._w.t)/DAY:900,sm=SM.m[r._k];let s;
     if(Q.mode==="new")s=r._w.t||0;
     else{s=(p>0?3:0)+(U.fresh.has(r._k)?2:0)+2*Math.exp(-Math.max(0,age)/120)+(hot.has(r.topic)?Math.min(1.5,.5+.25*hot.get(r.topic)):0)+(sm?{read:.6,skim:0,skip:-.8}[sm.v]||0:0);
@@ -1418,7 +1439,7 @@ function qRow(r){const [,c,mk]=COL[r.platform]||["","--me","?"],s=SM.m[r._k],pr=
   return `<li class="qi" style="--c:var(${c})"><span class="mk" aria-hidden="true">${mk}</span><div><button class="qt" type="button" data-qopen="${r._i}">${esc(r.title||"Untitled")}</button>
   <p class="qm">${esc(qMeta(r))}${pr>0?` · ${Math.round(pr*100)}% read`:""}${U.fresh.has(r._k)?" · new":""}${s?` <span class="vd ${esc(s.v)}">${esc(VERD[s.v]||"")}</span>`:""}</p>${s?`<p class="qs">${esc(s.s)}</p>`:""}</div>
   <div class="qx"><button class="qb dn" type="button" data-qdo="d" data-i="${r._i}">Done</button><button class="qb" type="button" data-qdo="s" data-i="${r._i}">Later</button><button class="qb" type="button" data-qdo="a" data-i="${r._i}">Archive</button></div></li>`}
-function nextUI(){if(!all.length)return;const tot=all.length,done=all.filter(cleared).length,left=tot-done,pct=done/tot;
+function nextUI(){if(!all.length)return;const tot=all.length-HIDE.size,done=all.filter(r=>!HIDE.has(r._i)&&cleared(r)).length,left=tot-done,pct=done/tot;
   $("nxleft").textContent=fmt(left);$("nxdone").textContent=`to go · ${fmt(done)} cleared (${pct>0&&pct<.01?"under 1":Math.round(pct*100)}%)`;
   $("qbi").style.setProperty("--p",pct.toFixed(4));$("qbar").setAttribute("aria-valuenow",Math.round(pct*100));
   const td=U.days[ymd()]||0;let sk=0;for(let d=new Date(),k=0;k<400;k++,d.setDate(d.getDate()-1)){if(U.days[ymd(d)])sk++;else if(k>0)break}
@@ -1450,8 +1471,7 @@ $("qsum").addEventListener("click",async()=>{if(Q.busy)return;const rs=qLive().s
   catch(x){const c=x&&x.code||"upstream_error";qvs(OFF.has(c)?"Claude isn't allowed on this page yet. Tap Summarize these again and press Allow, or use the Allow Claude box above Ask.":c==="rate_limited"?"Claude is busy. Try again in a little while.":"Couldn't summarize just now. Try again in a moment.");if(OFF.has(c))permUI()}
   finally{Q.busy=false;$("qsum").disabled=false;nextUI()}});
 // Duplicates: keep the copy with the most text, tidy the rest away (undoable)
-function dupExtra(){const g=new Map();all.forEach(r=>{const k=DUP.get(r._i);if(k==null||/^[dam]$/.test(stOf(r)))return;if(!g.has(k))g.set(k,[]);g.get(k).push(r)});
-  const out=[];g.forEach(rs=>{if(rs.length<2)return;const len=r=>{const t=FT.m[r._k];return(typeof t==="string"?t.length:0)+(r.gist||"").length/10+(prog(r)>0?1e6:0)};rs.sort((a,b)=>len(b)-len(a));rs.slice(1).forEach(r=>out.push(r))});return out}
+function dupExtra(){return[]}
 $("qmerge").addEventListener("click",()=>{const extra=dupExtra();if(!extra.length)return;const undos=extra.map(r=>setState(r,"m"));
   Q.undo=()=>{undos.reverse().forEach(u=>u())};qvs(`Tidied ${fmt(extra.length)} duplicate${extra.length>1?"s":""} away, keeping the fullest copy of each.`,true);nextUI();viewsUI()});
 // ---------- TL;DR summaries, kept per save ----------
@@ -1572,8 +1592,46 @@ function inScope(r){const c=A.scope;if(!c)return true;if(c.pl&&!c.pl.has(r.platf
 // ---------- Save an answer as a file ----------
 const DL={api:undefined};
 async function dlApi(){if(DL.api===undefined){try{DL.api=window.claude&&window.claude.use?await window.claude.use("downloads"):null}catch(e){DL.api=null}}return DL.api}
-dlApi().then(d=>{if(d)document.querySelectorAll("[data-file]").forEach(b=>b.hidden=false)});
+dlApi().then(d=>{if(d)document.querySelectorAll("[data-file],[data-docx]").forEach(b=>b.hidden=false)});
 function answerMd(art){const ids=art._used||[];return `# ${art._q||"Answer"}\n\n${art._body}\n`+(ids.length?`\n## Sources\n\n`+ids.map(ci=>{const r=all[recOf(ci)];return `${cite(ci)}. ${r.title}${r.author?" by "+r.author:""} (${r.platform})${safeUrl(r.url)?" "+r.url:""}`}).join("\n")+"\n":"")+`\nFrom OmniSave, ${ymd()}. Answered by Claude from your saved posts.\n`}
+// ---------- Save an answer as a Word document (.docx): opens in Word, Google Docs and Pages ----------
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zipStore(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  const u16=n=>[n&255,(n>>>8)&255],u32=n=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+  files.forEach(([name,txt])=>{const nb=enc.encode(name),db=enc.encode(txt),c=crc32(db);
+    const h=[...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0)];
+    parts.push(new Uint8Array(h),nb,db);
+    cen.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nb);
+    off+=h.length+nb.length+db.length});
+  const csz=cen.reduce((a,b)=>a+b.length,0);
+  const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(csz),...u32(off),...u16(0)]);
+  return new Blob([...parts,...cen,end])}
+const xe=s=>String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+function answerDocx(art){const ids=art._used||[],rels=[],P=[];
+  const runs=t=>t.split(/(\*\*[^*]+\*\*)/).filter(Boolean).map(x=>/^\*\*.*\*\*$/.test(x)?`<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${xe(x.slice(2,-2))}</w:t></w:r>`:`<w:r><w:t xml:space="preserve">${xe(x)}</w:t></w:r>`).join("");
+  const para=(t,style)=>P.push(`<w:p>${style?`<w:pPr><w:pStyle w:val="${style}"/></w:pPr>`:""}${runs(t)}</w:p>`);
+  para(art._q||"Answer","Title");
+  para(`From OmniSave, ${ymd()}. Answered by Claude from your saved posts.`,"Subtle");
+  String(art._body||"").split(/\n/).forEach(l=>{const t=l.trim();if(!t)return;const h=/^#{1,6}\s+(.*)$/.exec(t),b=/^([-*•]|\d+[.)])\s+(.*)$/.exec(t);
+    if(h)para(h[1],"Heading1");else if(b)para("• "+b[2],"Bullet");else para(t)});
+  if(ids.length){para("Sources","Heading1");
+    ids.forEach(ci=>{const r=all[recOf(ci)];if(!r)return;const label=`${cite(ci)}. ${r.title}${r.author?" by "+r.author:""} (${r.platform})`,u=safeUrl(r.url);
+      if(u){const id="rId"+(rels.length+10);rels.push(`<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${xe(u)}" TargetMode="External"/>`);
+        P.push(`<w:p><w:pPr><w:pStyle w:val="Source"/></w:pPr><w:hyperlink r:id="${id}"><w:r><w:rPr><w:rStyle w:val="Hyperlink"/></w:rPr><w:t xml:space="preserve">${xe(label)}</w:t></w:r></w:hyperlink></w:p>`)}
+      else para(label,"Source")})}
+  const W='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W}><w:body>${P.join("")}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1300" w:right="1300" w:bottom="1300" w:left="1300" w:header="700" w:footer="700" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const sty=(id,name,ppr,rpr,type="paragraph")=>`<w:style w:type="${type}"${id==="Normal"?' w:default="1"':""} w:styleId="${id}"><w:name w:val="${name}"/>${ppr?`<w:pPr>${ppr}</w:pPr>`:""}<w:rPr>${rpr}</w:rPr></w:style>`;
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="140" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>`+
+    sty("Normal","Normal","","")+sty("Title","Title",'<w:spacing w:after="80"/>','<w:b/><w:sz w:val="40"/>')+sty("Subtle","Subtle",'<w:spacing w:after="280"/>','<w:color w:val="666666"/><w:sz w:val="18"/>')+
+    sty("Heading1","heading 1",'<w:keepNext/><w:spacing w:before="320" w:after="120"/><w:outlineLvl w:val="0"/>','<w:b/><w:sz w:val="28"/>')+sty("Bullet","Bullet",'<w:ind w:left="360" w:hanging="200"/>','')+
+    sty("Source","Source",'<w:spacing w:after="80"/>','<w:sz w:val="20"/>')+sty("Hyperlink","Hyperlink","",'<w:color w:val="1F5FBF"/><w:u w:val="single"/>',"character")+`</w:styles>`;
+  return zipStore([
+    ["[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`],
+    ["_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`],
+    ["word/_rels/document.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${rels.join("")}</Relationships>`],
+    ["word/document.xml",doc],["word/styles.xml",styles]])}
 const reTheme=()=>shelfDraw();matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",reTheme);
 new MutationObserver(reTheme).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 load();$("so").value=st.so;
@@ -1583,7 +1641,7 @@ fetch("meta.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(m=>{const
 fetch("library.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(data=>{
   all=data.map((a,ix)=>{const r={_i:ix};const arr=Array.isArray(a);K.forEach((k,i)=>r[k]=String((arr?a[i]:a&&a[k])||""));if(r.platform==="X")r.source="";{const g=r.gist.trim();if(g.length>=105&&!/[.!?…)"”’']$/.test(g))r.gist=g.replace(/[\s,;:·–-]+$/,"")+"…"}r._s=(r.title+" "+r.gist+" "+r.author+" "+r.source+" "+r.topic+" "+r.platform).toLowerCase();r._w=when(r);r._k=hk(r.url||r.platform+"|"+r.title);r._t0=r.topic;return r;});
   uDerive();applyTags();U.tagSig=JSON.stringify(U.tags).length+":"+Object.keys(U.tags).length;dupBuild();
-  $("total").textContent=fmt(all.length);
+  $("total").textContent=fmt(all.length-HIDE.size);if(HIDE.size)$("total").title=`${fmt(all.length)} saved, ${fmt(HIDE.size)} of them a second copy of the same post`;
   const cnt={};all.forEach(r=>{if(r.author)cnt[r.author]=(cnt[r.author]||0)+1});
   $("au").innerHTML=`<option value="">All authors (${fmt(Object.keys(cnt).length)})</option>`+Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||a.localeCompare(b)).map(a=>`<option value="${esc(a)}">${esc(a)} (${cnt[a]})</option>`).join("");
   shelfBuild();render();if(io)io.observe($("more"));buildIndex();$("ab").disabled=false;uSeen();nextUI();
