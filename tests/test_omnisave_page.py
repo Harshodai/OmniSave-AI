@@ -25,15 +25,18 @@ class ScopeParsing(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         src = PAGE.read_text(encoding="utf-8")
-        fn = src[src.index("function scopeOf"):src.index("function inScope")]
-        cls.js = "".join(grab(src, n) for n in ("PLAT", "NUMW", "MONF", "MON", "DAY")) + fn
+        fn = src[src.index("const AU="):src.index("function scopeFor")]
+        line = lambda start: src[src.index(start):src.index("\n", src.index(start))] + "\n"
+        cls.js = ("".join(grab(src, n) for n in ("PLAT", "NUMW", "MONF", "MON", "DAY"))
+                  + line("const fold=") + line("const STOPW=") + fn)
 
-    def scope(self, q, now="2026-12-05T12:00:00"):
-        prog = self.js + (
+    def scope(self, q, now="2026-12-05T12:00:00", authors=()):
+        lib = json.dumps([{"author": a, "title": "t"} for a in authors])
+        prog = f"var all={lib};" + self.js + (
             f"const RealDate=Date;globalThis.Date=class extends RealDate{{constructor(...a){{super(...(a.length?a:[{json.dumps(now)}]))}}"
             f"static now(){{return new RealDate({json.dumps(now)}).getTime()}}}};"
             f"const r=scopeOf({json.dumps(q)});"
-            "console.log(JSON.stringify({on:r.on,pl:r.pl?[...r.pl]:null,lab:r.lab,q:r.q,"
+            "console.log(JSON.stringify({on:r.on,pl:r.pl?[...r.pl]:null,au:r.au?[...r.au]:null,lab:r.lab,q:r.q,"
             "from:r.from?new RealDate(r.from).toISOString().slice(0,10):null,"
             "to:r.to<Infinity?new RealDate(r.to).toISOString().slice(0,10):null}))"
         )
@@ -64,6 +67,41 @@ class ScopeParsing(unittest.TestCase):
 
     def test_plain_question_is_unscoped(self):
         self.assertFalse(self.scope("How should I evaluate a RAG system?")["on"])
+
+    def test_month_names(self):
+        r = self.scope("what did I save in November about llms")
+        self.assertEqual((r["from"], r["to"]), ("2026-11-01", "2026-12-01"))
+        self.assertEqual(r["q"], "what did i save about llms")
+        r = self.scope("saves from october 2025")
+        self.assertEqual(r["from"][:7], "2025-10")
+        self.assertEqual(self.scope("in august")["from"][:7], "2026-08")
+        # A month later in the year than today means last year's.
+        self.assertEqual(self.scope("in november", now="2026-03-01T12:00:00")["from"][:7], "2025-11")
+
+    def test_may_is_only_a_month_after_in(self):
+        self.assertFalse(self.scope("may the best model win")["on"])
+        self.assertFalse(self.scope("tips from may")["on"])
+        self.assertEqual(self.scope("in may")["lab"], "May 2026")
+
+    def test_today_and_yesterday(self):
+        r = self.scope("what did I save yesterday")
+        self.assertEqual(r["lab"], "yesterday")
+        self.assertEqual(r["from"], "2026-12-04")
+
+    def test_nothing_left_means_empty_question(self):
+        self.assertEqual(self.scope("since march")["q"], "")
+
+    def test_authors(self):
+        names = ["Paul Iusztin", "André Lindenberg", "@lewismenelaws", "Vu Trinh"]
+        r = self.scope("posts by Paul Iusztin about RAG", authors=names)
+        self.assertEqual(r["au"], ["Paul Iusztin"])
+        self.assertEqual(r["q"], "about rag")
+        self.assertEqual(self.scope("what did andre lindenberg say about data contracts", authors=names)["au"], ["André Lindenberg"])
+        self.assertEqual(self.scope("summarize lewis menelaws posts", authors=names)["au"], ["@lewismenelaws"])
+        self.assertEqual(self.scope("by Paul about agents", authors=names)["au"], ["Paul Iusztin"])
+        self.assertEqual(self.scope("Vu Trinh's posts on spark", authors=names)["au"], ["Vu Trinh"])
+        # A plain topic question never turns into an author filter.
+        self.assertIsNone(self.scope("machine learning interview questions", authors=names + ["Machine Learning"])["au"])
 
 
 if __name__ == "__main__":

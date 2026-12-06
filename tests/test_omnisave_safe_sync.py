@@ -150,11 +150,13 @@ class PageLoader(Base):
         self.assertEqual(self.sync(self.collected([dict(li(9))])), 0)
         html = open(PAGE, encoding="utf-8").read()
         k = re.search(r'const K=\[[^\]]+\];', html).group(0)
+        fold = re.search(r'^const fold=.*$', html, re.M).group(0)
         m = re.search(r'all=data\.map\(\(a,ix\)=>\{.*?return r;\}\);', html, re.S)
         self.assertIsNotNone(m, "the page's loader line moved; update this test")
         js = f"""
 const fs=require('fs');const data=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
 const when=()=>({{}}),hk=s=>s;let all;{k}
+{fold}
 {m.group(0)}
 const bad=all.filter(r=>!['LinkedIn','Medium','Substack','Instagram','X'].includes(r.platform)||!(r.title||r.url));
 console.log(JSON.stringify({{n:all.length,bad:bad.length,first:all[0]}}));"""

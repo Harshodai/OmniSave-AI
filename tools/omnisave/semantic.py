@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from keys import rec_key  # noqa: E402
 
-STOPW = set("a an the and or of to in on for with about from by is are was were be been it its this that these those what which who whom how why when where do does did i me my we our you your they them their can could should would will any some all more most than then so as at into over under via vs not no yes up out just also get got have has had there here saved saves save post posts tell show give list find based like really think thinking um uh okay ok kind sort maybe actually".split())
+STOPW = set("a an the and or of to in on for with about from by is are was were be been it its this that these those what which who whom how why when where do does did i me my we our you your they them their can could should would will any some all more most than then so as at into over under via vs not no yes up out just also get got have has had there here saved saves save post posts tell show give list find based like really think thinking um uh okay ok kind sort maybe actually if but because want need please don doesn didn isn aren wasn weren won wouldn couldn shouldn im ive ve ll re let very much too only own same such each both while until again once ever still already even".split())
 NONWORD = re.compile(r'[^\w]+|_')
 
 
@@ -37,8 +37,19 @@ def stem(w):
     return w
 
 
+def fold(s):
+    """Same as fold() on the page: no accents, no fancy Unicode letters, lower case, c++ and c# kept."""
+    s = unicodedata.normalize('NFKD', str(s or ''))
+    s = ''.join(ch for ch in s if not 0x300 <= ord(ch) <= 0x36f)
+    s = unicodedata.normalize('NFKC', s).lower()
+    s = re.sub(r'(^|[^\w])c\+\+', r'\1 cpp ', s)
+    s = re.sub(r'(^|[^\w])([cf])#', lambda m: m.group(1) + (' csharp ' if m.group(2) == 'c' else ' fsharp '), s)
+    s = re.sub(r'(^|[^\w])\.net\b', r'\1 dotnet ', s)
+    return s
+
+
 def toks(s):
-    s = NONWORD.sub(' ', unicodedata.normalize('NFKC', str(s or '')).lower())
+    s = NONWORD.sub(' ', fold(s))
     return [stem(w) for w in s.split() if len(w) > 1 and w not in STOPW]
 
 
