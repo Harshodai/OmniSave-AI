@@ -6,15 +6,15 @@ sys.path.insert(0, os.path.join(ROOT, 'tools', 'omnisave'))
 import semantic  # noqa: E402
 
 SAMPLES = ['Running LinkedIn’s 𝐁𝐨𝐥𝐝 databases, sharded & partitioned!', 'RAG-based agents: memories, caches_and boxes',
-           'Café déjà vu 2026 — 10x faster queries', 'How do I save posts that were saved?']
+           'Café déjà vu 2026 — 10x faster queries', 'How do I save posts that were saved?', 'Naïve C++ and C# on .NET, plus F# notes']
 
 
 class TokenizerMatchesPage(unittest.TestCase):
     @unittest.skipUnless(shutil.which('node'), 'node not installed')
     def test_same_tokens_as_page(self):
         html = open(os.path.join(ROOT, 'apps', 'omnisave-web', 'index.html'), encoding='utf-8').read()
-        lines = [l for l in html.split('\n') if re.match(r'(const STOPW=|function stem\(|const toks=)', l)]
-        self.assertEqual(len(lines), 3, 'tokenizer lines not found in the page')
+        lines = [l for l in html.split('\n') if re.match(r'(const fold=|const STOPW=|function stem\(|const toks=)', l)]
+        self.assertEqual(len(lines), 4, 'tokenizer lines not found in the page')
         js = '\n'.join(lines) + f'\nconsole.log(JSON.stringify({json.dumps(SAMPLES)}.map(toks)))'
         with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False) as fh:
             fh.write(js)

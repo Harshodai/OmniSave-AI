@@ -462,7 +462,7 @@ body.lock .vdock{display:none}
   <div class="ctl">
     <input id="q" type="search" placeholder="Search titles, text, authors, topics" aria-label="Search" autocomplete="off">
     <select id="au" aria-label="Author"><option value="">All authors</option></select>
-    <select id="so" aria-label="Sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="title">Title A to Z</option><option value="author">Author A to Z</option></select>
+    <select id="so" aria-label="Sort"><option value="best">Best match</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="title">Title A to Z</option><option value="author">Author A to Z</option></select>
     <button class="btn" id="reset" type="button">Clear all</button>
   </div>
   <div class="views" id="views" role="group" aria-label="Show"></div>
@@ -526,9 +526,27 @@ const blank=()=>({pl:new Set(PL.map(p=>p[0])),topic:"",q:"",au:"",so:"new",ids:n
 let all=[],shown=60,st=blank(),lit=new Set();
 function load(){try{const s=JSON.parse(localStorage.getItem("osv2")||"{}");if(s.so)st.so=s.so;if(s.pl&&s.pl.length)st.pl=new Set(s.pl.filter(p=>COL[p]));if(!st.pl.size)st.pl=blank().pl;if(s.topic)st.topic=s.topic;if(s.view)st.view=s.view;}catch(e){}}
 function save(){try{localStorage.setItem("osv2",JSON.stringify({so:st.so,pl:[...st.pl],topic:st.topic,view:st.view}))}catch(e){}}
+// The search box: every word must appear (accents, case and plurals don't matter), in the save's details or, once articles are loaded, in its text.
+// Nothing found means a typo or other wording, so it falls back to the closest matches, ranked.
+function boxWords(q){const w=fold(q).split(/[^\p{L}\p{N}]+/u).filter(Boolean),c=w.filter(x=>!STOPW.has(x));return c.length?c:w}
+function wIn(s,w){if(s.includes(w))return true;if(w.length>4){const b=w.replace(/(ies|es|s|ing|ed|ly)$/,"");if(b.length>=4&&s.includes(b))return true}return false}
+const BOX={q:null,body:null,rank:null,fz:null};
+function boxBody(words){if(!CK.ix)return null;let ids=null;
+  for(const w of words){const t=toks(w);if(!t.length)continue;const set=new Set();t.forEach(x=>{const p=CK.ix.post.get(x);if(p)for(let j=0;j<p.length;j+=2)set.add(CK.c[p[j]].i)});ids=ids?new Set([...ids].filter(i=>set.has(i))):set;if(!ids.size)break}
+  return ids}
+function boxPrep(){const key=st.q.trim()+"|"+(CK.ix?1:0);if(BOX.q===key)return;BOX.q=key;BOX.fz=null;const q=st.q.trim();
+  BOX.body=q?boxBody(boxWords(q)):null;BOX.rank=new Map();if(!q)return;
+  bm25(IX,q,400,"",null,i=>all[i]).forEach(([i,sc],k)=>BOX.rank.set(i,sc));
+  if(CK.ix)csearch(q,600).forEach(([ci,sc])=>{const i=CK.c[ci].i;BOX.rank.set(i,Math.max(BOX.rank.get(i)||0,sc*.8))});
+  // Saves whose own title, summary or author hold every word come before saves that only mention them inside the article.
+  const ws=boxWords(q),fq=fold(q).trim();if(ws.length)all.forEach(r=>{if(ws.every(w=>wIn(r._s,w)))BOX.rank.set(r._i,(BOX.rank.get(r._i)||0)+1e3+(fold(r.author).includes(fq)||fold(r.title).includes(fq)?1e3:0))})}
 function filtered(skip){
-  const words=st.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return all.filter(r=>(skip==="pl"||st.pl.has(r.platform))&&(skip==="topic"||!st.topic||r.topic===st.topic)&&(!st.au||r.author===st.au)&&(!st.ids||st.ids.has(r._i))&&inView(r)&&words.every(w=>r._s.includes(w)));
+  const words=st.q.trim()?boxWords(st.q):[];if(words.length)boxPrep();
+  const base=r=>(skip==="pl"||st.pl.has(r.platform))&&(skip==="topic"||!st.topic||r.topic===st.topic)&&(!st.au||r.author===st.au)&&(!st.ids||st.ids.has(r._i))&&inView(r);
+  const out=all.filter(r=>base(r)&&(!words.length||words.every(w=>wIn(r._s,w))||BOX.body&&BOX.body.has(r._i)));
+  if(out.length>=5||!words.length||!BOX.rank.size){out.fz=0;return out}
+  const have=new Set(out.map(r=>r._i)),fz=all.filter(r=>base(r)&&BOX.rank.has(r._i)&&!have.has(r._i));if(!fz.length){out.fz=0;return out}
+  const res=[...out,...fz];res.fz=out.length?2:1;res.ex=out.length;return res;
 }
 // ---------- The shelf: one spine per save, drawn at true count ----------
 const SH={rows:{},p:0,M:1,match:null};
@@ -575,10 +593,11 @@ function card(r,k){
 }
 let rows=[];
 function list(from){
-  if(from==null){rows=filtered();const so=st.so;
+  if(from==null){rows=filtered();const fz=rows.fz,ex=rows.ex||0,so=st.q.trim()&&(st.so==="best"||fz)?"best":st.so==="best"?"new":st.so;
+    if(so==="best"){const R=BOX.rank||new Map(),by=(a,b)=>(R.get(b._i)||0)-(R.get(a._i)||0)||b._w.t-a._w.t;rows=fz===2?[...rows.slice(0,ex).sort(by),...rows.slice(ex).sort(by)]:rows.sort(by);rows.fz=fz;rows.ex=ex}
     if(so==="new")rows.sort((a,b)=>b._w.t-a._w.t);if(so==="old")rows.sort((a,b)=>a._w.t-b._w.t);
     if(so==="title")rows.sort((a,b)=>a.title.localeCompare(b.title));if(so==="author")rows.sort((a,b)=>(a.author||"~").localeCompare(b.author||"~"));}
-  $("count").innerHTML=`Showing <b>${fmt(Math.min(shown,rows.length))}</b> of <b>${fmt(rows.length)}</b> matching saves`;
+  $("count").innerHTML=rows.fz===2?`<b>${fmt(rows.ex)}</b> exact match${rows.ex>1?"es":""} for “${esc(st.q.trim())}”, then <b>${fmt(rows.length-rows.ex)}</b> close ones`:rows.fz?`No exact match for “${esc(st.q.trim())}”, so these are the <b>${fmt(rows.length)}</b> closest saves, best first`:`Showing <b>${fmt(Math.min(shown,rows.length))}</b> of <b>${fmt(rows.length)}</b> matching saves${st.q.trim()&&!CK.ix?" · searching titles and summaries until your articles load":""}`;
   const act=[];
   if(st.ids)act.push(`<button class="pill" type="button" data-clear="ids">From your question: ${fmt(st.ids.size)} save${st.ids.size>1?"s":""} ✕</button>`);
   if(st.au)act.push(`<button class="pill" type="button" data-clear="au">Author: ${esc(st.au)} ✕</button>`);
@@ -599,18 +618,48 @@ $("list").addEventListener("click",e=>{const o=e.target.closest("[data-open]");i
   if(a){st.au=a.dataset.a;$("au").value=st.au;}else if(t){st.topic=t.dataset.t;}else return;go();$("count").scrollIntoView({block:"start"});window.scrollBy(0,-140);});
 $("active").addEventListener("click",e=>{const b=e.target.closest("[data-clear]");if(!b)return;const k=b.dataset.clear;
   if(k==="au"){st.au="";$("au").value="";}if(k==="topic")st.topic="";if(k==="ids")st.ids=null;if(k==="pl")st.pl=new Set(PL.map(x=>x[0]));go();});
-let tm;$("q").addEventListener("input",e=>{clearTimeout(tm);tm=setTimeout(()=>{st.q=e.target.value;go();},150)});
+let tm;$("q").addEventListener("input",e=>{clearTimeout(tm);tm=setTimeout(()=>{const had=!!st.q.trim();st.q=e.target.value;const has=!!st.q.trim();
+  if(has&&!had&&st.so==="new"){st.so="best";$("so").value="best"}else if(!has&&st.so==="best"){st.so="new";$("so").value="new"}
+  if(has&&CK.state==="idle")buildChunks().then(()=>{if(st.q.trim())go()});go();},150)});
 $("au").addEventListener("change",e=>{st.au=e.target.value;go();});
 $("so").addEventListener("change",e=>{st.so=e.target.value;go();});
 $("more").addEventListener("click",grow);
 $("reset").addEventListener("click",()=>{st=blank();$("q").value="";$("au").value="";$("so").value="new";go();});
 const io=window.IntersectionObserver?new IntersectionObserver(es=>{if(es[0].isIntersecting)grow()},{rootMargin:"600px"}):null;
 // ---------- Retrieval: BM25 over the saves, in the page ----------
-const STOPW=new Set("a an the and or of to in on for with about from by is are was were be been it its this that these those what which who whom how why when where do does did i me my we our you your they them their can could should would will any some all more most than then so as at into over under via vs not no yes up out just also get got have has had there here saved saves save post posts tell show give list find based like really think thinking um uh okay ok kind sort maybe actually".split(" "));
-const SYN={rag:["retrieval","augmented"],llm:["language","model"],agent:["agentic"],agentic:["agent"],genai:["generative"],ml:["machine","learning"],de:["data","engineering"],interview:["prep","questions"],k8s:["kubernetes"],kubernetes:["k8s"],eval:["evaluation","benchmark"],evaluation:["eval","evaluating"],evaluating:["evaluation","eval"],vector:["embedding"],embedding:["vector"],spark:["pyspark"],pyspark:["spark"],lakehouse:["iceberg","delta"],iceberg:["lakehouse"],memory:["context"],job:["hiring","career"],career:["job","growth"],salary:["lpa","ctc"],travel:["trip","places"],system:["architecture"],design:["architecture"]};
+const STOPW=new Set("a an the and or of to in on for with about from by is are was were be been it its this that these those what which who whom how why when where do does did i me my we our you your they them their can could should would will any some all more most than then so as at into over under via vs not no yes up out just also get got have has had there here saved saves save post posts tell show give list find based like really think thinking um uh okay ok kind sort maybe actually if but because want need please don doesn didn isn aren wasn weren won wouldn couldn shouldn im ive ve ll re let very much too only own same such each both while until again once ever still already even".split(" "));
+const SYN={rag:["retrieval","augmented"],llm:["language","model"],agent:["agentic"],agentic:["agent"],genai:["generative"],ml:["machine","learning"],de:["data","engineering"],interview:["prep","questions"],k8s:["kubernetes"],kubernetes:["k8s"],eval:["evaluation","benchmark"],evaluation:["eval","evaluating"],evaluating:["evaluation","eval"],vector:["embedding"],embedding:["vector"],spark:["pyspark"],pyspark:["spark"],lakehouse:["iceberg","delta"],iceberg:["lakehouse"],memory:["context"],job:["hiring","career"],career:["job","growth"],salary:["lpa","ctc"],travel:["trip","places"],system:["architecture"],design:["architecture"],cpp:["c++"],js:["javascript"],javascript:["js"],ts:["typescript"],typescript:["ts"],py:["python"],postgres:["postgresql"],postgresql:["postgres"],mcp:["model","context","protocol"],cicd:["ci","cd"],sde:["software","engineer"],swe:["software","engineer"],dsa:["algorithms","structures"],gcp:["google","cloud"],aws:["amazon"]};
 function stem(w){if(w.length>5&&w.endsWith("ing"))return w.slice(0,-3);if(w.length>4&&w.endsWith("ies"))return w.slice(0,-3)+"y";if(w.length>4&&/(ss|x|ch|sh)es$/.test(w))return w.slice(0,-2);if(w.length>3&&w.endsWith("s")&&!w.endsWith("ss"))return w.slice(0,-1);if(w.length>5&&w.endsWith("ed"))return w.slice(0,-2);return w;}
-const toks=s=>String(s||"").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").split(" ").filter(w=>w.length>1&&!STOPW.has(w)).map(stem);
+// One spelling for matching: fancy Unicode letters (𝐛𝐨𝐥𝐝) to plain, accents dropped (é to e), and c++, c#, f#, .net kept as words.
+// tools/omnisave/semantic.py has the same fold(), STOPW and toks(); keep them in step.
+const fold=s=>String(s||"").normalize("NFKD").replace(/[̀-ͯ]/g,"").normalize("NFKC").toLowerCase().replace(/(^|[^\p{L}\p{N}])c\+\+/gu,"$1 cpp ").replace(/(^|[^\p{L}\p{N}])([cf])#/gu,(m,a,b)=>a+(b==="c"?" csharp ":" fsharp ")).replace(/(^|[^\p{L}\p{N}])\.net\b/gu,"$1 dotnet ");
+const toks=s=>fold(s).replace(/[^\p{L}\p{N}]+/gu," ").split(" ").filter(w=>w.length>1&&!STOPW.has(w)).map(stem);
 const SYN2=Object.fromEntries(Object.entries(SYN).map(([k,v])=>[stem(k),v]));
+// Edit distance with swaps (optimal string alignment), stopping early past `max`.
+function ed(a,b,max){const n=a.length,m=b.length;if(Math.abs(n-m)>max)return max+1;let p2=null,p=Array.from({length:m+1},(_,j)=>j);
+  for(let i=1;i<=n;i++){const c=[i];let lo=i;for(let j=1;j<=m;j++){let v=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));
+    if(p2&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])v=Math.min(v,p2[j-2]+1);c[j]=v;if(v<lo)lo=v}if(lo>max)return max+1;p2=p;p=c}return p[m]}
+// Words in an index that are one typo away (two for long words), the most common first: "kuberntes" finds "kubernetes".
+function near(X,w){const L=w.length;if(L<4||/\d/.test(w))return[];if(!X.voc){X.voc=new Map();X.post.forEach((p,t)=>{if(t.length<4||/\d/.test(t))return;let a=X.voc.get(t.length);if(!a)X.voc.set(t.length,a=[]);a.push(t)})}
+  const max=L>=8?2:1,out=[];for(let l=L-max;l<=L+max;l++){const a=X.voc.get(l);if(a)for(const t of a)if(t!==w&&t[0]===w[0]&&ed(w,t,max)<=max)out.push(t)}
+  return out.sort((a,b)=>X.post.get(b).length-X.post.get(a).length).slice(0,3)}
+// The terms searched for a question: each of its words is a group (with its synonyms, or the spellings it is a typo of); extra words count less.
+function qterms(X,q,extra){const qs=new Map();let g=0;
+  [...new Set(toks(q))].forEach(w=>{const p=X.post.get(w),df=p?p.length/2:0;
+    const fz=df<=2?near(X,w).filter(t=>X.post.get(t).length/2>=Math.max(df?3:1,df*20)):[];
+    if(df||!fz.length)qs.set(w,[1,g]);fz.forEach(t=>{if(!qs.has(t))qs.set(t,[df?.6:.9,g])});
+    (SYN2[w]||[]).forEach(s=>{s=stem(s);if(!qs.has(s))qs.set(s,[.45,-1])});g++});
+  toks(extra).forEach(w=>{if(!qs.has(w))qs.set(w,[.3,-1])});
+  return{qs,groups:g}}
+// BM25 with a bonus for passages that hold every word of the question. keep(i) skips saves outside a scope before ranking.
+function bm25(X,q,k,extra,keep,rec){const{qs,groups}=qterms(X,q,extra);if(!qs.size)return[];
+  const sc=new Map(),hit=new Map();
+  qs.forEach(([wt,g],w)=>{const p=X.post.get(w);if(!p)return;const df=p.length/2,idf=Math.log(1+(X.N-df+.5)/(df+.5));
+    for(let j=0;j<p.length;j+=2){const d=p[j];if(keep&&!keep(rec(d)))continue;const c=p[j+1];
+      sc.set(d,(sc.get(d)||0)+wt*idf*c*2.2/(c+1.2*(.25+.75*X.len[d]/X.avg)));
+      if(g>=0){let h=hit.get(d);if(!h)hit.set(d,h=new Set());h.add(g)}}});
+  const out=[];sc.forEach((s,d)=>{const h=hit.get(d);out.push([d,s*(1+(h?h.size:0)/Math.max(1,groups))**2])});
+  out.sort((a,b)=>b[1]-a[1]);return k?out.slice(0,k):out}
 let IX=null;
 function buildIndex(){
   const post=new Map(),len=[];let tot=0;
@@ -618,21 +667,15 @@ function buildIndex(){
     len[i]=t.length;tot+=t.length;const tf=new Map();t.forEach(w=>tf.set(w,(tf.get(w)||0)+1));tf.forEach((c,w)=>{let p=post.get(w);if(!p)post.set(w,p=[]);p.push(i,c)});});
   IX={post,len,avg:tot/Math.max(1,all.length),N:all.length};
 }
-function search(q,k=30,extra=""){
-  if(!IX)return[];const qs=new Map();
-  toks(q).forEach(w=>{qs.set(w,1);(SYN2[w]||[]).forEach(s=>{s=stem(s);if(!qs.has(s))qs.set(s,.45)})});
-  toks(extra).forEach(w=>{if(!qs.has(w))qs.set(w,.3)});
-  const sc=new Float64Array(IX.N),hit=new Uint16Array(IX.N);let nq=0;
-  qs.forEach((wt,w)=>{if(wt===1)nq++;const p=IX.post.get(w);if(!p)return;const df=p.length/2,idf=Math.log(1+(IX.N-df+.5)/(df+.5));
-    for(let j=0;j<p.length;j+=2){const i=p[j],c=p[j+1];sc[i]+=wt*idf*c*2.2/(c+1.2*(.25+.75*IX.len[i]/IX.avg));if(wt===1)hit[i]++;}});
-  const out=[];for(let i=0;i<IX.N;i++)if(sc[i]>0)out.push([i,sc[i]*(1+hit[i]/Math.max(1,nq))**2]);
-  out.sort((a,b)=>b[1]-a[1]);const seen=new Set(),res=[];
-  for(const [i] of out){const key=all[i].title.slice(0,70).toLowerCase();if(seen.has(key))continue;seen.add(key);res.push(i);if(res.length>=k)break;}
+// Saves ranked by title, excerpt, author and topic (no article text needed). Returns record indexes, best first.
+function search(q,k=30,extra="",keep){
+  if(!IX)return[];const seen=new Set(),res=[];
+  for(const [i] of bm25(IX,q,0,extra,keep,i=>all[i])){const key=all[i].title.slice(0,70).toLowerCase();if(seen.has(key))continue;seen.add(key);res.push(i);if(res.length>=k)break;}
   return res;
 }
 // ---------- Passages: every saved article split into short passages, searched with BM25 ----------
 // A passage keeps its record (i), the paragraph range it covers in the reader (a..b), and the heading above it (h).
-const CK={state:"idle",c:[],ix:null,p:null,full:0,note:""};
+const CK={state:"idle",c:[],ix:null,p:null,full:0,note:"",first:null};
 function chunkParas(i,paras,out){
   let cur=[],len=0,a=0,h="";
   const push=b=>{if(cur.length)out.push({i,a,b,h,t:cur.join("\n")})};
@@ -652,8 +695,8 @@ function buildChunks(onProg){
   CK.state="building";
   CK.p=(async()=>{
     loadSem();await loadFT(onProg).catch(()=>{});
-    const c=[];let full=0;
-    for(let i=0;i<all.length;i++){const r=all[i],t=FT.m&&FT.m[r._k];
+    const c=[];let full=0;const first=new Int32Array(all.length).fill(-1);
+    for(let i=0;i<all.length;i++){const r=all[i],t=FT.m&&FT.m[r._k];first[i]=c.length;
       if(typeof t==="string"&&t.trim().length>40){full++;chunkParas(i,t.split(/\n+/),c)}
       else c.push({i,a:0,b:1,h:"",t:r.gist||"",g:1});
       if(i%400===399){onProg&&onProg(`Splitting your articles into passages (${fmt(i+1)} of ${fmt(all.length)})`);await tick()}}
@@ -663,7 +706,7 @@ function buildChunks(onProg){
       len[ci]=t.length;tot+=t.length;const tf=new Map();t.forEach(w=>tf.set(w,(tf.get(w)||0)+1));
       tf.forEach((n,w)=>{let p=post.get(w);if(!p)post.set(w,p=[]);p.push(ci,n)});
       if(ci%600===599){onProg&&onProg(`Indexing passages (${fmt(ci+1)} of ${fmt(c.length)})`);await tick()}}
-    CK.c=c;CK.full=full;CK.ix={post,len,avg:tot/Math.max(1,c.length),N:c.length};
+    CK.c=c;CK.full=full;CK.first=first;CK.ix={post,len,avg:tot/Math.max(1,c.length),N:c.length};
     await semIndex(onProg).catch(()=>{SEM.state="none"});CK.state="ok";
     CK.note=FT.state==="ok"?"":"Full articles didn't load, so answers use titles and excerpts only.";
     return CK;})();
@@ -689,39 +732,51 @@ async function semIndex(onProg){await loadSem();if(SEM.state!=="loaded")return;c
     if(ci%800===799){onProg&&onProg(`Learning what your passages mean (${fmt(ci+1)} of ${fmt(c.length)})`);await tick()}}
   SEM.P=P;SEM.pen=pen;SEM.state="ok";}
 // Passages closest in meaning to the question (and Claude's rewrites, at a lower weight). [[chunkIndex,score],...]
-function ssearch(q,rewrites,k=60){if(SEM.state!=="ok")return[];const D=SEM.D,qv=new Float32Array(D),v=new Float32Array(D);
-  if(!semVec(toks(q),qv))return[];
+// Typos are mapped to the words they most likely meant first, so a misspelt question still lands in the right place.
+function ssearch(q,rewrites,k=60,keep){if(SEM.state!=="ok")return[];const D=SEM.D,qv=new Float32Array(D),v=new Float32Array(D);
+  const fix=s=>{const X=CK.ix;return toks(s).flatMap(w=>SEM.T.has(w)||!X?[w]:(near(X,w)[0]||w))};
+  if(!semVec(fix(q),qv))return[];
   const rw=(rewrites||[]).join(" ");if(rw&&semVec(toks(rw),v)){for(let j=0;j<D;j++)qv[j]+=.6*v[j];let s=0;for(let j=0;j<D;j++)s+=qv[j]*qv[j];s=Math.sqrt(s);for(let j=0;j<D;j++)qv[j]/=s}
   const P=SEM.P,N=CK.c.length,top=[];let min=-1;
-  for(let ci=0;ci<N;ci++){let d=0;const o=ci*D;for(let j=0;j<D;j++)d+=qv[j]*P[o+j];if(d<.2)continue;d*=SEM.pen[ci];
+  for(let ci=0;ci<N;ci++){if(keep&&!keep(all[CK.c[ci].i]))continue;let d=0;const o=ci*D;for(let j=0;j<D;j++)d+=qv[j]*P[o+j];if(d<.2)continue;d*=SEM.pen[ci];
     if(top.length<k){top.push([ci,d]);if(top.length===k){top.sort((a,b)=>b[1]-a[1]);min=top[k-1][1]}}
     else if(d>min){top[k-1]=[ci,d];top.sort((a,b)=>b[1]-a[1]);min=top[k-1][1]}}
   return top.sort((a,b)=>b[1]-a[1]);}
 // BM25 over passages. Returns [[chunkIndex,score],...] best first.
-function csearch(q,k=80){
-  const X=CK.ix;if(!X)return[];const qs=new Map();
-  toks(q).forEach(w=>{qs.set(w,1);(SYN2[w]||[]).forEach(s=>{s=stem(s);if(!qs.has(s))qs.set(s,.45)})});
-  if(!qs.size)return[];
-  const sc=new Map(),hit=new Map();let nq=0;
-  qs.forEach((wt,w)=>{if(wt===1)nq++;const p=X.post.get(w);if(!p)return;const df=p.length/2,idf=Math.log(1+(X.N-df+.5)/(df+.5));
-    for(let j=0;j<p.length;j+=2){const ci=p[j],c=p[j+1];sc.set(ci,(sc.get(ci)||0)+wt*idf*c*2.2/(c+1.2*(.25+.75*X.len[ci]/X.avg)));if(wt===1)hit.set(ci,(hit.get(ci)||0)+1)}});
-  const out=[];sc.forEach((s,ci)=>out.push([ci,s*(1+(hit.get(ci)||0)/Math.max(1,nq))**2]));
-  out.sort((a,b)=>b[1]-a[1]);return out.slice(0,k);
-}
-// Reciprocal rank fusion over several ranked lists, then at most `per` passages from any one save.
-function fuse(lists,n,per){
-  const s=new Map();lists.forEach((L,li)=>{const w=li===0?1.15:1;L.forEach(([ci],r)=>s.set(ci,(s.get(ci)||0)+w/(60+r+1)))});
+function csearch(q,k=80,keep){const X=CK.ix;if(!X)return[];return bm25(X,q,k,"",keep,ci=>all[CK.c[ci].i])}
+// Saves whose title is (nearly) the question: someone looking up a post they remember. [[firstChunk,score],...]
+function tsearch(q,keep){const qt=[...new Set(toks(q))];if(qt.length<2||!CK.first)return[];const X=CK.ix,want=new Map();
+  qt.forEach(w=>{want.set(w,w);if(X&&!X.post.has(w))near(X,w).forEach(t=>want.set(t,w))});const out=[];
+  all.forEach((r,i)=>{if(keep&&!keep(r))return;const tt=new Set(toks(r.title));if(!tt.size)return;const got=new Set();tt.forEach(t=>{if(want.has(t))got.add(want.get(t))});
+    const a=got.size/qt.length,b=got.size/tt.size;if(a>=.75&&b>=.5&&got.size>=2)out.push([CK.first[i],a*b])});
+  return out.sort((x,y)=>y[1]-x[1]).slice(0,10)}
+// Fusion: each list adds its weight times a mix of its own normalised score and its rank, so a clear keyword winner
+// is not outvoted by a weak list. Then at most `per` passages from any one save; passages that hold every "quoted phrase" first.
+function fuse(lists,n,per,need,phr){
+  const s=new Map();lists.forEach(([L,w,abs])=>{if(!L.length)return;const top=L[0][1]||1;
+    L.forEach(([ci,sc],r)=>s.set(ci,(s.get(ci)||0)+w*(.65*(abs?Math.min(1,Math.max(0,(sc-.06)/.3)):sc/top)+.35*20/(20+r))))});
+  if(need&&need.length)s.forEach((v,ci)=>{const x=CK.c[ci],t=fold(all[x.i].title+"\n"+x.t);if(need.every(p=>t.includes(p)))s.set(ci,v+3)});
+  // A passage that holds five or more of the question's words in the same order is the one being quoted: lift it above passages that are only about the same thing.
+  if(lists[0]&&lists[0][0].length&&phr&&phr.length>=5){const P=phr.join(" ");lists[0][0].slice(0,60).forEach(([ci])=>{const t=" "+toks(all[CK.c[ci].i].title+" "+CK.c[ci].t).join(" ")+" ";
+    let best=0;for(let a=0;a+5<=phr.length;a++){let b=a+5;if(!t.includes(" "+phr.slice(a,b).join(" ")+" "))continue;while(b<phr.length&&t.includes(" "+phr.slice(a,b+1).join(" ")+" "))b++;best=Math.max(best,b-a)}
+    if(best)s.set(ci,(s.get(ci)||0)+.6+best/phr.length)})}
   const ranked=[...s.entries()].sort((a,b)=>b[1]-a[1]);const cnt=new Map(),seen=new Set(),res=[];
   for(const [ci] of ranked){const x=CK.c[ci],key=all[x.i].title.slice(0,70).toLowerCase()+"|"+x.a;
     if(A.scope&&!inScope(all[x.i]))continue;if(seen.has(key))continue;const k=cnt.get(x.i)||0;if(k>=per)continue;seen.add(key);cnt.set(x.i,k+1);res.push(ci);if(res.length>=n)break}
   return res;
 }
+// Words that only ask for a list or summary ("what did I save", "summarize"), so a scoped question with nothing else is a browse.
+const ASKW=new Set(toks("post posts bookmarks bookmarked links mention mentions mentioning total summarize summarise summary summaries recap overview everything anything something stuff things latest newest recent recently new old all saves saved liked likes bookmarked articles article items item tweets tweet reels reel videos content read reading"));
 function retrieve(q,extra,rewrites,n,per){
-  const wide=A.scope?2500:0,lists=[csearch(q,wide||80)];
-  (rewrites||[]).forEach(r=>lists.push(csearch(r,wide||60)));
-  if(extra)lists.push(csearch(q+" "+extra,wide||40));
-  const sem=ssearch(q,rewrites,wide||60);if(sem.length)lists.push(sem);
-  return fuse(lists,n,per);
+  const keep=A.scope?(r=>inScope(r)):null,need=[...String(q).matchAll(/["“”]([^"“”]{3,80})["“”]/g)].map(m=>fold(m[1]).trim()).filter(Boolean);
+  if(keep&&!toks(q).some(w=>!ASKW.has(w))){
+    // A scope with no topic ("what did I save on LinkedIn last month"): the newest saves in it, one passage each.
+    return all.filter(keep).sort((a,b)=>b._w.t-a._w.t).slice(0,n).map(r=>CK.first?CK.first[r._i]:-1).filter(ci=>ci>=0)}
+  const lists=[[csearch(q,keep?400:80,keep),1],[tsearch(q,keep),1.2]];
+  (rewrites||[]).forEach(r=>lists.push([csearch(r,keep?200:60,keep),.5]));
+  if(extra)lists.push([csearch(q+" "+extra,40,keep),.35]);
+  const sem=ssearch(q,rewrites,keep?200:60,keep);if(sem.length)lists.push([sem,.6,1]);
+  return fuse(lists,n,per,need,toks(q));
 }
 // One quote-sized line from a passage: the sentence that best matches the question.
 function bestLine(ci,q){const x=CK.c[ci];if(!x)return"";const qs=new Set(toks(q));
@@ -889,6 +944,9 @@ function route(q,voice){
   const s=q.toLowerCase().replace(/[’‘]/g,"'").replace(/[?.!\s]+$/,"").trim(),w=s.split(/\s+/).length,verb=VERB.test(s);
   if(w<=14&&(/^(what'?s |what is )?up next$/.test(s)||/\bwhat (should|do|shall|can) i read( next| now| today| first)?$/.test(s)||/\b(my (reading )?queue|my backlog|my reading list)\b/.test(s)||/\b(clear|start on|work through|get through) (my |the )?backlog\b/.test(s)||/^(please )?(start reading|read to me|read my saves( to me| aloud| out loud)?|listen to my (saves|queue)|hands[- ]free( mode| reading)?|go through my saves)$/.test(s)))
     return{act:"queue",listen:/\b(listen|play|hands[- ]free|to me|aloud|out loud)\b/.test(s),mode:/\b(quick|short)\b/.test(s)?"quick":/\b(deep|long)\b/.test(s)?"deep":/\b(newest|latest)\b/.test(s)?"new":""};
+  if(w<=16&&(/^(how many|how much|count|number of)\b/.test(s)||/\bhow many\b/.test(s)&&/\b(save|saved|saves|posts?|articles?|likes?|liked|reels?)\b/.test(s)))return{act:"count"};
+  if(w<=16&&(/\bwho (do|did|have) i (save|saved|read|follow|bookmark|like)\w* (the )?most\b|\b(top|favou?rite|most[- ]saved) (authors?|creators?|writers?|people|accounts?|newsletters?)\b|\bwhich (authors?|creators?|writers?|newsletters?|accounts?)\b.*\bmost\b|\bwhose (posts|articles|saves)\b.*\bmost\b/.test(s)))return{act:"top"};
+  if(w<=16&&/\bwhich (platform|site|app)\b.*\bmost\b|\bwhere do i save (the )?most\b/.test(s))return{act:"count"};
   if(w<=12){
     if(/\b(digest|recap|round-?up)\b/.test(s)||/\bwhat (did|have) i (save|saved)\b/.test(s)&&/\b(this|last|past) (week|7 days)\b/.test(s)||/\bthis week'?s saves\b/.test(s))return{kind:"digest",sure:true};
     if(/\bsort\b/.test(s)&&/\b(other|unsorted|uncategori[sz]ed)\b/.test(s)||/\b(tidy|organi[sz]e)\b/.test(s)&&/\b(other|unsorted)\b/.test(s))return{act:"sort"};
@@ -923,10 +981,24 @@ function act(q,r){
   if(!all.length){say("Your library is still loading. Try again in a moment.");return}
   const jump=id=>setTimeout(()=>{const y=$(id).getBoundingClientRect().top+window.scrollY-(id==="count"?150:24);window.scrollTo({top:Math.max(0,y),behavior:RM.matches?"auto":"smooth"})},60);
   if(r.act==="view"||r.act==="plat"||r.act==="find"){st={...blank(),so:st.so};
-    if(r.act==="view")st.view=r.v;if(r.act==="plat")st.pl=new Set([r.p]);if(r.act==="find")st.q=r.q;
+    if(r.act==="view")st.view=r.v;if(r.act==="plat")st.pl=new Set([r.p]);if(r.act==="find"){st.q=r.q;st.so="best";$("so").value="best"}
     $("q").value=st.q;$("au").value="";go();const n=filtered().length,V2=Object.fromEntries(VIEWS);
     say(r.act==="find"?`Showing ${fmt(n)} saves matching "${r.q}" in the list below.`:r.act==="plat"?`Showing your ${fmt(n)} ${r.p} saves in the list below.`:r.v==="all"?`Showing all ${fmt(n)} saves, with filters cleared.`:n?`Showing ${fmt(n)} saves under ${V2[r.v]} in the list below.`:`No saves under ${V2[r.v]} right now.`);
     if(n)jump("count");return}
+  if(r.act==="count"||r.act==="top"){const sc=scopeOf(q),keep=sc.on?(x=>inScope(x,sc)):(()=>true);
+    const topic=toks(sc.q).filter(x=>!ASKW.has(x)&&!/^(many|much|count|number|total|top|most|who|whose|which|author|creator|writer|people|account|platform|site|favourite|favorite)/.test(x));
+    let pool=all.filter(keep);
+    if(topic.length){const ids=new Set();bm25(IX,topic.join(" "),0,"",keep,i=>all[i]).forEach(([i])=>ids.add(i));const body=boxBody(topic);
+      pool=pool.filter(x=>topic.every(w=>x._s.includes(w)||wIn(x._s,w))||body&&body.has(x._i))}
+    const lab=[sc.lab,topic.length?`about “${topic.join(" ")}”`:""].filter(Boolean).join(" · ");
+    if(r.act==="top"){const c=new Map();pool.forEach(x=>String(x.author||"").split(/\s*,\s*/).forEach(a=>{a=a.trim();if(a)c.set(a,(c.get(a)||0)+1)}));
+      const top=[...c].sort((a,b)=>b[1]-a[1]).slice(0,5);if(!top.length){say(`No authors found${lab?" in "+lab:""}.`);return}
+      say(`Who you save most${lab?" ("+lab+")":""}: ${top.map(([a,n])=>`${a} (${fmt(n)})`).join(", ")}. Showing ${top[0][0]}'s saves below.`);
+      st={...blank(),so:"new",au:top[0][0]};$("q").value="";$("au").value=top[0][0];go();jump("count");return}
+    const by=PL.map(([p])=>[p,pool.filter(x=>x.platform===p).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
+    if(!pool.length){say(`You have no saves${lab?" in "+lab:""}.${sc.from&&sc.pl&&[...sc.pl].some(p=>p==="LinkedIn"||p==="Instagram")?" LinkedIn and Instagram saves are dated by when they were posted, not when you saved them.":""}`);return}
+    say(`${fmt(pool.length)} save${pool.length>1?"s":""}${lab?" "+(sc.lab&&!topic.length?"in ":"")+lab:" in your library"}${by.length>1?": "+by.map(([p,n])=>`${fmt(n)} ${p}`).join(", "):""}. They're in the list below.`);
+    st={...blank(),so:"new",ids:new Set(pool.map(x=>x._i))};$("q").value="";$("au").value="";go();jump("count");return}
   if(r.act==="sort"){const other=all.filter(x=>x.topic==="Other"&&!U.tags[x._k]).length;
     if(!other){say("Every save already has a topic.");return}
     if(SORTING){say("Sorting is already running, in the list below.");jump("tools");return}
@@ -954,7 +1026,7 @@ async function ask(q,o={}){
   if(rt.act){act(q,rt);return}
   if(!IX)return;
   let mode=rt.kind,M=KIND[mode],think=mode==="think";const dg=mode==="digest";
-  A.scope=null;const sc=dg?null:scopeOf(q);if(sc&&sc.on)A.scope=sc;const qs=A.scope?A.scope.q:q;
+  A.scope=null;let sc=dg?null:scopeOf(q);if(sc&&sc.on)A.scope=sc;let qs=A.scope?A.scope.q:q;
   const prev=A.turns.length?A.turns.filter(x=>x.role==="user").slice(-1)[0].q:"";
   const el=document.createElement("article");el.className="qa";el._q=q;
   el.innerHTML=`<p class="mtag" hidden></p><h3></h3><p class="heard" hidden></p><p class="xq sc" hidden></p><p class="xq" hidden></p><p class="lab"></p><div class="strip"></div><div class="ans live" aria-busy="true"><p class="wait">Searching your saves</p></div><div class="why" hidden></div><div class="acts"></div><div class="rel"></div>`;
@@ -972,7 +1044,10 @@ async function ask(q,o={}){
     if(CK.state!=="ok")wait("Getting your articles ready. The first time downloads about 16 MB, so it can take a minute.");
     await buildChunks(wait);
     if(sig.aborted)throw{code:"cancelled"};
-    let dnote="";if(dg){const d=digestPool();ret=d.ret;dnote=d.note}else ret=retrieve(qs,prev,[],M.n,M.per);const mark=A.srcs.length;
+    if(A.scope&&!scopeFor(q)){A.scope=null;qs=q;el.querySelector(".sc").hidden=true}
+    let dnote="";if(dg){const d=digestPool();ret=d.ret;dnote=d.note}else ret=retrieve(qs,prev,[],M.n,M.per);
+    if(!dg&&A.scope&&!ret.length&&!toks(qs).some(w=>!ASKW.has(w))){el.querySelector(".sc").textContent=`No saves found in ${A.scope.lab}. LinkedIn and Instagram saves are dated by when they were posted, not saved.`}
+    else if(!dg&&A.scope&&!ret.length){const lab=A.scope.lab;A.scope=null;qs=q;ret=retrieve(q,prev,[],M.n,M.per);const p=el.querySelector(".sc");p.textContent=`Nothing matched in ${lab}, so this searched all your saves`}const mark=A.srcs.length;
     strip(el,ret,8);el.querySelector(".lab").innerHTML=retLabel(ret);
     const sample=await getSample();
     if(!sample){finish(el,"",ret,offMsg("capability_disabled"));return}
@@ -1234,7 +1309,7 @@ const noteOf=r=>{const n=U.notes[r._k];return n&&((n.text||"").trim()||(Array.is
 let rdT=null;
 function setProg(r,p){p=p>=.9?1:Math.round(p*100)/100;if(p<=(U.reads[r._k]||0))return;const was=cleared(r);U.reads[r._k]=p;if(p>=1&&!was){dayBump(1);saveState()}clearTimeout(rdT);rdT=setTimeout(saveReads,1200)}
 function saveReads(){clearTimeout(rdT);uPut("st_reads",{kind:"st",m:{...U.reads}})}
-function applyTags(){all.forEach(r=>{const t=U.tags[r._k];const nt=t&&t!==r._t0&&r._t0==="Other"?t:r._t0;if(nt!==r.topic){r.topic=nt;r._s=(r.title+" "+r.gist+" "+r.author+" "+r.source+" "+r.topic+" "+r.platform).toLowerCase()}})}
+function applyTags(){all.forEach(r=>{const t=U.tags[r._k];const nt=t&&t!==r._t0&&r._t0==="Other"?t:r._t0;if(nt!==r.topic){r.topic=nt;r._s=fold(r.title+" "+r.gist+" "+r.author+" "+r.source+" "+r.topic+" "+r.platform)}})}
 function uSeen(){if(U.seenDone||!U.got||!all.length)return;U.seenDone=true;const d=U.docs.st_seen,keys=all.map(r=>r._k);
   if(!d||!d.keys){uPut("st_seen",{kind:"st",keys:keys.join(","),fresh:""});U.fresh=new Set()}
   else{const known=new Set(String(d.keys).split(",")),nk=keys.filter(k=>!known.has(k));
@@ -1577,18 +1652,43 @@ function qVoice(r,say){if(r.mode&&r.mode!==Q.mode){Q.mode=r.mode;Q.ids=null;try{
 // ---------- Ask by platform and time: "on LinkedIn", "last month", "in 2025", "since March" ----------
 const NUMW={a:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,twelve:12};
 const MONF=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
-function scopeOf(q){let s=" "+String(q).toLowerCase().replace(/[’‘]/g,"'")+" ";const pl=new Set(),lab=[];let from=0,to=Infinity,m;const now=new Date(),T=now.getTime();
-  Object.keys(PLAT).forEach(k=>{const re=new RegExp(`\\b(?:(?:${k.length<3?"on":"on|from"})\\s+(?:my\\s+)?${k}(?:\\s+(?:saves|posts|articles|likes))?|my\\s+${k}(?:\\s+(?:saves|posts|articles|likes))?|${k}\\s+(?:saves|posts|articles|likes))\\b`,"g");if(re.test(s)){pl.add(PLAT[k]);s=s.replace(re," ")}});
+// Authors by every spelling a question might use: full name, @handle without the @, and (when only one author has it) a first or last name.
+const AU={n:-1,full:new Map(),part:new Map()};
+function auNorm(x){return fold(x).replace(/^@/,"").replace(/[^\p{L}\p{N}]+/gu," ").trim()}
+function auIndex(){if(AU.n===all.length)return AU;AU.n=all.length;AU.full=new Map();AU.part=new Map();const cnt=new Map();
+  all.forEach(r=>String(r.author||"").split(/\s*,\s*/).forEach(a=>{a=a.trim();const k=auNorm(a);if(k.length<3)return;let v=AU.full.get(k);if(!v)AU.full.set(k,v=new Set());v.add(a);cnt.set(a,(cnt.get(a)||0)+1)}));
+  const part=new Map();AU.full.forEach((v,k)=>{const w=k.split(" ");if(w.length<2)return;[w[0],w[w.length-1]].forEach(p=>{if(p.length<4||STOPW.has(p)||/\d/.test(p))return;let x=part.get(p);if(!x)part.set(p,x=new Set());v.forEach(a=>x.add(a))})});
+  part.forEach((v,p)=>{if(v.size===1&&!AU.full.has(p))AU.part.set(p,v)});return AU}
+// "by Paul Iusztin", "from @lewismenelaws", "Erfan Hesami's posts", or a full name said plainly when it isn't also a common phrase in titles.
+function authorIn(s){if(!all.length)return null;const A_=auIndex(),f=" "+auNorm(s)+" ";let best=null;
+  const ok=(k,cue)=>{const v=A_.full.get(k)||(k.includes(" ")&&A_.full.get(k.replace(/ /g,"")))||(cue==="by"?A_.part.get(k):null);if(!v)return false;
+    return true};
+  const cands=[];let m;const re=/ (written by|posted by|authored by|shared by|saves? (?:by|from)|posts? (?:by|from)|articles? (?:by|from)|by|from) ((?:[\p{L}\p{N}]+ ){1,5})/gu;
+  while(m=re.exec(f)){const words=m[2].trim().split(" ");for(let n=Math.min(5,words.length);n>=1;n--){const k=words.slice(0,n).join(" ");if(ok(k,/by$/.test(m[1])?"by":"from")){cands.push([k,m[0].length]);break}}re.lastIndex=m.index+1}
+  if(!cands.length){const re2=/ ((?:[\p{L}\p{N}]+ ){1,5})(?=s (?:posts?|saves?|articles?|newsletter|takes?|thoughts?) |(?:posts?|saves?|articles?|newsletter) )/gu;let m2;while(m2=re2.exec(f)){const words=m2[1].trim().split(" ");if(words[words.length-1]==="s")words.pop();for(let i=0;i<words.length;i++){const k=words.slice(i).join(" ");if(ok(k,"by")){cands.push([k,0]);break}}re2.lastIndex=m2.index+1}}
+  if(!cands.length){const re3=/ ((?:[\p{L}\p{N}]+ ){1,5})(?=(?:say|says|said|write|writes|wrote|think|thinks|thought|recommend|recommends|recommended|share|shares|shared|post|posts|posted|talk|talks|talked) )/gu;let m3;while(m3=re3.exec(f)){const words=m3[1].trim().split(" ");for(let i=0;i<words.length;i++){const k=words.slice(i).join(" ");if((k.includes(" ")||k.length>=5&&!STOPW.has(k))&&ok(k,"")){cands.push([k,0]);break}}re3.lastIndex=m3.index+1}}
+  if(!cands.length)return null;const k=cands.sort((a,b)=>b[0].length-a[0].length)[0][0];best=A_.full.get(k)||A_.full.get(k.replace(/ /g,""))||A_.part.get(k);
+  return{names:best,key:k}}
+function scopeOf(q){let s=" "+fold(String(q)).replace(/[’‘]/g,"'")+" ";const pl=new Set(),lab=[];let from=0,to=Infinity,m,au=null;const now=new Date(),T=now.getTime();
+  Object.keys(PLAT).forEach(k=>{const re=new RegExp(`\\b(?:(?:${k.length<3?"on":"on|from"})\\s+(?:my\\s+)?${k}(?:\\s+(?:saves|posts|articles|likes|reels))?|my\\s+${k}(?:\\s+(?:saves|posts|articles|likes|reels))?|${k}\\s+(?:saves|posts|articles|likes|reels))\\b`,"g");if(re.test(s)){pl.add(PLAT[k]);s=s.replace(re," ")}});
   const sow=()=>{const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()};
+  const day0=()=>{const d=new Date(now);d.setHours(0,0,0,0);return d.getTime()};
+  const MRE="(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
   if(m=/\b(?:in |from |over |during )?(?:the )?(?:past|last)\s+(?:(\d{1,3}|a|one|two|three|four|five|six|seven|eight|nine|ten|twelve)\s+(day|week|month|year)s?|(?<=past\s+)(day|week|month|year)|(12) months|(30) days)\b/.exec(s)){const u=m[2]||m[3]||(m[4]?"month":"day"),n=m[3]?1:+(m[1]||m[4]||m[5])||NUMW[m[1]]||1;from=T-n*{day:1,week:7,month:30.44,year:365.25}[u]*DAY;lab.push(n>1?`last ${n} ${u}s`:`past ${u}`)}
   else if(m=/\b(?:from |in |during )?this (week|month|year)\b/.exec(s)){const d=new Date(now);d.setHours(0,0,0,0);from=m[1]==="week"?sow():m[1]==="month"?new Date(d.getFullYear(),d.getMonth(),1).getTime():new Date(d.getFullYear(),0,1).getTime();lab.push("this "+m[1])}
   else if(m=/\b(?:from |in |during )?last (week|month|year)\b/.exec(s)){const y=now.getFullYear(),mo=now.getMonth();
     if(m[1]==="week"){to=sow();from=to-7*DAY}else if(m[1]==="month"){from=new Date(y,mo-1,1).getTime();to=new Date(y,mo,1).getTime()}else{from=new Date(y-1,0,1).getTime();to=new Date(y,0,1).getTime()}lab.push("last "+m[1])}
+  else if(m=/\b(today|yesterday)\b/.exec(s)){from=day0()-(m[1]==="yesterday"?DAY:0);to=from+DAY;lab.push(m[1])}
+  else if(m=new RegExp(`\\b(?:since) ${MRE}(?: (20\\d\\d))?\\b`).exec(s)){const mi=MONF.indexOf(m[1].slice(0,3)),y=m[2]?+m[2]:mi>now.getMonth()?now.getFullYear()-1:now.getFullYear();from=new Date(y,mi,1).getTime();lab.push(`since ${MON[mi]} ${y}`)}
+  else if(m=new RegExp(`\\b(?:in|from|during) ${MRE}(?:,? (20\\d\\d))?\\b|\\b${MRE},? (20\\d\\d)\\b`).exec(s)){const mo=m[1]||m[3],yy=m[2]||m[4],mi=MONF.indexOf(mo.slice(0,3)),y=yy?+yy:mi>now.getMonth()?now.getFullYear()-1:now.getFullYear();
+    if(mo==="may"&&!yy&&!/\b(?:in|during) may\b/.test(m[0]))m=null;else{from=new Date(y,mi,1).getTime();to=new Date(y,mi+1,1).getTime();lab.push(`${MON[mi]} ${y}`)}}
   else if(m=/\b(?:in|from|during) (20\d\d)\b/.exec(s)){const y=+m[1];from=new Date(y,0,1).getTime();to=new Date(y+1,0,1).getTime();lab.push("in "+y)}
-  else if(m=/\bsince (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(?: (20\d\d))?\b/.exec(s)){const mi=MONF.indexOf(m[1]),y=m[2]?+m[2]:mi>now.getMonth()?now.getFullYear()-1:now.getFullYear();from=new Date(y,mi,1).getTime();lab.push(`since ${MON[mi]} ${y}`)}
   if(m)s=s.replace(m[0]," ");
-  return{on:pl.size>0||lab.length>0,pl:pl.size?pl:null,from,to,lab:[pl.size?[...pl].join(", "):"",...lab].filter(Boolean).join(" · "),q:s.replace(/\b(saves?|posts?)\s+(from|on)\b/g," ").replace(/\s+/g," ").trim()||String(q)}}
-function inScope(r){const c=A.scope;if(!c)return true;if(c.pl&&!c.pl.has(r.platform))return false;if(c.from||c.to<Infinity)return!!r._w.t&&r._w.t>=c.from&&r._w.t<c.to;return true}
+  const a=authorIn(s);if(a){au=a.names;s=s.replace(new RegExp(`\\b(?:(?:written|posted|authored|shared) by|(?:saves?|posts?|articles?) (?:by|from)|by|from)?\\s*@?${a.key.split(" ").map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("[^\\p{L}\\p{N}]+")}(?:'s)?`,"iu")," ");lab.unshift("by "+[...au].slice(0,2).join(", "))}
+  return{on:pl.size>0||lab.length>0,pl:pl.size?pl:null,au,from,to,lab:[pl.size?[...pl].join(", "):"",...lab].filter(Boolean).join(" · "),q:s.replace(/\b(saves?|posts?)\s+(from|on)\b/g," ").replace(/\s+/g," ").trim()}}
+function inScope(r,c){c=c&&typeof c==="object"?c:A.scope;if(!c)return true;if(c.pl&&!c.pl.has(r.platform))return false;if(c.au&&!String(r.author||"").split(/\s*,\s*/).some(x=>c.au.has(x.trim())))return false;if(c.from||c.to<Infinity)return!!r._w.t&&r._w.t>=c.from&&r._w.t<c.to;return true}
+// The scope for a question, unless the whole question is the title of a save ("Last year, two books…" is a lookup, not a date).
+function scopeFor(q){const sc=scopeOf(q);if(!sc.on)return null;if(CK.first){const t=tsearch(q);if(t.length&&t[0][1]>=.85)return null}return sc}
 // ---------- Save an answer as a file ----------
 const DL={api:undefined};
 async function dlApi(){if(DL.api===undefined){try{DL.api=window.claude&&window.claude.use?await window.claude.use("downloads"):null}catch(e){DL.api=null}}return DL.api}
@@ -1639,7 +1739,7 @@ initDesk();permUI();
 // The header date is the day of the latest sync, which merge.py writes to meta.json.
 fetch("meta.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(m=>{const d=m&&/^\d{4}-\d{2}-\d{2}$/.test(m.collected||"")?m.collected.split("-").map(Number):null;if(d)$("asof").textContent=`saves, collected ${MON[d[1]-1]} ${d[2]}, ${d[0]}`}).catch(()=>{});
 fetch("library.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(data=>{
-  all=data.map((a,ix)=>{const r={_i:ix};const arr=Array.isArray(a);K.forEach((k,i)=>r[k]=String((arr?a[i]:a&&a[k])||""));if(r.platform==="X")r.source="";{const g=r.gist.trim();if(g.length>=105&&!/[.!?…)"”’']$/.test(g))r.gist=g.replace(/[\s,;:·–-]+$/,"")+"…"}r._s=(r.title+" "+r.gist+" "+r.author+" "+r.source+" "+r.topic+" "+r.platform).toLowerCase();r._w=when(r);r._k=hk(r.url||r.platform+"|"+r.title);r._t0=r.topic;return r;});
+  all=data.map((a,ix)=>{const r={_i:ix};const arr=Array.isArray(a);K.forEach((k,i)=>r[k]=String((arr?a[i]:a&&a[k])||""));if(r.platform==="X")r.source="";{const g=r.gist.trim();if(g.length>=105&&!/[.!?…)"”’']$/.test(g))r.gist=g.replace(/[\s,;:·–-]+$/,"")+"…"}r._s=fold(r.title+" "+r.gist+" "+r.author+" "+r.source+" "+r.topic+" "+r.platform);r._w=when(r);r._k=hk(r.url||r.platform+"|"+r.title);r._t0=r.topic;return r;});
   uDerive();applyTags();U.tagSig=JSON.stringify(U.tags).length+":"+Object.keys(U.tags).length;dupBuild();
   $("total").textContent=fmt(all.length-HIDE.size);if(HIDE.size)$("total").title=`${fmt(all.length)} saved, ${fmt(HIDE.size)} of them a second copy of the same post`;
   const cnt={};all.forEach(r=>{if(r.author)cnt[r.author]=(cnt[r.author]||0)+1});
