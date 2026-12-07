@@ -39,6 +39,15 @@ class Digest(unittest.TestCase):
         md = digest.render(self.d, 7, date(2027, 3, 1))
         self.assertIn("No new saves", md)
 
+    def test_print_writes_and_shows_it(self):
+        import contextlib, io
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            digest.main(["--data", self.d, "--today", "2026-12-04", "--print"])
+        out = buf.getvalue()
+        self.assertTrue(out.startswith(os.path.join(self.d, "digests", "digest-2026-12-04.md")))
+        self.assertIn("New this week", out)
+
     def test_keys_match_tool_module(self):
         for s in ["https://example.com/a", "Café 🚀 save"]:
             self.assertEqual(digest.hk(s), keys.hk(s))
