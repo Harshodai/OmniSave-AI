@@ -17,6 +17,8 @@
  *   OMNI.status()                             // poll until done is true
  *   OMNI.download()                           // by hand: saves omnisave-<site>-<date>.json
  *   OMNI.show(i)                              // agent: puts part i in the page as OSBEGIN/OSEND lines
+ *   await OMNI.wait(40)                       // agent: waits up to 40 s, then returns part 0 as OSBEGIN/OSEND
+ *                                             //   text (saves you already have as key and link only); OMNI.cpart(i) for the rest
  *   OMNI.resume()                             // after a reload: paste this file again, go on from the last page
  *   OMNI.clear()                              // remove the checkpoint from this site's localStorage when done
  *
@@ -346,18 +348,33 @@
       document.body.appendChild(a); a.click(); a.remove(); return a.download;
     },
     // Parts of about `max` characters: a header line, then one JSON item per line.
-    parts(max) {
+    // slim: a save you already have goes as its key and link only, which is all merge.py needs to count it.
+    parts(max, slim) {
       max = max || 55000; const ps = []; let cur = [], len = 0;
       const keep = it => opts.text === false ? false : opts.text === 'all' || !knownSet.has(it.key);
-      for (const it of S.items) { const l = JSON.stringify(keep(it) ? it : Object.assign({}, it, { text: '' })); if (len + l.length > max && cur.length) { ps.push(cur); cur = []; len = 0; } cur.push(l); len += l.length + 1; }
+      for (const it of S.items) {
+        const o = slim && knownSet.has(it.key) ? { key: it.key, url: it.url } : keep(it) ? it : Object.assign({}, it, { text: '' });
+        const l = JSON.stringify(o); if (len + l.length > max && cur.length) { ps.push(cur); cur = []; len = 0; } cur.push(l); len += l.length + 1;
+      }
       if (cur.length || !ps.length) ps.push(cur); this._parts = ps; return ps.length;
     },
-    show(i) {
+    block(i) {
       if (!this._parts) this.parts(); const id = platform.slice(0, 2).toUpperCase() + i;
       const head = JSON.stringify({ platform, mode: S.mode, complete: S.complete, part: i, of: this._parts.length, collectedAt: new Date().toISOString(), health: this.health() });
-      const pre = document.createElement('pre'); pre.textContent = 'OSBEGIN ' + id + '\n' + head + '\n' + this._parts[i].join('\n') + '\nOSEND ' + id;
+      return 'OSBEGIN ' + id + '\n' + head + '\n' + this._parts[i].join('\n') + '\nOSEND ' + id;
+    },
+    show(i) {
+      const pre = document.createElement('pre'); pre.textContent = this.block(i);
       document.body.innerHTML = ''; document.body.appendChild(pre); return pre.textContent.length;
-    }
+    },
+    // For an agent: one call returns the result as text, so nothing is read off the page.
+    async wait(sec, max) {
+      const end = Date.now() + (sec || 40) * 1000;
+      while (!S.done && Date.now() < end) await sleep(500);
+      if (!S.done) return 'OSPENDING ' + JSON.stringify({ phase: S.phase, pages: S.pages, read: S.n, texts: S.texts }) + ' (call await OMNI.wait(40) again)';
+      return this.parts(max || 30000, true) > 1 ? this.block(0) + '\n' + this._parts.length + ' parts: OMNI.cpart(1) and on' : this.block(0);
+    },
+    cpart(i) { return this.block(i); }
   };
   return 'OmniSave collector ready for ' + (platform || 'no supported site');
 })();

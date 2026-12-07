@@ -137,14 +137,18 @@ def main(argv=None):
     ap.add_argument('--out', default=None, help='folder for the digest (default: <data>/digests)')
     ap.add_argument('--days', type=int, default=7)
     ap.add_argument('--today', default=None)
+    ap.add_argument('--print', action='store_true', help='also print the digest, so a scheduled run needs no second step to read it')
     a = ap.parse_args(argv)
     today = date.fromisoformat(a.today) if a.today else date.today()
     out = a.out or os.path.join(a.data, 'digests')
     os.makedirs(out, exist_ok=True)
     path = os.path.join(out, f'digest-{today.isoformat()}.md')
+    text = render(a.data, a.days, today)
     with open(path, 'w', encoding='utf-8') as fh:
-        fh.write(render(a.data, a.days, today))
+        fh.write(text)
     print(path)
+    if a.print:
+        print(text)
 
 
 if __name__ == '__main__':
