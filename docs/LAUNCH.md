@@ -14,11 +14,34 @@ Done on `main`:
 - [x] History rewritten on 11 Dec 2026: the personal email is now the GitHub noreply address,
       and the saves counts are gone from every commit
 
+- [x] Old cookie-based scripts and the old app's `cookies.json` reading removed (PR 8)
+- [x] Launch kit: badges, demo picture, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue and PR templates,
+      CHANGELOG, social preview image, tests on Python 3.10 to 3.13 (PR 8)
+
 For the owner to decide or do:
 
+- [ ] Merge PR 8
+- [ ] Delete the old branches `claude/omnisave-ai`, `-audit`, `-mcp`, `-x` (they hold pre-rewrite commits)
 - [ ] Try the extension once on each site (load unpacked) and `./omnisave import` on your Mac
-- [ ] Make the repository public
 - [ ] After launch: Chrome Web Store listing, pip package, Claude Desktop `.mcpb` file (see docs/MCP.md)
+
+## Launch day, 14 December 2026
+
+In this order, all on github.com:
+
+1. **Settings > General**
+   - Description: `Your saved posts from LinkedIn, Medium, Substack, Instagram and X in one local library. MCP server for Claude, works without it too.`
+   - Topics: `mcp`, `mcp-server`, `claude`, `model-context-protocol`, `bookmarks`, `read-later`,
+     `personal-knowledge-management`, `linkedin`, `medium`, `substack`, `chrome-extension`, `python`
+   - Social preview: upload `docs/assets/social-preview.png`
+   - Features: turn on Discussions
+2. **Settings > Code security**: turn on Private vulnerability reporting (SECURITY.md points to it).
+3. **Settings > General > Danger Zone > Change visibility**: make the repository public.
+4. **Releases**: publish the draft `v0.1.0` (notes are in CHANGELOG.md).
+5. **Your profile**: pin OmniSave-AI, and add the profile README if you want one.
+6. **Share it**: the launch posts drafted for you.
+
+After it's public, check the Insights > Community Standards page: every item should be ticked.
 
 ## History rewrite (done 11 Dec 2026)
 

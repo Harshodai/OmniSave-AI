@@ -58,7 +58,7 @@ def search_saves(query, platform='', since='', until='', days=None, author='', t
     scope = _scope(platform, since, until, days, author, topic)
     if not rows:
         return f'No saves match "{query}"{scope}. Try other words, a wider date range or no platform.'
-    head = f'{len(rows)} of {total} saves matching "{query}"{scope}' + (' (any of the words)' if loose else '') + ':'
+    head = f'{len(rows)} of {total} save{"s" if total != 1 else ""} matching "{query}"{scope}' + (' (any of the words)' if loose else '') + ':'
     out = [head]
     for s, h in rows:
         snip = re.sub(r'\s+', ' ', (h['snip'] if h['part'] else s['gist']) or '').strip()
@@ -79,7 +79,7 @@ def find_passages(question, platform='', since='', until='', days=None, author='
         return (f'Nothing in the saves matches "{question}"{_scope(platform, since, until, days, author, topic)}. '
                 'Say so rather than answer from memory, or try other words.')
     per = max(350, min(900, 6400 // len(rows)))
-    out = [f'{len(rows)} passages from {total} matching saves. Answer only from these, cite them as [n], '
+    out = [f'{len(rows)} passage{"s" if len(rows) != 1 else ""} from {total} matching save{"s" if total != 1 else ""}. Answer only from these, cite them as [n], '
            'and say when they do not cover the question:']
     for n, (s, h) in enumerate(rows, 1):
         body = re.sub(r'\s+', ' ', h['body'] or s['gist'] or s['title']).strip()

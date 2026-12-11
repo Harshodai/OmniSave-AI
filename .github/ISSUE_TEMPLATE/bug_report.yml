@@ -1,0 +1,22 @@
+name: Bug report
+description: Something in the command line, MCP server or library page doesn't work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Commands you ran. Try it on `./omnisave demo` if you can, and please don't paste your real saves.
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: OS, Python version, and Claude Code or Claude Desktop if used
+      placeholder: macOS 15, Python 3.12, Claude Desktop

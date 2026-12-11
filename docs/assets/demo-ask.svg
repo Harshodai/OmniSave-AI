@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="320" viewBox="0 0 900 320" role="img" aria-label="OmniSave answering a question from made-up demo saves in the terminal">
+<rect width="900" height="320" rx="10" fill="#0d1117"/>
+<circle cx="22" cy="20" r="6" fill="#ff5f56"/><circle cx="42" cy="20" r="6" fill="#ffbd2e"/><circle cx="62" cy="20" r="6" fill="#27c93f"/>
+<text x="450" y="25" fill="#8b949e" font-family="Menlo,Consolas,DejaVu Sans Mono,monospace" font-size="13" text-anchor="middle">omnisave demo (made-up saves)</text>
+<text x="20" y="60" fill="#7ee787" font-family="Menlo,Consolas,DejaVu Sans Mono,monospace" font-size="14" xml:space="preserve">$ ./omnisave ask how do I evaluate a RAG system</text>
+<text x="20" y="80" fill="#c9d1d9" font-family="Menlo,Consolas,DejaVu Sans Mono,monospace" font-size="14" xml:space="preserve">1 passage from 1 matching save. Answer only from these, cite them as [n], and say when they</text>
+<text x="20" y="100" fill="#c9d1d9" font-family="Menlo,Consolas,DejaVu Sans Mono,monospace" font-size="14" xml:space="preserve">do not cover the question:</text>
+<text x="20" y="120" fill="#c9d1d9" font-family="Menlo,Consolas,DejaVu Sans Mono,monospace" font-size="14" xml:space="preserve"></text>
+<text x="20" y="140" fill="#79c0ff" font-family="Menlo,Consolas,DejaVu Sans Mono,monospace" font-size="14" xml:space="preserve">[1] Five ways to evaluate a RAG system (Substack, Demo Author, 2026-12-11) id 90p998</text>
+<text x="20" y="160" fill="#79c0ff" font-family="Menlo,Consolas,DejaVu Sans Mono,monospace" font-size="14" xml:space="preserve">https://example.com/demo/rag-evals</text>
+<text x="20" y="180" fill="#c9d1d9" font-family="Menlo,Consolas,DejaVu Sans Mono,monospace" font-size="14" xml:space="preserve">Start with 30 real questions and the passages that answer them. Measure retrieval recall</text>
+<text x="20" y="200" fill="#c9d1d9" font-family="Menlo,Consolas,DejaVu Sans Mono,monospace" font-size="14" xml:space="preserve">first: if the right passage is not in the top five, no prompt will save the answer. Then</text>
+<text x="20" y="220" fill="#c9d1d9" font-family="Menlo,Consolas,DejaVu Sans Mono,monospace" font-size="14" xml:space="preserve">score faithfulness: every claim in the answer should be supported by a cited passage.</text>
+<text x="20" y="240" fill="#c9d1d9" font-family="Menlo,Consolas,DejaVu Sans Mono,monospace" font-size="14" xml:space="preserve">Finally track answer relevance with a judge model, and re-run the set on every change.</text>
+<text x="20" y="260" fill="#c9d1d9" font-family="Menlo,Consolas,DejaVu Sans Mono,monospace" font-size="14" xml:space="preserve"></text>
+<text x="20" y="280" fill="#7ee787" font-family="Menlo,Consolas,DejaVu Sans Mono,monospace" font-size="14" xml:space="preserve">$ ./omnisave claude    # one line adds it to Claude Code or Claude Desktop</text>
+</svg>

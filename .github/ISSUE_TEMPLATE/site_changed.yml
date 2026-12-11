@@ -1,0 +1,22 @@
+name: A site stopped collecting
+description: The extension collects nothing, too little, or errors on one site
+labels: [collector]
+body:
+  - type: dropdown
+    id: site
+    attributes:
+      label: Site
+      options: [LinkedIn, Medium, Substack, Instagram, X Bookmarks, X Likes]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What the extension said, and roughly how many saves you expected
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: The page you were on (no personal details)
+      placeholder: https://www.linkedin.com/my-items/saved-posts/
