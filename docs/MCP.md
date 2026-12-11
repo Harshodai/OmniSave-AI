@@ -1,0 +1,117 @@
+# OmniSave with Claude (MCP) and without it
+
+OmniSave keeps your saved posts from LinkedIn, Medium, Substack, Instagram and X in one library on your
+own computer. You can use it three ways, and none of them sends your library anywhere:
+
+| Way | What you get | Needs |
+|-----|--------------|-------|
+| **Claude, through MCP** | Ask Claude about your saves and get answers that cite the posts | Python 3.10+ and Claude Code or Claude Desktop |
+| **Command line** | `omnisave search`, `ask`, `list`, `read`, `digest` | Python 3.10+ |
+| **Library page** | `omnisave serve`: search, filters, reader, reading queue in your browser | Python 3.10+ |
+
+Everything is Python's standard library. There is nothing to `pip install`. On Windows, type `python omnisave …` where this page says `./omnisave …`.
+
+## Quick start
+
+```bash
+git clone https://github.com/Harshodai/OmniSave-AI && cd OmniSave-AI
+./omnisave demo                         # optional: 5 made-up saves in ~/.omnisave-demo to try it on
+```
+
+1. **Collect.** Load `extension/` in Chrome (see [extension/README.md](../extension/README.md)), open a saved
+   list while signed in, click the OmniSave icon. A file `omnisave-<site>-<date>.json` lands in Downloads.
+2. **Import.** `./omnisave import` merges every new export in Downloads into `~/.omnisave`.
+3. **Use it.** `./omnisave ask how do I evaluate a RAG system`, or `./omnisave serve`, or add it to Claude:
+
+```bash
+./omnisave claude      # prints the exact lines below with your paths filled in
+```
+
+Claude Code:
+
+```bash
+claude mcp add omnisave --scope user -e OMNISAVE_DATA="$HOME/.omnisave" -- python3 /path/to/OmniSave-AI/tools/omnisave/mcp_server.py
+```
+
+Claude Desktop: Settings > Developer > Edit Config, then add to `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "omnisave": {
+      "command": "python3",
+      "args": ["/path/to/OmniSave-AI/tools/omnisave/mcp_server.py"],
+      "env": { "OMNISAVE_DATA": "/Users/you/.omnisave" }
+    }
+  }
+}
+```
+
+Restart Claude and try: *"What did I save about RAG evaluation? Cite the posts."* or
+*"Import my new OmniSave saves, then give me this week's digest."*
+
+## The tools
+
+| Tool | Use it for | Returns |
+|------|-----------|---------|
+| `find_passages` | Answering a question from your saves | The best passage from each of the top saves, numbered [1]..[n] with title, author, date, link |
+| `search_saves` | Finding saves by words | One line per save: id, site, date, author, title, matching snippet, link |
+| `list_saves` | "What did I save this week", "my Substack saves from November" | Saves by date, with site, period, author or topic filters, paged |
+| `read_save` | Reading one save when a passage isn't enough | The stored text, in pages of up to 12,000 characters |
+| `library_stats` | How big the library is and how the last import went | Counts per site, text coverage, newest date, warnings |
+| `weekly_digest` | A summary of new saves | The last N days by topic, numbered, with links and excerpts |
+| `import_saves` | Pulling in new exports from the extension | Per-site new and filled counts; it never deletes a save |
+
+Every filter takes the same words: `platform` (LinkedIn, Medium, Substack, Instagram, X), `since` and `until`
+(`2026-11-30`, `2026-11` or `2026`), `days` (7 = this week), `author`, `topic`.
+
+## Why it's cheap on tokens
+
+A real library of about 6,000 saves holds about 19 MB of text, roughly 4.8 million tokens. Claude never reads it.
+A SQLite full-text index (`index.db`, built by itself and rebuilt when your data changes) does the
+searching on your computer, and each tool answer is capped:
+
+| Call (on a real library of about 6,000 saves) | Size |
+|-------------------------------------|------|
+| `find_passages`, 6 passages | about 250 to 1,500 tokens |
+| `search_saves`, 10 results | about 100 to 1,000 tokens |
+| `list_saves`, 20 saves | about 950 tokens |
+| `library_stats` | about 110 tokens |
+
+So a cited answer costs a couple of thousand tokens, and Claude opens a full save with `read_save`
+only when the passage isn't enough. Collecting costs Claude nothing: the extension does it in your browser.
+
+## Without Claude
+
+- `omnisave ask QUESTION` prints the same numbered, linked passages Claude would get. No AI needed.
+- `omnisave serve` opens the library page on `http://127.0.0.1:8765`, reachable only from your computer.
+  Search, filters, the reader, notes and the reading queue work offline. Its Ask box shows the closest
+  passages; the written answers and voice need the page to run inside Claude.
+
+## Where your data lives
+
+`OMNISAVE_DATA`, default `~/.omnisave`:
+
+| File | What |
+|------|------|
+| `linkedin.json`, `medium.json`, `substack.json`, `instagram.json`, `x.json` | One record per save |
+| `posts.json`, `fulltext.json` | Post text and article text, keyed by save |
+| `library.json`, `site/` | The combined library and the page, rebuilt on import |
+| `firstseen.json` | The day each save was first imported, for "this week" |
+| `index.db` | The search index; safe to delete |
+| `snapshots/`, `sync-reports/`, `imported.json` | The safety net: a snapshot before each import, automatic roll back, a report per import, and which export files were already imported |
+
+## Respecting the sites
+
+The extension reads only **your own** saved list, in **your own** signed-in tab, when **you** click it, at
+about the pace of scrolling. It has no server, holds no password or cookie, and asks Chrome for the least it
+can (`activeTab` and `scripting`). Some sites' terms, LinkedIn's among them, forbid add-ons that copy data
+from the site even for your own account, so you use the collector at your own risk.
+
+## After the first release
+
+- Chrome Web Store listing for the extension
+- `pip install omnisave` / `uvx omnisave`, and a one-click Claude Desktop extension (`.mcpb`)
+- Importers for the official X archive (likes and bookmarks) and Instagram's data download (saved posts)
+- Ask with a local model (Ollama) in the page and the command line
+- Search by meaning in the MCP server (the page already has it, built by `semantic.py`)

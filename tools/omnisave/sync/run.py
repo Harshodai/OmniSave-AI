@@ -96,13 +96,21 @@ def slim_collector(src, platform):
         else:
             out.append(ln)
     js = '\n'.join(out)
-    if js.count('capture(') == 1:                          # only its definition is left
+    if not re.search(r'\bcapture\(', js):                 # no reader calls it (its definition reads 'capture = (')
         js = re.sub(r'\n  const capture = .*?\n  \}\);\n', '\n', js, count=1, flags=re.S)
     js = re.sub(r'/\*.*?\*/', '', js, count=1, flags=re.S)   # the header comment
     return '\n'.join(l.strip() for l in js.split('\n') if l.strip() and not l.strip().startswith('//'))
 
 
-def build_snippets(d, top=25, stop_after=8):
+# The page-script tool cuts its answer at about 1,000 characters, so the collector writes its blocks
+# onto the page and the agent reads them with the page-text tool, which returns the whole page.
+SHOW = ("OMNI.show = function () { let a = ''; for (let i = 0; i < this._parts.length; i++) a += this.block(i) + '\\n'; "
+        "document.body.innerHTML = ''; const p = document.createElement('pre'); p.textContent = a; document.body.appendChild(p); "
+        "return 'OSREADY ' + this.platform + ' ' + JSON.stringify(this.health()) + ' ' + a.length + ' chars on the page: read them with the page-text tool'; };\n"
+        "const __w = await OMNI.wait(40);\n__w.startsWith('OSPENDING') ? __w : OMNI.show()")
+
+
+def build_snippets(d, top=60, stop_after=8):
     src = open(os.path.join(HERE, 'collect.js'), encoding='utf-8').read()
     known = merge.known(top)
     outdir = os.path.join(d, 'sync', 'snippets')
@@ -110,7 +118,7 @@ def build_snippets(d, top=25, stop_after=8):
     rows = []
     for p, cfg in sites(d).items():
         opts = dict({'mode': 'new', 'known': known.get(p, []), 'stopAfter': stop_after}, **cfg.get('opts', {}))
-        js = slim_collector(src, p) + '\nOMNI.start(' + json.dumps(opts, separators=(',', ':')) + ');\nawait OMNI.wait(40)'
+        js = slim_collector(src, p) + '\nOMNI.start(' + json.dumps(opts, separators=(',', ':')) + ');\n' + SHOW
         path = os.path.join(outdir, p.lower() + '.js')
         open(path, 'w', encoding='utf-8').write(js)
         rows.append((p, cfg['url'], path, len(js)))
@@ -260,10 +268,11 @@ def main(argv=None):
     sub = ap.add_subparsers(dest='cmd', required=True)
     sub.add_parser('setup')
     s = sub.add_parser('snippets')
-    s.add_argument('--top', type=int, default=25)
+    s.add_argument('--top', type=int, default=60)
     i = sub.add_parser('ingest')
     i.add_argument('--hours', type=float, default=12)
-    i.add_argument('--transcript', nargs='*', help='default: the newest session transcript')
+    i.add_argument('--transcript', nargs='*', help='default: sync/results.jsonl if present, else the newest session transcript')
+    sub.add_parser('save', help='append the OSBEGIN/OSEND blocks pasted on stdin to sync/results.jsonl')
     i.add_argument('--dry-run', action='store_true')
     sub.add_parser('published')
     a = ap.parse_args(argv)
@@ -274,7 +283,22 @@ def main(argv=None):
         for p, url, path, n in build_snippets(d, a.top):
             print(f'{p}: open {url} then run {path} ({n // 1000 + 1} KB)')
     elif a.cmd == 'ingest':
-        return ingest(d, a.hours, a.transcript or transcripts(), a.dry_run)
+        res = os.path.join(d, 'sync', 'results.jsonl')
+        use = a.transcript or ([res] if os.path.exists(res) else transcripts())
+        rc = ingest(d, a.hours, use, a.dry_run)
+        if not rc and not a.dry_run and use == [res]:
+            os.remove(res)                                # used once; the next sync starts clean
+        return rc
+    elif a.cmd == 'save':
+        text = sys.stdin.read()
+        got = [m.group(1) for m in BLOCK.finditer(text)]
+        if not got:
+            print('no OSBEGIN ... OSEND block in the input')
+            return 1
+        os.makedirs(os.path.join(d, 'sync'), exist_ok=True)
+        with open(os.path.join(d, 'sync', 'results.jsonl'), 'a', encoding='utf-8') as f:
+            f.write(json.dumps({'type': 'user', 'message': text}) + '\n')
+        print('saved', ', '.join(got))
     elif a.cmd == 'published':
         sd = site_dir(d)
         pub = {f: sha(os.path.join(sd, f)) for f in PAGE_FILES if os.path.exists(os.path.join(sd, f))}

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OmniSave collector</title>
+<style>
+  :root { color-scheme: light dark; --a: #4f46e5; }
+  body { font: 14px/1.45 system-ui, sans-serif; width: 320px; margin: 0; padding: 14px 16px; }
+  h1 { font-size: 15px; margin: 0 0 8px; }
+  p { margin: 6px 0; }
+  .muted { opacity: .7; font-size: 12.5px; }
+  button { font: inherit; border: 0; border-radius: 8px; padding: 9px 12px; cursor: pointer; width: 100%; margin-top: 8px;
+           background: var(--a); color: #fff; }
+  button.ghost { background: transparent; color: inherit; border: 1px solid #8884; }
+  button:disabled { opacity: .5; cursor: default; }
+  ul { padding: 0; margin: 8px 0 0; list-style: none; }
+  li a { display: block; padding: 6px 0; color: var(--a); text-decoration: none; }
+  .bar { height: 6px; background: #8883; border-radius: 3px; overflow: hidden; margin-top: 8px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--a); transition: width .3s; }
+  #status { min-height: 1.4em; }
+</style>
+</head>
+<body>
+  <h1>OmniSave collector</h1>
+  <div id="here" hidden>
+    <p><b id="site"></b>: <span id="what"></span></p>
+    <button id="new">Collect new saves</button>
+    <button id="full" class="ghost">Collect everything (first time)</button>
+    <div class="bar" hidden><i></i></div>
+    <p id="status" class="muted" aria-live="polite"></p>
+  </div>
+  <div id="away" hidden>
+    <p>Open one of your saved lists, signed in, then click OmniSave again:</p>
+    <ul id="links"></ul>
+  </div>
+  <p class="muted">Reads only your own saved list, from this tab, while you watch. Nothing leaves your computer: the
+    result downloads as a file. Then run <code>omnisave import</code>, or ask Claude to import your saves.</p>
+  <script src="popup.js"></script>
+</body>
+</html>
