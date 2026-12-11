@@ -175,7 +175,7 @@ On X, open x.com/i/history/likes (or x.com/i/bookmarks) before `OMNI.start()`; p
 
 When a source joins with old saves, merge with `--backfill` so they don't all show up as new in the next weekly digest: `merge.py add omnisave-x-*.json --backfill --out apps/omnisave-web`.
 
-LinkedIn sometimes answers a saved-posts page with no entries in the middle of the list, more often after a lot of reading in one sitting. `collect.js` treats eight empty pages in a row as the end (`maxEmpty`). If many pages come back empty, stop and run the full read another day: on 4 December a second full read in one afternoon got half its pages back empty and was stopped at 1,323 saves.
+LinkedIn sometimes answers a saved-posts page with no entries in the middle of the list, more often after a lot of reading in one sitting. `collect.js` treats eight empty pages in a row as the end (`maxEmpty`). If many pages come back empty, stop and run the full read another day: on 4 December a second full read in one afternoon got half its pages back empty and had to be stopped.
 
 ## Search by meaning
 
