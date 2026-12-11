@@ -27,6 +27,7 @@ jobs:
       - name: Collector and page scripts parse
         run: |
           node --check tools/omnisave/sync/collect.js
+          node --check extension/popup.js
           python3 - <<'PY'
           import re, subprocess, tempfile, os
           html = open('apps/omnisave-web/index.html', encoding='utf-8').read()

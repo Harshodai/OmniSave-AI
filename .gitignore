@@ -239,3 +239,6 @@ apps/omnisave-web/posts.json
 apps/omnisave-web/semantic.json
 apps/omnisave-web/meta.json
 data/omnisave/digests/
+
+# OmniSave browser extension manifest
+!extension/manifest.json

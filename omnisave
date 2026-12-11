@@ -1,0 +1,5 @@
+#!/usr/bin/env python3
+"""OmniSave command line. Run `./omnisave --help` (or `python3 omnisave --help` on Windows)."""
+import os, runpy, sys
+sys.argv[0] = 'omnisave'
+runpy.run_path(os.path.join(os.path.dirname(os.path.realpath(__file__)), 'tools', 'omnisave', 'cli.py'), run_name='__main__')

@@ -1,0 +1,223 @@
+"""The seven OmniSave actions, as short plain text. The MCP server and the command line both
+call these, so Claude and a person at a terminal get the same answers.
+
+Every answer is capped (MAX_CHARS, about 2,000 tokens) and gives each save a short id
+that read_save takes, so a model can look first and read only what it needs.
+"""
+import glob, hashlib, io, json, os, re, sys, contextlib
+from datetime import date
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import store  # noqa: E402
+
+MAX_CHARS = 8000
+
+
+def _cap(text, limit=MAX_CHARS):
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    return cut[:cut.rfind('\n')] + '\n… (cut to keep this short: ask for fewer results or use offset)'
+
+
+def _one(s, extra=''):
+    when = s['day'] or s['published'] or 'no date'
+    who = f" · {s['author']}" if s['author'] else ''
+    line = f"[{s['id']}] {s['platform']} · {when}{who}\n  {s['title']}"
+    if extra:
+        line += f"\n  {extra}"
+    return line + f"\n  {s['url']}"
+
+
+def _scope(platform='', since='', until='', days=None, author='', topic=''):
+    bits = [x for x in (store.platform_name(platform), f'by {author}' if author else '', f'topic {topic}' if topic else '') if x]
+    lo, hi = store.period(since, until, days)
+    if lo or hi:
+        bits.append(f"{lo or '…'} to {hi or 'now'}")
+    return (' (' + ', '.join(bits) + ')') if bits else ''
+
+
+def _db():
+    d = store.data_dir()
+    return store.connect(d), d
+
+
+def _empty(d):
+    return (f'The library is empty ({d}). Collect saves with the OmniSave browser extension, '
+            'then run import_saves (or `omnisave import`).')
+
+
+def search_saves(query, platform='', since='', until='', days=None, author='', topic='', limit=10):
+    db, d = _db()
+    if not db.execute('SELECT 1 FROM saves LIMIT 1').fetchone():
+        return _empty(d)
+    limit = max(1, min(int(limit or 10), 25))
+    rows, total, loose = store.search(db, query, limit, 'saves', platform=platform, since=since, until=until,
+                                      days=days, author=author, topic=topic)
+    scope = _scope(platform, since, until, days, author, topic)
+    if not rows:
+        return f'No saves match "{query}"{scope}. Try other words, a wider date range or no platform.'
+    head = f'{len(rows)} of {total} saves matching "{query}"{scope}' + (' (any of the words)' if loose else '') + ':'
+    out = [head]
+    for s, h in rows:
+        snip = re.sub(r'\s+', ' ', (h['snip'] if h['part'] else s['gist']) or '').strip()
+        out.append(_one(s, snip[:200] if snip and snip != s['title'] else ''))
+    out.append('Read one in full with read_save(id).')
+    return _cap('\n'.join(out))
+
+
+def find_passages(question, platform='', since='', until='', days=None, author='', topic='', limit=6):
+    """The best passage from each of the most relevant saves, numbered for citing."""
+    db, d = _db()
+    if not db.execute('SELECT 1 FROM saves LIMIT 1').fetchone():
+        return _empty(d)
+    limit = max(1, min(int(limit or 6), 10))
+    rows, total, loose = store.search(db, question, limit, 'passages', platform=platform, since=since, until=until,
+                                      days=days, author=author, topic=topic)
+    if not rows:
+        return (f'Nothing in the saves matches "{question}"{_scope(platform, since, until, days, author, topic)}. '
+                'Say so rather than answer from memory, or try other words.')
+    per = max(350, min(900, 6400 // len(rows)))
+    out = [f'{len(rows)} passages from {total} matching saves. Answer only from these, cite them as [n], '
+           'and say when they do not cover the question:']
+    for n, (s, h) in enumerate(rows, 1):
+        body = re.sub(r'\s+', ' ', h['body'] or s['gist'] or s['title']).strip()
+        if len(body) > per:
+            body = body[:per].rsplit(' ', 1)[0] + '…'
+        who = f", {s['author']}" if s['author'] else ''
+        out.append(f"[{n}] {s['title']} ({s['platform']}{who}, {s['day'] or s['published'] or 'no date'}) id {s['id']}\n"
+                   f"{s['url']}\n{body}")
+    return _cap('\n\n'.join(out), 9000)
+
+
+def read_save(id, offset=0, max_chars=4000):
+    db, d = _db()
+    s = store.get(db, str(id).strip().strip('[]'))
+    if s is None:
+        return f'No save with id {id}. Ids come from search_saves, find_passages or list_saves.'
+    text = store.text_of(d, s['id'], s['platform'])
+    max_chars = max(500, min(int(max_chars or 4000), 12000))
+    offset = max(0, int(offset or 0))
+    head = _one(s)
+    if s['gist'] and s['gist'] not in (text or ''):
+        head += f"\n  {s['gist']}"
+    if not text:
+        return head + '\n(No full text stored for this save: only its title and summary. Open the link to read it.)'
+    part = text[offset:offset + max_chars]
+    out = head + (' (the site showed only a preview: paywalled)' if s['preview'] else '') + \
+        f'\n--- text {offset}–{offset + len(part)} of {len(text)} characters ---\n' + part
+    if offset + max_chars < len(text):
+        out += f'\n--- more: read_save(id="{s["id"]}", offset={offset + max_chars}) ---'
+    return out
+
+
+def list_saves(platform='', since='', until='', days=None, author='', topic='', sort='newest', limit=20, offset=0):
+    db, d = _db()
+    limit = max(1, min(int(limit or 20), 50))
+    offset = max(0, int(offset or 0))
+    rows, total = store.listing(db, limit, offset, 'oldest' if sort == 'oldest' else 'newest', platform=platform,
+                                since=since, until=until, days=days, author=author, topic=topic)
+    if not total:
+        return _empty(d) if not db.execute('SELECT 1 FROM saves LIMIT 1').fetchone() else \
+            f'No saves{_scope(platform, since, until, days, author, topic)}.'
+    out = [f'Saves {offset + 1}–{offset + len(rows)} of {total}{_scope(platform, since, until, days, author, topic)}, {sort} first:']
+    out += [_one(s) for s in rows]
+    if offset + len(rows) < total:
+        out.append(f'More: list_saves(..., offset={offset + len(rows)}).')
+    out.append('Dates are when the save was first seen or saved, else when the post went up.')
+    return _cap('\n'.join(out))
+
+
+def library_stats():
+    db, d = _db()
+    st = store.stats(db, d)
+    if not st['platforms']:
+        return _empty(d)
+    total = sum(v[0] for v in st['platforms'].values())
+    out = [f'{total} saves in {d}' + (f", last collected {st['collected']}" if st['collected'] else '') + ':']
+    for p in store.PLATFORMS:
+        if p in st['platforms']:
+            n, t, newest = st['platforms'][p]
+            out.append(f'- {p}: {n} saves, {t or 0} with full text, newest {newest or "no date"}')
+    rep = st['last_report']
+    if rep:
+        flags = [f'{p}: {f}' for p, v in (rep.get('platforms') or {}).items() for f in v.get('flags', [])]
+        news = ', '.join(f"{p} {v.get('new', 0)} new" for p, v in (rep.get('platforms') or {}).items())
+        out.append(f"Last import {rep.get('at', '')[:16]}: {rep.get('status', '')}; {news or 'nothing read'}.")
+        out += [f'  ! {f}' for f in flags[:8]]
+    return '\n'.join(out)
+
+
+def _ledger(d):
+    return os.path.join(d, 'imported.json')
+
+
+def _sha(path):
+    h = hashlib.sha256()
+    with open(path, 'rb') as fh:
+        for b in iter(lambda: fh.read(1 << 20), b''):
+            h.update(b)
+    return h.hexdigest()
+
+
+def pending_exports(d, folders=None):
+    """Export files from the extension (omnisave-<site>-<date>.json) not imported yet."""
+    folders = folders or [os.path.join(os.path.expanduser('~'), 'Downloads'), os.path.join(d, 'inbox')]
+    done = store.load(_ledger(d), {})
+    found = []
+    for f in folders:
+        for p in sorted(glob.glob(os.path.join(f, 'omnisave-*.json')), key=os.path.getmtime):
+            try:
+                if _sha(p) not in done:
+                    found.append(p)
+            except OSError:
+                pass
+    return found
+
+
+def import_saves(paths=None, backfill=False):
+    """Merges export files into the library with the sync's safety net (check, snapshot, roll back)."""
+    d = store.data_dir()
+    if isinstance(paths, str):
+        paths = [paths]
+    paths = [os.path.expanduser(p) for p in (paths or [])] or pending_exports(d)
+    if not paths:
+        return ('No new export files. Collect with the OmniSave browser extension: it saves '
+                'omnisave-<site>-<date>.json to Downloads, which this picks up.')
+    missing = [p for p in paths if not os.path.isfile(p)]
+    if missing:
+        return 'Not found: ' + ', '.join(missing)
+    sys.path.insert(0, os.path.join(HERE, 'sync'))
+    import merge
+    site = os.path.join(d, 'site')
+    buf = io.StringIO()
+    args = ['add', *paths, '--out', site] + (['--backfill'] if backfill else [])
+    try:
+        with contextlib.redirect_stdout(buf):
+            code = merge.main(args)
+    except SystemExit as e:  # read_collected exits on missing parts
+        return f'Import stopped: {e}'
+    lines = [l for l in buf.getvalue().splitlines()
+             if re.match(r'^(LinkedIn|Medium|Substack|Instagram|X):|^\s+! |^saves:|^Sync rolled back|^error', l)]
+    if code == 0:
+        led = store.load(_ledger(d), {})
+        for p in paths:
+            led[_sha(p)] = {'file': os.path.basename(p), 'at': date.today().isoformat()}
+        with open(_ledger(d), 'w') as fh:
+            json.dump(led, fh)
+        lines.insert(0, f'Imported {len(paths)} file(s) into {d}:')
+    elif code == 2:
+        lines.insert(0, 'Nothing imported: the library files failed their check. Restore the last snapshot with '
+                        '`python3 tools/omnisave/sync/safe.py restore`.')
+    else:
+        lines.insert(0, 'Import rolled back: the library is as it was.')
+    return '\n'.join(lines)
+
+
+def weekly_digest(days=7):
+    d = store.data_dir()
+    import digest
+    days = max(1, min(int(days or 7), 31))
+    text = digest.render(d, days, date.today())
+    return _cap(text)
