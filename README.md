@@ -1,11 +1,21 @@
 # OmniSave AI
 
-**Your saved posts from LinkedIn, Medium, Substack and Instagram, and your liked posts on X, in one place you can search, ask and listen to.**
+**Your saved posts from LinkedIn, Medium, Substack, Instagram and X, in one library on your own computer. Search it, ask Claude about it with cited answers, or read it offline.**
 
-OmniSave AI (formerly LocalMash) has two parts:
+- **With Claude:** an MCP server with 7 tools. Ask "what did I save about RAG evaluation?" and get an answer that cites your saves, for a couple of thousand tokens.
+- **Without Claude:** a command line (`omnisave search`, `ask`, `list`, `digest`) and a library page you serve on your own computer.
+- **Collecting:** a small Chrome extension reads your own saved lists from your signed-in tabs and downloads a file. No server, no passwords.
+- **Nothing to install:** Python's standard library only.
 
-1. **OmniSave AI web library** (`apps/omnisave-web/`): a single static page with every save from all five platforms, filters, an **Up next** reading queue with TL;DRs, done/later/archive and hands-free listening, and a Perplexity-style "Ask your library" box with numbered sources, inline citations, related questions, voice questions, a Think aloud mode with a private Thoughts history, and read-aloud answers. See [docs/OMNISAVE.md](docs/OMNISAVE.md).
-2. **Self-hosted LinkedIn app** (`apps/backend`, `apps/frontend`): a privacy-first LinkedIn saved posts manager that stores data locally and uses Ollama for AI features. Details below.
+```bash
+git clone https://github.com/Harshodai/OmniSave-AI && cd OmniSave-AI
+./omnisave demo && OMNISAVE_DATA=~/.omnisave-demo ./omnisave ask how do I evaluate a RAG system
+./omnisave claude    # the line that adds OmniSave to Claude Code or Claude Desktop
+```
+
+Start here: **[docs/MCP.md](docs/MCP.md)**. The collector: [extension/README.md](extension/README.md).
+
+The repo also holds the older self-hosted LinkedIn app (`apps/backend`, `apps/frontend`), described at the end.
 
 ## OmniSave AI web library
 
