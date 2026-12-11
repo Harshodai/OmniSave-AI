@@ -44,7 +44,7 @@ if [ "$GIT_AUTHOR_EMAIL" = "$OLD" ]; then export GIT_AUTHOR_EMAIL="$NEW"; fi
 if [ "$GIT_COMMITTER_EMAIL" = "$OLD" ]; then export GIT_COMMITTER_EMAIL="$NEW"; fi
 ' -- main
 
-git log --format='%ae %ce' main | sort -u          # must show only the noreply address
+git log --format='%ae %ce' main | sort -u          # the Gmail address must not appear
 git diff origin/main main --stat                    # must print nothing (same files)
 git push --force-with-lease origin main
 ```
