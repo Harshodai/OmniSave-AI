@@ -167,7 +167,7 @@ def main(argv=None):
             print('\nThen restart Claude and ask: "What did I save about RAG evaluation? Cite the posts."')
         elif a.cmd == 'demo':
             p = demo(os.path.expanduser(a.path))
-            print(f'Made {len(DEMO)} made-up saves in {p}. Try:\n  OMNISAVE_DATA="{p}" omnisave ask how do I evaluate RAG')
+            print(f'Made {len(DEMO)} made-up saves in {p}. Try:\n  OMNISAVE_DATA="{p}" ./omnisave ask how do I evaluate RAG')
         elif a.cmd == 'index':
             d = store.data_dir()
             store.connect(d, rebuild=True)

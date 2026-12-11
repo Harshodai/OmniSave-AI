@@ -104,7 +104,7 @@ def render(data, days, today):
         if not has_first:
             out += ['Only Substack records the day you saved something. The other sites get a date once a sync runs (firstseen.json), so their saves show here from the next sync on.', '']
         return '\n'.join(out) + '\n'
-    out += [f'{len(recs)} new saves: ' + ', '.join(f'{by_p[p]} {p}' for p in ORDER if by_p[p]) + f'. The library now holds {total}.', '']
+    out += [f'{len(recs)} new save{"" if len(recs) == 1 else "s"}: ' + ', '.join(f'{by_p[p]} {p}' for p in ORDER if by_p[p]) + f'. The library now holds {total}.', '']
     topics = Counter(r.get('topic') or 'Other' for r in recs)
     out += ['## Topics', ''] + [f'- {t}: {n}' for t, n in topics.most_common()] + ['']
     authors = Counter(r.get('author') for r in recs if r.get('author'))
