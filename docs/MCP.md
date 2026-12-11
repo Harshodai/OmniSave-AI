@@ -1,7 +1,11 @@
 # OmniSave with Claude (MCP) and without it
 
 OmniSave keeps your saved posts from LinkedIn, Medium, Substack, Instagram and X in one library on your
-own computer. You can use it three ways, and none of them sends your library anywhere:
+own computer. The library and search index stay on your computer. The command line and local library
+page can run without Claude. If you connect Claude through MCP, Claude receives the results of the
+tools it calls, which can include search excerpts or pages of a saved post's text.
+
+You can use OmniSave three ways:
 
 | Way | What you get | Needs |
 |-----|--------------|-------|
@@ -67,9 +71,9 @@ Every filter takes the same words: `platform` (LinkedIn, Medium, Substack, Insta
 
 ## Why it's cheap on tokens
 
-A real library of about 6,000 saves holds about 19 MB of text, roughly 4.8 million tokens. Claude never reads it.
-A SQLite full-text index (`index.db`, built by itself and rebuilt when your data changes) does the
-searching on your computer, and each tool answer is capped:
+A real library of about 6,000 saves holds about 19 MB of text, roughly 4.8 million tokens. OmniSave
+searches it on your computer with a SQLite full-text index (`index.db`, rebuilt when your data changes).
+Instead of uploading the library as a whole, the MCP server returns a capped result for each tool call:
 
 | Call (on a real library of about 6,000 saves) | Size |
 |-------------------------------------|------|
