@@ -75,14 +75,12 @@ Ask your library: type or say a question, get a streamed answer that cites your 
 ### Quick Start (The Reliable Way)
 
 Since LinkedIn requires authentication, we use a **Hybrid Workflow**:
-1.  **Export Data** on your host machine (handles login/CAPTCHAs).
+1.  **Export Data** in your own signed-in Chrome with the extension.
 2.  **Run App** in Docker to view/analyze.
 
 #### 1. Export Data (Host)
-Double-click **`run_export.bat`** in the project folder.
-- Does NOT require running python manually.
-- Automatically launches Chrome in debug mode.
-- Connects to your session and saves `all_saved_posts.json`.
+Collect your saved posts with the OmniSave Chrome extension (see `extension/README.md`), then run
+`./omnisave import`. The extension reads your own signed-in tab; no cookies or passwords leave the browser.
 
 #### 2. Run App (Docker)
 Start the viewer and AI engine.
@@ -112,14 +110,6 @@ OmniSave-AI/
 ├── data/            # Persistent data
 └── .agent/workflows # Agent workflows
 ```
-
-#### 4. Advanced: Manual Browser Export
-If you prefer seeing the browser open and scroll:
-```bash
-# Script located in tools/ folder
-python tools/full_export_playwright.py
-```
-*Note: Requires `pip install playwright` locally. The "Sync" button in the app does this automatically in the background.*
 
 ## Tech Stack
 

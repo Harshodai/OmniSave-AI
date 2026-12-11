@@ -23,9 +23,8 @@ OmniSave-AI/
 │           └── api/
 │
 ├── tools/                # CLI scripts
-│   ├── full_export_playwright.py
 │   ├── ai_labeler.py
-│   └── extract_cookies_cdp.py
+│   └── omnisave/         # MCP server, command line, sync
 │
 ├── docs/                 # Documentation
 ├── data/                 # Persistent data
