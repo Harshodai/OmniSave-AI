@@ -120,7 +120,7 @@ Tapping a card's title, or a source card under an answer, opens the post in a re
 - **Views.** All, New, Unread, In progress, With notes and Duplicates (same link, or the same title of 24 characters or more), with live counts.
 - **Sort with Claude.** One tap sorts the saves filed under Other into the existing topics, 60 at a time with Claude's quick tier. Sorting can be stopped; it never runs on its own.
 - **Topic brief.** With a topic chosen, **Brief me** writes a short brief from its 40 newest saves, with numbered citations that open the reader, and keeps it until you refresh it.
-- **Sync now.** Explains that new saves come in from the daily 8:55 AM message in the OmniSave chat, since reading the five sites needs Chrome on the Mac.
+- **Sync now.** Explains that new saves come in when they are collected in a signed-in Chrome (the extension or a scheduled sync) and imported, since the page itself cannot read the five sites.
 
 Reading state (read and progress, New, notes and highlights, sorted topics, briefs) is stored with the `db` capability in the viewer's private space (`data/users/<viewer id>`), one document per kind (`st_reads`, `st_seen`, `st_tags`, `n_<key>`, `dg_<topic>`), with one write at a time per document. Served as a plain page, it is kept in the browser's localStorage under `os:`.
 

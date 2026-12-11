@@ -139,7 +139,7 @@ def library_stats():
     for p in store.PLATFORMS:
         if p in st['platforms']:
             n, t, newest = st['platforms'][p]
-            out.append(f'- {p}: {n} saves, {t or 0} with full text, newest {newest or "no date"}')
+            out.append(f'- {p}: {n} save{"" if n == 1 else "s"}, {t or 0} with full text, newest {newest or "no date"}')
     rep = st['last_report']
     if rep:
         flags = [f'{p}: {f}' for p, v in (rep.get('platforms') or {}).items() for f in v.get('flags', [])]
@@ -176,6 +176,19 @@ def pending_exports(d, folders=None):
     return found
 
 
+PLATFORMS = {'LinkedIn', 'Medium', 'Substack', 'Instagram', 'X'}
+
+
+def _is_export(path):
+    """An extension export: a JSON object naming a known platform, with a list of items."""
+    try:
+        with open(path, encoding='utf-8') as fh:
+            d = json.load(fh)
+    except (OSError, ValueError):
+        return False
+    return isinstance(d, dict) and d.get('platform') in PLATFORMS and isinstance(d.get('items'), list)
+
+
 def import_saves(paths=None, backfill=False):
     """Merges export files into the library with the sync's safety net (check, snapshot, roll back)."""
     d = store.data_dir()
@@ -188,6 +201,11 @@ def import_saves(paths=None, backfill=False):
     missing = [p for p in paths if not os.path.isfile(p)]
     if missing:
         return 'Not found: ' + ', '.join(missing)
+    skipped = [p for p in paths if not _is_export(p)]
+    paths = [p for p in paths if p not in skipped]
+    note = [f'Skipped {os.path.basename(p)}: not an OmniSave export.' for p in skipped]
+    if not paths:
+        return '\n'.join(note + ['Nothing imported.'])
     sys.path.insert(0, os.path.join(HERE, 'sync'))
     import merge
     site = os.path.join(d, 'site')
@@ -197,7 +215,9 @@ def import_saves(paths=None, backfill=False):
         with contextlib.redirect_stdout(buf):
             code = merge.main(args)
     except SystemExit as e:  # read_collected exits on missing parts
-        return f'Import stopped: {e}'
+        return '\n'.join(note + [f'Import stopped: {e}'])
+    except Exception as e:  # a broken file must not leave a traceback; merge rolls back on its own
+        return '\n'.join(note + [f'Import stopped: {type(e).__name__}: {e}'])
     lines = [l for l in buf.getvalue().splitlines()
              if re.match(r'^(LinkedIn|Medium|Substack|Instagram|X):|^\s+! |^saves:|^Sync rolled back|^error', l)]
     if code == 0:
@@ -212,7 +232,7 @@ def import_saves(paths=None, backfill=False):
                         '`python3 tools/omnisave/sync/safe.py restore`.')
     else:
         lines.insert(0, 'Import rolled back: the library is as it was.')
-    return '\n'.join(lines)
+    return '\n'.join(note + lines)
 
 
 def weekly_digest(days=7):

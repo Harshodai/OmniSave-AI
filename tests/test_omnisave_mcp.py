@@ -90,6 +90,18 @@ class ApiTest(Base):
         self.assertIn('README beat', api.find_passages('what beats a perfect feature list'))
 
 
+    def test_import_skips_files_that_are_not_exports(self):
+        import api
+        bad = os.path.join(self.tmp.name, 'omnisave-notes-2026-12-14.json')
+        open(bad, 'w').write('{"hello": 1}')
+        broken = os.path.join(self.tmp.name, 'omnisave-x-2026-12-14.json')
+        open(broken, 'w').write('{not json')
+        out = api.import_saves([bad, broken])
+        self.assertIn('Skipped omnisave-notes-2026-12-14.json: not an OmniSave export.', out)
+        self.assertIn('Nothing imported.', out)
+        self.assertNotIn('Traceback', out)
+
+
 class McpTest(Base):
     def rpc(self, *msgs):
         p = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'omnisave', 'mcp_server.py')],
