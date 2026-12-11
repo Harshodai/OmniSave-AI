@@ -13,6 +13,7 @@ Done on `main`:
 - [x] Personal saves counts removed from README.md, the docs and the web page
 - [x] History rewritten on 11 Dec 2026: the personal email is now the GitHub noreply address,
       and the saves counts are gone from every commit
+
 For the owner to decide or do:
 
 - [ ] Try the extension once on each site (load unpacked) and `./omnisave import` on your Mac
