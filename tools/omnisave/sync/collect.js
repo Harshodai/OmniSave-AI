@@ -240,6 +240,35 @@
     return { url: 'https://x.com/' + t.sn + '/status/' + t.id, title, gist: rest, author: t.name ? t.name + ' (@' + t.sn + ')' : '@' + t.sn,
       source: kind, published: t.created ? isoDay(Date.parse(t.created)) : '', saved: '', text, preview: false };
   };
+  // Reads posts from the drawn list: each <article> with a link to its own /user/status/id.
+  const xDom = async () => {
+    let idle = 0;
+    window.scrollTo(0, 0); await sleep(1500);      // X unmounts posts scrolled past, so start at the top
+    while (idle < (opts.maxIdle || 8) && S.pages < opts.maxPages) {
+      let fresh = 0;
+      for (const a of document.querySelectorAll('article')) {
+        const l = [...a.querySelectorAll('a[href*="/status/"]')].map(x => x.getAttribute('href')).find(h => /^\/\w+\/status\/\d+$/.test(h));
+        if (!l) continue;
+        const [, sn, id] = l.match(/^\/(\w+)\/status\/(\d+)$/), key = 'x:' + id;
+        if (seen.has(key)) continue;
+        fresh++;
+        const tt = a.querySelector('[data-testid="tweetText"]'), tm = a.querySelector('time');
+        const all = clean(a.innerText).split('\n').filter(x => !/^[\d.,]+[KMB]?$/.test(x) && x !== '@' + sn);
+        const body = tt ? clean(tt.innerText) : all.slice(2).join('\n');
+        const lines = body.split('\n').filter(Boolean);
+        const it = { url: 'https://x.com/' + sn + '/status/' + id, title: line1(lines[0] || '').slice(0, 120) || 'Post by @' + sn,
+          gist: line1(lines.slice(1).join(' ')).slice(0, 160), author: (all[0] && all[0] !== sn ? all[0] + ' ' : '') + '(@' + sn + ')',
+          source: a.querySelector('img[src*="/media/"],video') ? 'Photo' : 'Post',
+          published: tm && tm.dateTime ? tm.dateTime.slice(0, 10) : isoDay(Number(BigInt(id) >> 22n) + 1288834974657), saved: '', text: body, preview: false };
+        if (!add(it)) return true;
+      }
+      S.pages++;
+      idle = fresh ? 0 : idle + 1;
+      window.scrollTo(0, document.body.scrollHeight);
+      await sleep(opts.delay + 1300);
+    }
+    return false;   // ran out of posts to draw without reaching a known run: not proof of the list's end
+  };
   C.X = async () => {
     if (!/^\/i\/(history|bookmarks)/.test(location.pathname)) throw new Error('open https://x.com/i/history/likes (Likes) or https://x.com/i/bookmarks (Bookmarks) first');
     const which = opts.xList || (/\/likes/.test(location.pathname) ? 'likes' : 'bookmarks');
@@ -258,6 +287,10 @@
       while (!end && idle < (opts.maxIdle || 8) && S.pages < opts.maxPages) {
         await sleep(opts.delay + 1300);
         if (done === got.length) idle++; else idle = 0;
+        // Since Dec 2026 X loads Likes through api.x.com/1.1/flow/timeline.json, whose answer page
+        // scripts can't read (it comes back empty), so when no list answer shows up, read the posts
+        // the page draws instead.
+        if (!got.length && idle >= 3 && document.querySelector('article a[href*="/status/"]')) { H.dom = true; return await xDom(); }
         for (; done < got.length; done++) {
           S.pages++; let n = 0;
           const walk = o => { if (!o || typeof o !== 'object') return; if (Array.isArray(o.instructions)) { o.instructions.forEach(ins => (ins.entries || []).forEach(e => {
@@ -269,7 +302,7 @@
           if (end) return true;
           if (!n) end = true;
         }
-        if (!end) window.scrollTo(0, document.body.scrollHeight);
+        if (!end && got.length) window.scrollTo(0, document.body.scrollHeight);   // don't scroll the drawn list away before xDom reads it
       }
       return end === true;
     } finally { window.fetch = of; XMLHttpRequest.prototype.open = oo; XMLHttpRequest.prototype.send = os; }
