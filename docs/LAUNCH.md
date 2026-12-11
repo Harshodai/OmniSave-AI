@@ -24,3 +24,17 @@ Every commit on `main` was rewritten once before going public: the old personal 
 older versions of the README, the docs and the web page. Commit ids from 27 Jan 2026 onwards changed,
 so clone the repository again if you had a copy from before that date.
 
+### Optional: ask GitHub Support to purge the old commits
+
+GitHub's guide, "Removing sensitive data from a repository", says to contact Support through the
+GitHub Support portal and give:
+
+- the owner and repository name (`Harshodai/OmniSave-AI`)
+- how many pull requests are affected (pull requests 1 to 4)
+- the first changed commit (c19ab53, the old id)
+- the general kind of data and why it should go (a personal email address and personal usage
+  numbers), without pasting the values themselves
+
+Support decides case by case and may decline for data like this, since it says it helps where the
+risk can't be reduced another way. Until then the old commits stay reachable only by someone who has
+their exact ids.
