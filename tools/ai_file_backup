@@ -92,7 +92,7 @@ Return only the relevant labels from the list above, separated by commas. Choose
 
 
 def fetch_post_content(post: Dict) -> str:
-    """Fetch actual post content from LinkedIn (using cookies)."""
+    """Return the post text from the export; this tool never contacts LinkedIn."""
     # For now, we'll skip this as it requires authenticated requests
     # In production, this would fetch the full post content
     return post.get("content", "")

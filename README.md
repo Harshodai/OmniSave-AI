@@ -65,7 +65,7 @@ Ask your library: type or say a question, get a streamed answer that cites your 
 
 ### Features
 
-- 🔄 **Sync & Import** - Fetch new posts directly from LinkedIn (using cookies)
+- 🔄 **Sync & Import** - Load saves collected with the OmniSave Chrome extension
 - 📥 **Export Data** - Download full JSON archive (Data Ownership)
 - 🏷️ **AI Auto-Labeling** - Local Llama 3.2 via Ollama (No API keys)
 - 📄 **Content Fetching** - Retrieves full text/images for truncated posts

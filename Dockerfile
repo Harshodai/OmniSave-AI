@@ -5,12 +5,6 @@ WORKDIR /app/frontend
 # Copy all files first
 COPY apps/frontend/ ./
 
-# Install Playwright and Chromium (for robust Sync)
-# We need install-deps for system libraries (libglib, ffmpeg, etc.)
-RUN pip install playwright && \
-    playwright install --with-deps chromium && \
-    playwright install-deps chromium
-
 # Install dependencies (ensure clean install)
 RUN npm install
 
