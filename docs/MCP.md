@@ -67,11 +67,11 @@ Every filter takes the same words: `platform` (LinkedIn, Medium, Substack, Insta
 
 ## Why it's cheap on tokens
 
-The library is about 5,900 saves and 19 MB of text, roughly 4.8 million tokens. Claude never reads it.
+A real library of about 6,000 saves holds about 19 MB of text, roughly 4.8 million tokens. Claude never reads it.
 A SQLite full-text index (`index.db`, built by itself and rebuilt when your data changes) does the
 searching on your computer, and each tool answer is capped:
 
-| Call (on a real 5,877-save library) | Size |
+| Call (on a real library of about 6,000 saves) | Size |
 |-------------------------------------|------|
 | `find_passages`, 6 passages | about 250 to 1,500 tokens |
 | `search_saves`, 10 results | about 100 to 1,000 tokens |

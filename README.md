@@ -19,14 +19,13 @@ The repo also holds the older self-hosted LinkedIn app (`apps/backend`, `apps/fr
 
 ## OmniSave AI web library
 
-| Platform  | Saves | What the date means |
-|-----------|------:|---------------------|
-| LinkedIn  | 3,044 | Day the post went up |
-| Instagram | 1,389 | Day the post went up |
-| Substack  |   984 | Day it was saved |
-| Medium    |   242 | Day the story went up |
-| X (Likes) |   210 | Day the post went up (X gives no liked date) |
-| **Total** | **5,869** | Collected Dec 4 to 5, 2026 |
+| Platform  | What the date means |
+|-----------|---------------------|
+| LinkedIn  | Day the post went up |
+| Instagram | Day the post went up |
+| Substack  | Day it was saved |
+| Medium    | Day the story went up |
+| X (Likes) | Day the post went up (X gives no liked date) |
 
 **The saves themselves are not in this repo.** Only the code is here. Your data lives in `data/omnisave/`, and the three data files beside the page are in `.gitignore`:
 

@@ -130,11 +130,11 @@ All five lists were read from Chrome on a Mac, already signed in to each site, u
 
 | Platform | Where | How the list was read | Where it ended |
 |----------|-------|------------------------|----------------|
-| LinkedIn | My items > Saved posts | The saved-posts search request the page uses, paged with its own pagination token. The page's "Show more results" button stopped at 355, but the request kept going. | Three empty pages in a row after about 2,700 entries (2,318 distinct posts). A later pass through the full saved list found 726 older ones, for 3,044 in all, back to September 2022. LinkedIn shows no total. Each post's date comes from its activity id, which encodes when it went up. |
-| Medium | Your lists > Reading list | The reading-list request the page uses, paged by offset. | Medium reports 307 entries, but only 242 distinct stories: some stories appear more than once, and one entry was empty or removed. |
-| Substack | Reader > Saved | The reader's saved-posts request, paged with its cursor. | Site reported no more pages at 984. |
-| Instagram | Profile > Saved > All posts | The saved-posts feed request the web app uses, paged with `max_id`. | Site reported no more items at 1,389. Instagram shows no total. |
-| X | x.com/i/history/likes (Likes) | The Likes request the page makes as you scroll, read from the page's own responses (X signs each request, so `collect.js` listens instead of calling it). | An empty page at 210 likes, on Dec 5. Bookmarks (x.com/i/bookmarks, which now opens the Bookmarks tab of /i/history) were empty on this account, so Likes stand in for saves. X shows no liked date, so `saved` is empty and `published` is the day the post went up. Long posts, quoted posts and link targets are kept in the text; t.co links are removed. |
+| LinkedIn | My items > Saved posts | The saved-posts search request the page uses, paged with its own pagination token. The page's "Show more results" button stops early, but the request keeps going. | Three empty pages in a row can come before the true end, so a later pass through the full saved list may find older saves. LinkedIn shows no total. Each post's date comes from its activity id, which encodes when it went up. |
+| Medium | Your lists > Reading list | The reading-list request the page uses, paged by offset. | Medium's entry count can be higher than the number of distinct stories: some stories appear more than once, and removed stories leave empty entries. |
+| Substack | Reader > Saved | The reader's saved-posts request, paged with its cursor. | Stops when the site reports no more pages. |
+| Instagram | Profile > Saved > All posts | The saved-posts feed request the web app uses, paged with `max_id`. | Stops when the site reports no more items. Instagram shows no total. |
+| X | x.com/i/history/likes (Likes) | The Likes request the page makes as you scroll, read from the page's own responses (X signs each request, so `collect.js` listens instead of calling it). | Stops at an empty page. Bookmarks (x.com/i/bookmarks, which now opens the Bookmarks tab of /i/history) can be empty, so Likes stand in for saves. X shows no liked date, so `saved` is empty and `published` is the day the post went up. Long posts, quoted posts and link targets are kept in the text; t.co links are removed. |
 
 Rows were joined by link, so each post appears once.
 
