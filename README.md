@@ -26,6 +26,7 @@ The repo also holds the older self-hosted LinkedIn app (`apps/backend`, `apps/fr
 | Substack  | Day it was saved |
 | Medium    | Day the story went up |
 | X (Likes) | Day the post went up (X gives no liked date) |
+
 **The saves themselves are not in this repo.** Only the code is here. Your data lives in `data/omnisave/`, and the three data files beside the page are in `.gitignore`:
 
 | File | What it holds | Needed for |
