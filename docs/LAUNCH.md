@@ -37,7 +37,7 @@ In this order, all on github.com:
    - Features: turn on Discussions
 2. **Settings > Code security**: turn on Private vulnerability reporting (SECURITY.md points to it).
 3. **Settings > General > Danger Zone > Change visibility**: make the repository public.
-4. **Releases**: publish the draft `v0.1.0` (notes are in CHANGELOG.md).
+4. **Releases > Draft a new release**: tag `v0.1.0` on `main`, title `OmniSave AI v0.1.0`, notes from the v0.1.0 part of CHANGELOG.md, then Publish.
 5. **Your profile**: pin OmniSave-AI, and add the profile README if you want one.
 6. **Share it**: the launch posts drafted for you.
 
