@@ -1,7 +1,7 @@
 services:
   app:
     build: .
-    image: localmash-app
+    image: omnisave-app
     ports:
       - "3000:8000"
     environment:

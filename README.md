@@ -1,30 +1,54 @@
 # OmniSave AI
 
-**Your saved posts from LinkedIn, Medium, Substack and Instagram, in one place you can search, ask and listen to.**
+**Your saved posts from LinkedIn, Medium, Substack and Instagram, and your liked posts on X, in one place you can search, ask and listen to.**
 
 OmniSave AI (formerly LocalMash) has two parts:
 
-1. **OmniSave AI web library** (`apps/omnisave-web/`): a single static page with every save from all four platforms, filters, and a Perplexity-style "Ask your library" box with numbered sources, inline citations, related questions, voice questions, a Think aloud mode with a private Thoughts history, and read-aloud answers. See [docs/OMNISAVE.md](docs/OMNISAVE.md).
+1. **OmniSave AI web library** (`apps/omnisave-web/`): a single static page with every save from all five platforms, filters, an **Up next** reading queue with TL;DRs, done/later/archive and hands-free listening, and a Perplexity-style "Ask your library" box with numbered sources, inline citations, related questions, voice questions, a Think aloud mode with a private Thoughts history, and read-aloud answers. See [docs/OMNISAVE.md](docs/OMNISAVE.md).
 2. **Self-hosted LinkedIn app** (`apps/backend`, `apps/frontend`): a privacy-first LinkedIn saved posts manager that stores data locally and uses Ollama for AI features. Details below.
 
 ## OmniSave AI web library
 
 | Platform  | What the date means |
 |-----------|---------------------|
-| LinkedIn  | How long ago the post went up (approximate) |
+| LinkedIn  | Day the post went up |
 | Instagram | Day the post went up |
 | Substack  | Day it was saved |
 | Medium    | Day the story went up |
-**The saves themselves are not in this repo.** Only the code is here; `data/omnisave/` and `apps/omnisave-web/library.json` are in `.gitignore`.
+| X (Likes) | Day the post went up (X gives no liked date) |
+**The saves themselves are not in this repo.** Only the code is here. Your data lives in `data/omnisave/`, and the three data files beside the page are in `.gitignore`:
+
+| File | What it holds | Needed for |
+|------|---------------|------------|
+| `apps/omnisave-web/library.json` | One row per save (title, gist, author, link, dates, topic) | Everything |
+| `apps/omnisave-web/fulltext.json` | Full article text for Medium and Substack, keyed by a hash of the link | The reader and Ask (optional) |
+| `apps/omnisave-web/posts.json` | LinkedIn post text, Instagram captions and X post text, same keys | The reader and Ask (optional) |
+| `apps/omnisave-web/semantic.json` | Word vectors learned from your saves | Search by meaning in Ask (optional) |
 
 ```bash
-# build the library from data/omnisave/platforms/*.json
+# build library.json from data/omnisave/{linkedin,medium,substack,instagram,x}.json
 python3 tools/omnisave/combine.py apps/omnisave-web
 # view it
 cd apps/omnisave-web && python3 -m http.server 8000
+# optional: the word map that lets Ask search by meaning (needs scikit-learn)
+python3 tools/omnisave/semantic.py --data data/omnisave --out apps/omnisave-web
+# run the tests (also run on every pull request by .github/workflows/tests.yml)
+python3 -m unittest discover -s tests -p "test_omnisave_*.py"
 ```
 
-Ask your library: type or say a question, get a streamed answer that cites your saves as [1][2], a strip of source cards above it, and related follow-ups. Think aloud lets you talk freely: Claude works out whether you want an answer, connections, a summary, a plan or a reflection, answers from your saves, and keeps it in Thoughts. Voice uses Claude's dictation and voice inside a Claude artifact, and the browser's speech recognition (Indian English) and voice elsewhere. Full details in [docs/OMNISAVE.md](docs/OMNISAVE.md).
+| Tool | What it does |
+|------|--------------|
+| `tools/omnisave/sync/collect.js` + `merge.py` | The sync: read new saves from each site's saved list in a signed-in browser, then merge them without duplicates and rebuild |
+| `tools/omnisave/sync/run.py` + `docs/SYNC_RUNBOOK.md` | The same sync for an agent, in about a dozen short steps: per-site collectors, one-call merge and rebuild, publish only what changed |
+| `tools/omnisave/schema.py` + `sync/safe.py` | The safety net: one data shape checked before and after every sync, a snapshot before it writes, automatic roll back if a check fails or a site shrinks, and a per-site report in `sync-reports/` |
+| `tools/omnisave/semantic.py` | Builds `semantic.json`, the word map for search by meaning (latent semantic analysis over your own saves) |
+| `tools/omnisave/digest.py` | Writes a weekly digest of new saves as Markdown, from the data files alone |
+
+How each works: [docs/OMNISAVE.md](docs/OMNISAVE.md).
+
+Served as a plain page, the library, search, filters, reader, notes and highlights all work, and reading state is kept in your browser. **Ask (with its research briefs, interview prep and thinking out loud), Claude's dictation and its voice need the page to run as a Claude artifact**, where Claude answers and your state is kept in your private space. Outside one, the mic and read-aloud fall back to the browser's own speech features.
+
+Ask your library: type or say a question, get a streamed answer that cites your saves as [1][2], a strip of source cards above it, and related follow-ups. It's one box: it works out from your words whether you want a quick answer, a research brief, interview prep, help thinking something through or this week's digest, and plain library requests like "show unread" or "duplicates" run straight away. Every answer is kept in Thoughts. Voice uses Claude's dictation and voice inside a Claude artifact, and the browser's speech recognition (Indian English) and voice elsewhere. Full details in [docs/OMNISAVE.md](docs/OMNISAVE.md).
 
 ## Self-hosted LinkedIn app
 
@@ -104,4 +128,4 @@ python tools/full_export_playwright.py
 
 ## License
 
-MIT
+MIT, see [LICENSE](LICENSE).
