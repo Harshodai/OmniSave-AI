@@ -7,37 +7,15 @@ description: Sync and export LinkedIn saved posts with auto-labeling
 This workflow exports all LinkedIn saved posts and optionally labels them with AI.
 
 ## Prerequisites
-- Chrome or Chromium browser
-- Active LinkedIn session with cookies in `cookies.json`
+- Chrome with the OmniSave extension loaded (see `extension/README.md`)
 - For AI labeling: Ollama running locally
 
-## Method 1: Full Automated Export (Playwright)
-// turbo
-```powershell
-# Run full export - automatically scrolls and captures all posts
-py full_export_playwright.py
-```
-
-## Method 2: CDP with Open Chrome
-If you already have Chrome open with LinkedIn:
-
-1. Close all Chrome windows
-2. Start Chrome with debug port:
-```powershell
-chrome.exe --remote-debugging-port=9222 --remote-allow-origins=* --user-data-dir="C:\temp\chrome-debug"
-```
-3. Navigate to https://www.linkedin.com/my-items/saved-posts/
-4. Run:
-// turbo
-```powershell
-py scrape_all_saved_posts.py
-```
-
-## Method 3: Quick Export (Cookies Only)
-// turbo
-```powershell
-# Gets ~20 posts from initial page load (no scrolling)
-py export_with_cookies.py
+## Export
+1. Open https://www.linkedin.com/my-items/saved-posts/ while signed in.
+2. Click the OmniSave icon. A file `omnisave-linkedin-<date>.json` lands in Downloads.
+3. Merge it into the library:
+```bash
+./omnisave import
 ```
 
 ## AI Auto-Labeling

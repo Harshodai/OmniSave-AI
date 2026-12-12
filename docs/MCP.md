@@ -9,7 +9,7 @@ You can use OmniSave three ways:
 
 | Way | What you get | Needs |
 |-----|--------------|-------|
-| **Claude, through MCP** | Ask Claude about your saves and get answers that cite the posts | Python 3.10+ and Claude Code or Claude Desktop |
+| **Claude, ChatGPT or another MCP app** | Ask about your saves and get answers that cite the posts | Python 3.10+ and an MCP app (Claude, ChatGPT, Codex, Cursor, VS Code, Windsurf, Gemini CLI) |
 | **Command line** | `omnisave search`, `ask`, `list`, `read`, `digest` | Python 3.10+ |
 | **Library page** | `omnisave serve`: search, filters, reader, reading queue in your browser | Python 3.10+ |
 
@@ -25,34 +25,49 @@ git clone https://github.com/Harshodai/OmniSave-AI && cd OmniSave-AI
 1. **Collect.** Load `extension/` in Chrome (see [extension/README.md](../extension/README.md)), open a saved
    list while signed in, click the OmniSave icon. A file `omnisave-<site>-<date>.json` lands in Downloads.
 2. **Import.** `./omnisave import` merges every new export in Downloads into `~/.omnisave`.
-3. **Use it.** `./omnisave ask how do I evaluate a RAG system`, or `./omnisave serve`, or add it to Claude:
+3. **Connect your AI app.** One command:
 
 ```bash
-./omnisave claude      # prints the exact lines below with your paths filled in
+./omnisave setup              # shows which apps it found, and the command for each
+./omnisave setup all          # connects every app it found
+./omnisave setup claude-desktop   # or just one
 ```
 
-Claude Code:
+| App | Command | What it does |
+|-----|---------|--------------|
+| Claude Desktop | `./omnisave setup claude-desktop` | Adds OmniSave to `claude_desktop_config.json`, keeps your other servers, saves a `.bak` |
+| Claude Code | `./omnisave setup claude-code` | Runs `claude mcp add omnisave --scope user …` for you |
+| ChatGPT | `./omnisave setup chatgpt` | Prints the Secure MCP Tunnel steps with your paths filled in (see below) |
+| Codex (OpenAI) | `./omnisave setup codex` | Runs `codex mcp add omnisave …` |
+| Cursor | `./omnisave setup cursor` | Adds OmniSave to `~/.cursor/mcp.json` |
+| VS Code | `./omnisave setup vscode` | Runs `code --add-mcp …` |
+| Windsurf | `./omnisave setup windsurf` | Adds OmniSave to `~/.codeium/windsurf/mcp_config.json` |
+| Gemini CLI | `./omnisave setup gemini` | Adds OmniSave to `~/.gemini/settings.json` |
 
-```bash
-claude mcp add omnisave --scope user -e OMNISAVE_DATA="$HOME/.omnisave" -- python3 /path/to/OmniSave-AI/tools/omnisave/mcp_server.py
-```
-
-Claude Desktop: Settings > Developer > Edit Config, then add to `claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "omnisave": {
-      "command": "python3",
-      "args": ["/path/to/OmniSave-AI/tools/omnisave/mcp_server.py"],
-      "env": { "OMNISAVE_DATA": "/Users/you/.omnisave" }
-    }
-  }
-}
-```
-
-Restart Claude and try: *"What did I save about RAG evaluation? Cite the posts."* or
+Add `--print` to see what would change without changing anything. A config file with comments is left
+alone, and the entry is printed for you to paste. Restart the app afterwards, then try:
+*"What did I save about RAG evaluation? Cite the posts."* or
 *"Import my new OmniSave saves, then give me this week's digest."*
+
+Any other MCP app: point it at `python3 /path/to/OmniSave-AI/tools/omnisave/mcp_server.py --data ~/.omnisave`
+over stdio. `./omnisave claude` prints the Claude lines without changing anything.
+
+### ChatGPT
+
+ChatGPT can't start a program on your computer, so it reaches OmniSave through OpenAI's
+[Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels): a small
+`tunnel-client` makes an outbound connection, and nothing on your computer listens on the internet.
+You need an OpenAI Platform organization with tunnel permissions, linked to your ChatGPT workspace.
+`./omnisave setup chatgpt` prints the exact commands; in short:
+
+```bash
+export CONTROL_PLANE_API_KEY="sk-..."
+tunnel-client init --sample sample_mcp_stdio_local --profile omnisave --tunnel-id YOUR_TUNNEL_ID \
+  --mcp-command "python3 /path/to/OmniSave-AI/tools/omnisave/mcp_server.py --data ~/.omnisave"
+tunnel-client run --profile omnisave
+```
+
+Then on chatgpt.com: Plugins > + > Add custom MCP server > Connection: Tunnel, with No authentication.
 
 ## The tools
 
@@ -71,11 +86,11 @@ Every filter takes the same words: `platform` (LinkedIn, Medium, Substack, Insta
 
 ## Why it's cheap on tokens
 
-A real library of about 6,000 saves holds about 19 MB of text, roughly 4.8 million tokens. OmniSave
+A library of 6,000 saves can hold about 19 MB of text, roughly 4.8 million tokens. OmniSave
 searches it on your computer with a SQLite full-text index (`index.db`, rebuilt when your data changes).
 Instead of uploading the library as a whole, the MCP server returns a capped result for each tool call:
 
-| Call (on a real library of about 6,000 saves) | Size |
+| Call (on a library of 6,000 saves) | Size |
 |-------------------------------------|------|
 | `find_passages`, 6 passages | about 250 to 1,500 tokens |
 | `search_saves`, 10 results | about 100 to 1,000 tokens |

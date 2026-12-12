@@ -10,9 +10,6 @@ services:
       - STATIC_DIR=/app/static
     volumes:
       - ./data:/app/data
-      - ./cookies.json:/app/cookies.json
-      # Persistent Browser Profile (for Playwright Sync)
-      - ./linkedin_browser_profile:/app/linkedin_browser_profile
       - ./tools/utils/optimized_saved_posts.json:/app/optimized_saved_posts.json
       # Mount source code for dev reloading (optional, mainly for backend logic)
       - ./apps/backend/src:/app/src

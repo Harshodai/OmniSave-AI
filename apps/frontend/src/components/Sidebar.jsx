@@ -144,7 +144,7 @@ function Sidebar({
             <div
               className="sidebar-item"
               onClick={async () => {
-                if (confirm('Sync new posts from LinkedIn? Uses your cookies to scrape recent items.')) {
+                if (confirm('New posts come from the OmniSave Chrome extension and ./omnisave import. Start a sync anyway?')) {
                   try {
                     await fetch('http://localhost:3000/api/v1/posts/sync', { method: 'POST' })
                     alert('Sync job started! New posts will appear shortly.')

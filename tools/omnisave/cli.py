@@ -9,7 +9,9 @@
   omnisave digest [--days 7]
   omnisave serve [--port 8765]      the library page on http://127.0.0.1:8765 (search, filters, reader)
   omnisave mcp                      run the MCP server on stdin/stdout (what Claude starts)
-  omnisave claude                   print the lines that add OmniSave to Claude Code and Claude Desktop
+  omnisave setup [APP|all] [--print] connect the MCP server to Claude Desktop, Claude Code, ChatGPT, Codex,
+                                    Cursor, VS Code, Windsurf or Gemini CLI (no APP: show what was found)
+  omnisave claude                   print the lines for Claude Code and Claude Desktop without changing anything
   omnisave demo                     fill a separate folder with a few made-up saves to try it out
   omnisave index                    rebuild the search index now (it also rebuilds itself)
 
@@ -20,7 +22,7 @@ import argparse, contextlib, io, json, os, shutil, sys, webbrowser
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
-import api, store  # noqa: E402
+import api, store, setup_clients  # noqa: E402
 
 
 def filters(p):
@@ -71,11 +73,8 @@ def serve(d, port, open_browser=True):
 
 
 def claude_config(d):
-    server = os.path.join(HERE, 'mcp_server.py')
-    py = sys.executable or 'python3'
-    env = {'OMNISAVE_DATA': d}
-    code = f'claude mcp add omnisave --scope user -e OMNISAVE_DATA="{d}" -- "{py}" "{server}"'
-    desktop = {'mcpServers': {'omnisave': {'command': py, 'args': [server], 'env': env}}}
+    code = setup_clients.quote(setup_clients.command('claude-code', d))
+    desktop = {'mcpServers': {'omnisave': setup_clients.entry(d)}}
     return code, desktop
 
 
@@ -136,6 +135,7 @@ def main(argv=None):
     s = sub.add_parser('serve'); s.add_argument('--port', type=int, default=8765); s.add_argument('--no-open', action='store_true')
     sub.add_parser('mcp')
     sub.add_parser('claude')
+    s = sub.add_parser('setup'); s.add_argument('app', nargs='?'); s.add_argument('--print', dest='dry', action='store_true')
     s = sub.add_parser('demo'); s.add_argument('--path', default=os.path.join(os.path.expanduser('~'), '.omnisave-demo'))
     sub.add_parser('index')
     a = ap.parse_args(argv)
@@ -159,11 +159,14 @@ def main(argv=None):
             print(api.weekly_digest(a.days))
         elif a.cmd == 'serve':
             serve(store.data_dir(), a.port, not a.no_open)
+        elif a.cmd == 'setup':
+            print(setup_clients.run(a.app, store.data_dir(), a.dry))
         elif a.cmd == 'claude':
             code, desktop = claude_config(store.data_dir())
             print('Claude Code (one line, in a terminal):\n  ' + code)
             print('\nClaude Desktop (Settings > Developer > Edit Config, merge into claude_desktop_config.json):')
             print(json.dumps(desktop, indent=2))
+            print('\nOr let OmniSave do it: ./omnisave setup claude-desktop (or claude-code, or all)')
             print('\nThen restart Claude and ask: "What did I save about RAG evaluation? Cite the posts."')
         elif a.cmd == 'demo':
             p = demo(os.path.expanduser(a.path))

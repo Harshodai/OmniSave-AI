@@ -172,4 +172,6 @@ def serve(inp=sys.stdin, out=sys.stdout):
 
 
 if __name__ == '__main__':
+    if '--data' in sys.argv[1:-1]:   # `mcp_server.py --data PATH`, for clients that can't set env vars
+        os.environ['OMNISAVE_DATA'] = os.path.expanduser(sys.argv[sys.argv.index('--data') + 1])
     serve()

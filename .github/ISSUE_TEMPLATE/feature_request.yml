@@ -1,0 +1,10 @@
+name: Idea
+description: A new site, tool or improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like, and what would you use it for?
+    validations:
+      required: true

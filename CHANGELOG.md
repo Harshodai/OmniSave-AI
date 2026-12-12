@@ -1,0 +1,39 @@
+# Changelog
+
+## v0.1.0 (14 December 2026): first public release
+
+OmniSave keeps your saved posts from LinkedIn, Medium, Substack, Instagram and X in one library on your
+own computer, and lets Claude answer from it with citations.
+
+**New**
+
+- MCP server with 7 tools for Claude Code and Claude Desktop: `find_passages`, `search_saves`,
+  `list_saves`, `read_save`, `library_stats`, `weekly_digest`, `import_saves`. Answers cite your saves and
+  cost a couple of thousand tokens.
+- Command line that works without Claude: `import`, `search`, `ask`, `list`, `read`, `stats`, `digest`,
+  `serve`, `demo`.
+- `omnisave setup`: one command connects the MCP server to Claude Desktop, Claude Code, Codex, Cursor,
+  VS Code, Windsurf or Gemini CLI, merging into their config files with a backup; `setup chatgpt` prints
+  the Secure MCP Tunnel steps for ChatGPT.
+- Chrome extension that collects your own saved lists from your signed-in tabs, with only the
+  `activeTab` and `scripting` permissions. No server, no passwords.
+- Library page with search, filters, a reader, notes and a reading queue, served on `127.0.0.1`.
+- Full-text search over a local SQLite index, rebuilt on its own when your saves change.
+- `./omnisave demo` with made-up saves, so you can try it before collecting anything.
+
+**Safety**
+
+- Every import is checked, merged without duplicates and rolled back if a check fails.
+- Python's standard library only. Tests run on Python 3.10 to 3.13.
+
+**Removed**
+
+- The old cookie-based LinkedIn export scripts and the self-hosted app's `cookies.json` reading.
+
+**Known limits**
+
+- The extension is installed with Load unpacked until it is on the Chrome Web Store.
+- LinkedIn and Instagram give the date a post went up, not the date you saved it. X Likes have no liked date.
+- Paywalled Medium and Substack posts keep only the preview you can see.
+- Some sites' terms, LinkedIn's among them, forbid add-ons that copy data, even your own. See
+  [extension/README.md](extension/README.md).
