@@ -11,7 +11,10 @@ own computer, and lets Claude answer from it with citations.
   `list_saves`, `read_save`, `library_stats`, `weekly_digest`, `import_saves`. Answers cite your saves and
   cost a couple of thousand tokens.
 - Command line that works without Claude: `import`, `search`, `ask`, `list`, `read`, `stats`, `digest`,
-  `serve`, `demo`, and `claude` to print the setup line.
+  `serve`, `demo`.
+- `omnisave setup`: one command connects the MCP server to Claude Desktop, Claude Code, Codex, Cursor,
+  VS Code, Windsurf or Gemini CLI, merging into their config files with a backup; `setup chatgpt` prints
+  the Secure MCP Tunnel steps for ChatGPT.
 - Chrome extension that collects your own saved lists from your signed-in tabs, with only the
   `activeTab` and `scripting` permissions. No server, no passwords.
 - Library page with search, filters, a reader, notes and a reading queue, served on `127.0.0.1`.

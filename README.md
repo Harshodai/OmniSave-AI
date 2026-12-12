@@ -13,7 +13,7 @@ searchable library that you keep, and lets Claude answer from it with citations 
 
 ![OmniSave answering a question from made-up demo saves](docs/assets/demo-ask.svg)
 
-- **With Claude:** an MCP server with 7 tools. Ask "what did I save about RAG evaluation?" and get an answer that cites your saves, for a couple of thousand tokens.
+- **With Claude, ChatGPT or any MCP app:** an MCP server with 7 tools, connected with one command. Ask "what did I save about RAG evaluation?" and get an answer that cites your saves, for a couple of thousand tokens.
 - **Without Claude:** a command line (`omnisave search`, `ask`, `list`, `digest`) and a library page you serve on your own computer.
 - **Collecting:** a small Chrome extension reads your own saved lists from your signed-in tabs and downloads a file. No server, no passwords.
 - **Nothing to install:** Python's standard library only.
@@ -23,7 +23,8 @@ searchable library that you keep, and lets Claude answer from it with citations 
 ```bash
 git clone https://github.com/Harshodai/OmniSave-AI && cd OmniSave-AI
 ./omnisave demo && OMNISAVE_DATA=~/.omnisave-demo ./omnisave ask how do I evaluate a RAG system
-./omnisave claude    # the line that adds OmniSave to Claude Code or Claude Desktop
+./omnisave setup all # connects Claude Desktop, Claude Code, Codex, Cursor, VS Code, Windsurf or Gemini CLI
+./omnisave setup chatgpt   # the steps for ChatGPT
 ```
 
 Then collect your own saves with the [Chrome extension](extension/README.md) and run `./omnisave import`.
