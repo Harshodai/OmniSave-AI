@@ -71,15 +71,68 @@ class SetupTest(unittest.TestCase):
 
     def test_missing_cli_prints_the_command(self):
         with mock.patch.object(sc.shutil, 'which', return_value=None):
-            out = sc.setup('codex', self.data, home=self.home)
+            out = sc.setup('vscode', self.data, home=self.home)
         self.assertIn('was not found on PATH', out)
-        self.assertIn('codex mcp add omnisave', out)
+        self.assertIn('code --add-mcp', out)
 
-    def test_chatgpt_steps_name_the_tunnel_and_server(self):
-        out = sc.setup('chatgpt', self.data, home=self.home)
+    def toml(self):
+        with open(sc.codex_config(self.home), encoding='utf-8') as f:
+            text = f.read()
+        try:
+            import tomllib
+        except ImportError:  # Python 3.10
+            return text, None
+        return text, tomllib.loads(text)
+
+    def test_codex_without_its_cli_writes_its_config_and_keeps_the_rest(self):
+        path = sc.codex_config(self.home)
+        os.makedirs(os.path.dirname(path))
+        with open(path, 'w') as f:
+            f.write('model = "gpt-x"\n\n[mcp_servers.other]\ncommand = "x"\n')
+        with mock.patch.object(sc.shutil, 'which', return_value=None):
+            out = sc.setup('codex', self.data, home=self.home)
+        self.assertIn('Added OmniSave', out)
+        self.assertIn('ChatGPT desktop app', out)
+        text, cfg = self.toml()
+        self.assertIn('[mcp_servers.other]', text)
+        if cfg:
+            self.assertEqual(cfg['model'], 'gpt-x')
+            self.assertEqual(cfg['mcp_servers']['omnisave']['args'][1:], ['--data', self.data])
+        self.assertTrue(os.path.exists(path + '.bak'))
+        with mock.patch.object(sc.shutil, 'which', return_value=None):
+            self.assertIn('Already set up', sc.setup('codex', self.data, home=self.home))
+            other = os.path.join(self.home, 'lib two')
+            self.assertIn('Updated OmniSave', sc.setup('codex', other, home=self.home))
+        text, cfg = self.toml()
+        self.assertEqual(text.count('[mcp_servers.omnisave]'), 1)
+        if cfg:
+            self.assertEqual(cfg['mcp_servers']['omnisave']['args'][-1], other)
+            self.assertEqual(cfg['mcp_servers']['other'], {'command': 'x'})
+
+    def test_chatgpt_sets_up_codex_and_names_the_tunnel(self):
+        with mock.patch.object(sc.shutil, 'which', return_value=None):
+            out = sc.setup('chatgpt', self.data, home=self.home)
+        self.assertIn('Free, Go, Plus or Pro', out)
+        self.assertIn('ChatGPT desktop app', out)
+        self.assertTrue(os.path.exists(sc.codex_config(self.home)))
         self.assertIn('tunnel-client init', out)
         self.assertIn('mcp_server.py', out)
         self.assertIn('No authentication', out)
+
+    def test_launcher_refuses_old_python_with_a_clear_message(self):
+        with open(os.path.join(ROOT, 'omnisave'), encoding='utf-8') as f:
+            src = f.read()
+        fake = mock.MagicMock()
+        fake.version_info = (3, 9, 6)
+        fake.executable = '/usr/bin/python3'
+        fake.argv = ['omnisave', 'setup']
+        fake.exit.side_effect = SystemExit
+        with self.assertRaises(SystemExit):
+            exec(compile(src.replace('import os, runpy, sys', 'import os, runpy'), 'omnisave', 'exec'),
+                 {'sys': fake, '__file__': os.path.join(ROOT, 'omnisave')})
+        msg = fake.exit.call_args[0][0]
+        self.assertIn('Python 3.10 or newer', msg)
+        self.assertIn('3.9', msg)
 
     def test_overview_and_unknown_app(self):
         self.assertIn('./omnisave setup all', sc.run(None, self.data, home=self.home))

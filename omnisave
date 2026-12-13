@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
 """OmniSave command line. Run `./omnisave --help` (or `python3 omnisave --help` on Windows)."""
 import os, runpy, sys
+if sys.version_info < (3, 10):
+    sys.exit('OmniSave needs Python 3.10 or newer, and this is Python %d.%d (%s).\n'
+             'Install a newer one from https://www.python.org/downloads/ or with `brew install python`,\n'
+             'then run it with that Python, for example: python3.12 omnisave %s'
+             % (sys.version_info[0], sys.version_info[1], sys.executable, ' '.join(sys.argv[1:])))
 sys.argv[0] = 'omnisave'
 runpy.run_path(os.path.join(os.path.dirname(os.path.realpath(__file__)), 'tools', 'omnisave', 'cli.py'), run_name='__main__')
