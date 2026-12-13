@@ -8,13 +8,20 @@ Standard library only: no pip install. Data comes from OMNISAVE_DATA (default ~/
 The tools return short, capped text with numbered, linked sources, so the model reads a few
 hundred tokens per question instead of the library. Logs go to stderr, never stdout.
 """
-import json, os, sys, traceback
+import base64, gzip, hashlib, json, os, sys, threading, traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import api  # noqa: E402
 
 NAME, VERSION = 'omnisave', '0.1.0'
+ROOT = os.path.dirname(os.path.dirname(HERE))
+UI_EXT = 'io.modelcontextprotocol/ui'          # MCP Apps: the library page inside the chat
+UI_URI, UI_MIME = 'ui://omnisave/library', 'text/html;profile=mcp-app'
+UI_META = {'csp': {'resourceDomains': ['https://fonts.googleapis.com', 'https://fonts.gstatic.com']},
+           'prefersBorder': False}
+PAGE_FILES = ('meta.json', 'library.json', 'semantic.json', 'fulltext.json', 'posts.json')
+PART = 100_000   # characters of base64 per library_file call, under hosts' ~150,000-character result limits
 PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 
 INSTRUCTIONS = (
@@ -35,6 +42,103 @@ FILTERS = {
     'topic': {'type': 'string', 'description': 'A topic label, such as "AI agents", "Data engineering", "Career & interviews".'},
 }
 RO = {'readOnlyHint': True, 'openWorldHint': False}
+
+
+# ---------- The library page inside the chat (MCP Apps) ----------
+# The same page as the Claude artifact and `omnisave serve`: apps/omnisave-web/index.html with
+# apps/omnisave-web/mcp-app.js in front, which reads the data files through library_file.
+_SITE = {'sig': None, 'dir': None, 'files': {}}
+_LOCK = threading.Lock()
+
+
+def _data_sig(d):
+    try:
+        return max((os.path.getmtime(os.path.join(d, f)) for f in os.listdir(d)
+                    if f.endswith(('.json', '.csv')) and os.path.isfile(os.path.join(d, f))), default=0)
+    except OSError:
+        return None
+
+
+def _site():
+    """DATA/site, rebuilt when the library changed since it was last built."""
+    d = api.store.data_dir()
+    sig = _data_sig(d)
+    with _LOCK:
+        if _SITE['dir'] is None or sig != _SITE['sig'] or not os.path.isdir(_SITE['dir']):
+            import cli
+            _SITE['dir'], _SITE['sig'], _SITE['files'] = cli.build_site(d), sig, {}
+        return _SITE['dir']
+
+
+def page_html():
+    """The library page as an MCP Apps resource: the bridge first, then the page unchanged."""
+    web = os.path.join(ROOT, 'apps', 'omnisave-web')
+    with open(os.path.join(web, 'index.html'), encoding='utf-8') as f:
+        page = f.read()
+    with open(os.path.join(web, 'mcp-app.js'), encoding='utf-8') as f:
+        bridge = f.read()
+    return '<!DOCTYPE html>\n<meta charset="utf-8">\n<script>\n' + bridge.replace('</script', '<\\/script') + '\n</script>\n' + page
+
+
+def open_library(query=''):
+    stats = api.library_stats()
+    first = stats.split('\n', 1)[0]
+    say = ('Showing the OmniSave library page here, where this app can show it: search, filters, '
+           'the reader and Ask, on this computer.')
+    if query:
+        say += f' It opens with a search for "{query}".'
+    return (say + '\nIf no page appears, this app shows tool results as text only: use find_passages or '
+            'search_saves, or open the page in a browser with ./omnisave serve.\n' + first)
+
+
+def library_file(name, part=0, version=''):
+    """One part of a page data file, gzipped and base64'd, for the page's own loader."""
+    if name not in PAGE_FILES:
+        raise ValueError(f'name must be one of {", ".join(PAGE_FILES)}')
+    part = int(part)
+    site = _site() if part == 0 else (_SITE['dir'] or _site())
+    path = os.path.join(site, name)
+    if not os.path.exists(path):
+        raise ValueError(f'{name} is not in this library yet')
+    key = (name, os.path.getmtime(path), os.path.getsize(path))
+    with _LOCK:
+        got = _SITE['files'].get(name)
+        if not got or got[0] != key:
+            with open(path, 'rb') as f:
+                blob = base64.b64encode(gzip.compress(f.read(), 6, mtime=0)).decode('ascii')
+            got = _SITE['files'][name] = (key, blob, hashlib.sha256(blob.encode()).hexdigest()[:16])
+    _, blob, ver = got
+    parts = max(1, -(-len(blob) // PART))
+    if version and version != ver:
+        raise ValueError('the library changed while the page was loading it; reopen the page')
+    if not 0 <= part < parts:
+        raise ValueError(f'part must be 0 to {parts - 1}')
+    return json.dumps({'name': name, 'part': part, 'parts': parts, 'version': ver,
+                       'data': blob[part * PART:(part + 1) * PART]})
+
+
+APP_TOOLS = [
+    {'name': 'open_library',
+     'title': 'Open my library',
+     'description': 'Shows the OmniSave library page in the chat, where the app can show pages: every save with '
+                    'search, filters, the reader and Ask. Use it when the user asks to open, show or browse their '
+                    'library or saves. To answer a question, use find_passages instead.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'query': {'type': 'string', 'description': 'Optional words to search for when the page opens.'}}},
+     'annotations': RO,
+     '_meta': {'ui': {'resourceUri': UI_URI}, 'ui/resourceUri': UI_URI, 'openai/outputTemplate': UI_URI},
+     'fn': open_library},
+    {'name': 'library_file',
+     'title': 'Library page data (used by the page itself)',
+     'description': 'Used only by the OmniSave library page to load its data in parts. Never call it to answer a question.',
+     'inputSchema': {'type': 'object', 'required': ['name'], 'properties': {
+         'name': {'type': 'string', 'enum': list(PAGE_FILES)},
+         'part': {'type': 'integer', 'minimum': 0, 'default': 0},
+         'version': {'type': 'string'}}},
+     'annotations': RO,
+     '_meta': {'ui': {'visibility': ['app']}},
+     'fn': library_file},
+]
 
 TOOLS = [
     {'name': 'find_passages',
@@ -96,7 +200,8 @@ TOOLS = [
      'annotations': {'readOnlyHint': False, 'destructiveHint': False, 'idempotentHint': True, 'openWorldHint': False},
      'fn': api.import_saves},
 ]
-BY_NAME = {t['name']: t for t in TOOLS}
+BY_NAME = {t['name']: t for t in TOOLS + APP_TOOLS}
+CLIENT = {'ui': False}
 
 
 def log(*a):
@@ -110,14 +215,20 @@ def handle(msg):
         return None
     if method == 'initialize':
         asked = params.get('protocolVersion')
+        caps = params.get('capabilities') or {}
+        CLIENT['ui'] = UI_EXT in ((caps.get('extensions') or {}) if isinstance(caps, dict) else {})
         return {'protocolVersion': asked if asked in PROTOCOLS else PROTOCOLS[0],
-                'capabilities': {'tools': {'listChanged': False}},
+                'capabilities': {'tools': {'listChanged': False}, 'resources': {'listChanged': False},
+                                 'extensions': {UI_EXT: {}}},
                 'serverInfo': {'name': NAME, 'title': 'OmniSave', 'version': VERSION},
                 'instructions': INSTRUCTIONS}
     if method == 'ping':
         return {}
     if method == 'tools/list':
-        return {'tools': [{k: v for k, v in t.items() if k != 'fn'} for t in TOOLS]}
+        # the page's two tools only for clients that say they can show pages (MCP Apps), so text-only
+        # clients keep the seven tools and their small token cost
+        shown = TOOLS + (APP_TOOLS if CLIENT['ui'] else [])
+        return {'tools': [{k: v for k, v in t.items() if k != 'fn'} for t in shown]}
     if method == 'tools/call':
         t = BY_NAME.get(params.get('name'))
         if t is None:
@@ -126,11 +237,24 @@ def handle(msg):
         allowed = set(t['inputSchema']['properties'])
         try:
             text = t['fn'](**{k: v for k, v in args.items() if k in allowed and v not in (None, '')})
-            return {'content': [{'type': 'text', 'text': text}], 'isError': False}
+            out = {'content': [{'type': 'text', 'text': text}], 'isError': False}
+            if t['name'] == 'open_library':
+                out['structuredContent'] = {'query': args.get('query') or ''}
+            return out
         except (ValueError, TypeError) as e:
             return {'content': [{'type': 'text', 'text': f'Could not run {t["name"]}: {e}'}], 'isError': True}
-    if method in ('resources/list', 'prompts/list'):
-        return {method.split('/')[0]: []}
+    if method == 'resources/list':
+        return {'resources': [{'uri': UI_URI, 'name': 'library', 'title': 'OmniSave library',
+                               'description': 'The library page: search, filters, the reader and Ask.',
+                               'mimeType': UI_MIME, '_meta': {'ui': UI_META}}]}
+    if method == 'resources/templates/list':
+        return {'resourceTemplates': []}
+    if method == 'resources/read':
+        if params.get('uri') != UI_URI:
+            raise RpcError(-32002, f"Resource not found: {params.get('uri')}")
+        return {'contents': [{'uri': UI_URI, 'mimeType': UI_MIME, 'text': page_html(), '_meta': {'ui': UI_META}}]}
+    if method == 'prompts/list':
+        return {'prompts': []}
     raise RpcError(-32601, f'Method not found: {method}')
 
 
