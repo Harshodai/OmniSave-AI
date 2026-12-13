@@ -30,9 +30,14 @@ jobs:
         run: python3 -m unittest discover -s tests -p "test_omnisave_*.py" -v
       - name: Retrieval benchmark
         run: ./omnisave eval | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Library page inside a chat, against the official MCP Apps host code
+        run: |
+          cd tests/js && npm ci --ignore-scripts --no-audit --no-fund
+          node mcp_app_host.test.mjs
       - name: Collector and page scripts parse
         run: |
           node --check tools/omnisave/sync/collect.js
+          node --check apps/omnisave-web/mcp-app.js
           node --check extension/popup.js
           python3 - <<'PY'
           import re, subprocess, tempfile, os

@@ -1,0 +1,11 @@
+{
+  "name": "omnisave-js-tests",
+  "private": true,
+  "description": "Test-only: checks the library page inside a chat against the official MCP Apps host code.",
+  "type": "module",
+  "scripts": { "test": "node mcp_app_host.test.mjs" },
+  "dependencies": {
+    "@modelcontextprotocol/client": "2.5.0",
+    "@modelcontextprotocol/ext-apps": "2.0.4"
+  }
+}

@@ -244,3 +244,6 @@ data/omnisave/digests/
 
 # OmniSave browser extension manifest
 !extension/manifest.json
+
+# test-only Node packages
+tests/js/node_modules/

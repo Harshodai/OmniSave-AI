@@ -100,6 +100,27 @@ Then on chatgpt.com: Plugins > + > Add custom MCP server > Connection: Tunnel, w
 Every filter takes the same words: `platform` (LinkedIn, Medium, Substack, Instagram, X), `since` and `until`
 (`2026-11-30`, `2026-11` or `2026`), `days` (7 = this week), `author`, `topic`.
 
+## The library page inside the chat (MCP Apps)
+
+Apps that show [MCP Apps](https://modelcontextprotocol.io/seps/1865-mcp-apps-interactive-user-interfaces-for-mcp)
+say so when they connect (the `io.modelcontextprotocol/ui` extension). For them the server adds two tools and one
+resource; every other app keeps the seven tools above and their small token cost.
+
+| Part | What it is |
+|------|------------|
+| `open_library` | Opens the library page in the chat, optionally with a search. Its `_meta.ui.resourceUri` points at the page |
+| `ui://omnisave/library` | `apps/omnisave-web/index.html`, the same page as the Claude artifact and `./omnisave serve`, with `apps/omnisave-web/mcp-app.js` in front |
+| `library_file` | App-only (`visibility: ["app"]`), so the model never sees it. The page loads its data files through it, gzipped, in parts of 100,000 characters |
+
+`mcp-app.js` speaks the MCP Apps bridge (protocol `2026-01-26`) and gives the page what it gets elsewhere: its data
+files, answers through the host's `sampling/createMessage` where offered (otherwise Ask puts the question in the
+chat with `ui/message`), Save as file through `ui/download-file`, links through `ui/open-link`, the host's light or
+dark theme, and a height that follows the page. The page makes no network requests; the only outside domain it
+names is Google Fonts, declared in the resource's CSP.
+
+`tests/js/mcp_app_host.test.mjs` runs the real server and the page's bridge against the official host code
+(`AppBridge` from `@modelcontextprotocol/ext-apps`); CI runs it on every push.
+
 ## Why it's cheap on tokens
 
 A library of 6,000 saves can hold about 19 MB of text, roughly 4.8 million tokens. OmniSave

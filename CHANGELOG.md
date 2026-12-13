@@ -7,6 +7,9 @@ own computer, and lets Claude answer from it with citations.
 
 **New**
 
+- The library page inside the chat: in apps that show MCP Apps, such as Claude Desktop, `open_library` shows
+  the same page as the browser (`./omnisave serve`), loading its data through an app-only tool. Other apps
+  keep the 7 tools.
 - MCP server with 7 tools for Claude Code and Claude Desktop: `find_passages`, `search_saves`,
   `list_saves`, `read_save`, `library_stats`, `weekly_digest`, `import_saves`. Answers cite your saves and
   cost a couple of thousand tokens.

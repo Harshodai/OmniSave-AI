@@ -26,6 +26,22 @@ git clone https://github.com/Harshodai/OmniSave-AI && cd OmniSave-AI
 
 Then ask your app: *"What did I save about RAG evaluation? Cite the posts."*
 
+### The same library page, inside the chat
+
+Ask Claude Desktop *"Open my OmniSave library"* and the library page opens in the chat: the same page as
+`./omnisave serve` in a browser, with search, filters, the reader, Up next and Ask. It uses
+[MCP Apps](https://modelcontextprotocol.io/seps/1865-mcp-apps-interactive-user-interfaces-for-mcp), the open
+standard for pages inside AI chats, and reads your library through OmniSave's own tool, so nothing goes online.
+
+| Where you open it | The library page | Ask |
+|---|---|---|
+| **Claude Desktop** | Inside the chat | The page sends your question to the chat, and Claude answers with cited passages |
+| **Your browser** (`./omnisave serve`) | Full page | Answers from a local model with `--model llama3.2:3b`, otherwise the best passages |
+| **ChatGPT** through the Secure MCP Tunnel | Inside the chat where ChatGPT shows MCP Apps (not tried yet) | Same as Claude |
+| **Apps that show text only** (Codex, Claude Code, Cursor) | `./omnisave serve` in a browser | Cited answers in the chat |
+
+Your Done, Later and notes marks stay in each place you use (the page keeps them in that app's or browser's storage).
+
 | Your app | Command | What it does |
 |---|---|---|
 | **Claude Desktop** | `./omnisave setup claude-desktop` | Adds OmniSave to `claude_desktop_config.json`, keeps your other servers, saves a `.bak` |
