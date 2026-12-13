@@ -12,7 +12,70 @@
 You save posts on five apps and find none of them again. OmniSave pulls your own saved lists into one
 searchable library that you keep, and answers from it with citations instead of guessing.
 
-![OmniSave answering a question from made-up demo saves](docs/assets/demo-ask.svg)
+![OmniSave in a terminal: setting up Claude Desktop and ChatGPT, then a cited answer, on made-up demo saves](docs/assets/demo-terminal.gif)
+
+## Use it in Claude or ChatGPT
+
+Three commands, then restart your app. You need Python 3.10+ and git.
+
+```bash
+git clone https://github.com/Harshodai/OmniSave-AI && cd OmniSave-AI
+./omnisave demo && export OMNISAVE_DATA=~/.omnisave-demo   # optional: 5 made-up saves to try first
+./omnisave setup claude-desktop                             # or: claude-code, chatgpt, cursor, vscode, all
+```
+
+Then ask your app: *"What did I save about RAG evaluation? Cite the posts."*
+
+| Your app | Command | What it does |
+|---|---|---|
+| **Claude Desktop** | `./omnisave setup claude-desktop` | Adds OmniSave to `claude_desktop_config.json`, keeps your other servers, saves a `.bak` |
+| **Claude Code** | `./omnisave setup claude-code` | Runs `claude mcp add omnisave --scope user ...` |
+| **ChatGPT desktop app** (Free, Go, Plus, Pro) | `./omnisave setup chatgpt` | Adds OmniSave to Codex's `~/.codex/config.toml`, which the ChatGPT desktop app, the Codex CLI and the Codex IDE extension all read. Ask Codex about your saves |
+| **ChatGPT Business, Enterprise, Edu** (chatgpt.com) | `./omnisave setup chatgpt` | Also prints the steps for OpenAI's Secure MCP Tunnel, which needs an OpenAI Platform organization and your workspace admin's permission |
+| **Codex, Cursor, VS Code, Windsurf, Gemini CLI** | `./omnisave setup APP` | Uses each app's own command or config file |
+
+`./omnisave setup` alone shows which apps it found; `--print` shows a change before making it. chatgpt.com in a
+browser can't start a program on your computer, so on a personal plan use the ChatGPT desktop app's Codex, or
+Claude. After you collect your own saves, run setup again without `OMNISAVE_DATA`.
+
+<details>
+<summary><b>Rather edit the config yourself?</b></summary>
+
+Use the full path of a Python 3.10+ (`which python3`), because desktop apps don't read your shell's `PATH`.
+
+**Claude Desktop**: `~/Library/Application Support/Claude/claude_desktop_config.json` on a Mac,
+`%APPDATA%\Claude\claude_desktop_config.json` on Windows:
+
+```json
+{
+  "mcpServers": {
+    "omnisave": {
+      "command": "/opt/homebrew/bin/python3",
+      "args": ["/path/to/OmniSave-AI/tools/omnisave/mcp_server.py", "--data", "/Users/you/.omnisave"]
+    }
+  }
+}
+```
+
+**Claude Code**:
+
+```bash
+claude mcp add omnisave --scope user -- python3 /path/to/OmniSave-AI/tools/omnisave/mcp_server.py --data ~/.omnisave
+```
+
+**ChatGPT desktop app and Codex**: `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.omnisave]
+command = "/opt/homebrew/bin/python3"
+args = ["/path/to/OmniSave-AI/tools/omnisave/mcp_server.py", "--data", "/Users/you/.omnisave"]
+```
+
+**Any other MCP app**: run `python3 tools/omnisave/mcp_server.py --data ~/.omnisave` over stdio.
+More in [docs/MCP.md](docs/MCP.md).
+
+</details>
+
 
 ## What it does
 
@@ -26,43 +89,19 @@ searchable library that you keep, and answers from it with citations instead of 
 | **Measured** | `./omnisave eval`: 98% Recall@3 on a labelled set, about 1 ms per search, run in CI on every change |
 | **Nothing to install** | Python's standard library only. SQLite FTS5 does the search |
 
-## Try it in a minute
+## Try it without any AI app
 
 You need Python 3.10 or newer (`python3 --version`; on a Mac, `brew install python` or python.org) and git.
 
 ```bash
-git clone https://github.com/Harshodai/OmniSave-AI && cd OmniSave-AI
 ./omnisave demo                     # 5 made-up saves in ~/.omnisave-demo
 OMNISAVE_DATA=~/.omnisave-demo ./omnisave ask how do I evaluate a RAG system
 ```
 
+![OmniSave answering a question from made-up demo saves](docs/assets/demo-ask.svg)
+
 Then collect your own saves with the [Chrome extension](extension/README.md) and run `./omnisave import`.
 On Windows, type `python omnisave` where this page says `./omnisave`.
-
-## Use it from Claude or ChatGPT
-
-```bash
-./omnisave setup                    # shows which AI apps it found on this computer
-./omnisave setup claude-desktop     # or claude-code, chatgpt, codex, cursor, vscode, windsurf, gemini, or all
-```
-
-Restart the app and ask: *"What did I save about RAG evaluation? Cite the posts."*
-
-| App | What `./omnisave setup APP` does |
-|---|---|
-| Claude Desktop | Adds OmniSave to `claude_desktop_config.json`, keeps your other servers, saves a `.bak` |
-| Claude Code | Runs `claude mcp add omnisave --scope user ...` |
-| ChatGPT desktop app (Free, Go, Plus, Pro) | Adds OmniSave to Codex's `~/.codex/config.toml`, which the ChatGPT desktop app, the Codex CLI and the Codex IDE extension all read. Ask Codex about your saves |
-| ChatGPT Business, Enterprise, Edu (chatgpt.com) | Also prints the steps for OpenAI's Secure MCP Tunnel, which needs an OpenAI Platform organization and your workspace admin's permission |
-| Codex, Cursor, VS Code, Windsurf, Gemini CLI | Uses each app's own command or config file |
-
-chatgpt.com in a browser can't start a program on your computer, so on a personal plan use the ChatGPT
-desktop app's Codex, or Claude. To try it in your AI app before you collect anything, point it at the demo:
-`OMNISAVE_DATA=~/.omnisave-demo ./omnisave setup claude-desktop`, and run setup again without it after
-your first import.
-
-Add `--print` to see the change first. Any other MCP app: run
-`python3 tools/omnisave/mcp_server.py --data ~/.omnisave` over stdio. Details: [docs/MCP.md](docs/MCP.md).
 
 ## Fully local, with a small model
 
@@ -116,6 +155,12 @@ search, and the place where help is most welcome. Measure your own library with
 | Works offline, data stays on your computer | Yes | No |
 | Claude or ChatGPT answers from your saves, with citations | Yes, through MCP | No |
 | Survives a post being deleted or an account closing | Yes, you keep a copy | No |
+
+## Star history
+
+<a href="https://star-history.com/#Harshodai/OmniSave-AI&Date">
+  <img alt="Star history of Harshodai/OmniSave-AI" src="https://api.star-history.com/image?repos=Harshodai/OmniSave-AI&type=Date" width="600">
+</a>
 
 Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Changes: [CHANGELOG.md](CHANGELOG.md).
 
