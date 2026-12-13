@@ -136,7 +136,10 @@ def serve(d, port, open_browser=True, model=None):
     url = f'http://127.0.0.1:{port}/'
     print(f'OmniSave library: {url}  (only this computer can open it; Ctrl+C stops it)')
     if open_browser:
-        webbrowser.open(url)
+        try:
+            webbrowser.open(url)
+        except Exception as e:   # no browser, or the system's opener failed: the page still works at the link
+            print(f'Could not open a browser ({e}); open the link above yourself.')
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

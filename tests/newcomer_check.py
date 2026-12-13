@@ -173,7 +173,7 @@ def main():
 
         step('./omnisave serve: the library page in a browser')
         port = free_port()
-        srv = subprocess.Popen(CLI + ['serve', '--port', str(port)], env=env, stdout=subprocess.PIPE,
+        srv = subprocess.Popen(CLI + ['serve', '--port', str(port), '--no-open'], env=env, stdout=subprocess.PIPE,
                                stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
         try:
             for _ in range(50):
@@ -183,6 +183,8 @@ def main():
                 except OSError:
                     time.sleep(0.2)
             else:
+                srv.kill()
+                print(srv.communicate()[0])
                 sys.exit('FAILED: serve never answered')
             lib = json.loads(urllib.request.urlopen(f'http://127.0.0.1:{port}/library.json', timeout=5).read())
             assert '<title>OmniSave AI</title>' in page[:300] and len(json.dumps(lib)) > 100
