@@ -25,9 +25,10 @@ OMNISAVE_DATA=~/.omnisave-demo ./omnisave search rag
 ```bash
 python3 -m unittest discover -s tests -p "test_omnisave_*.py"
 node --check tools/omnisave/sync/collect.js && node --check extension/popup.js
+python3 tests/newcomer_check.py      # the README, step by step, in an empty home folder
 ```
 
-CI runs the same on Python 3.10 to 3.13. Add a test for any change in behaviour.
+CI runs the same on Python 3.10 to 3.13, and the newcomer check on macOS, Windows and Linux. Add a test for any change in behaviour.
 
 ## When a site changes
 

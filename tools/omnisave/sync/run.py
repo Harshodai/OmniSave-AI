@@ -64,7 +64,7 @@ def sites(d):
     if not os.path.exists(path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         merge.save(path, SITES)
-    out = json.load(open(path))
+    out = json.load(open(path, encoding='utf-8'))
     return {p: out.get(p) or SITES[p] for p in SITES}
 
 

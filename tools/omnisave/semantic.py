@@ -121,7 +121,7 @@ def main(argv=None):
     table, _ = build(a.data, a.dims, a.terms)
     os.makedirs(a.out, exist_ok=True)
     p = os.path.join(a.out, 'semantic.json')
-    with open(p, 'w') as fh:
+    with open(p, 'w', encoding='utf-8') as fh:
         json.dump(table, fh, separators=(',', ':'))
     print(p, len(table['terms']), 'terms,', table['docs'], 'passages,', os.path.getsize(p), 'bytes')
 

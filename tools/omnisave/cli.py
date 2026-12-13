@@ -136,7 +136,10 @@ def serve(d, port, open_browser=True, model=None):
     url = f'http://127.0.0.1:{port}/'
     print(f'OmniSave library: {url}  (only this computer can open it; Ctrl+C stops it)')
     if open_browser:
-        webbrowser.open(url)
+        try:
+            webbrowser.open(url)
+        except Exception as e:   # no browser, or the system's opener failed: the page still works at the link
+            print(f'Could not open a browser ({e}); open the link above yourself.')
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
@@ -177,10 +180,10 @@ def demo(path):
         by.setdefault(p, []).append(r)
         (posts if p in store.POSTS else full)[store.rec_key(r)] = text
     for p in store.PLATFORMS:
-        with open(os.path.join(path, store.FILES[p] + '.json'), 'w') as fh:
+        with open(os.path.join(path, store.FILES[p] + '.json'), 'w', encoding='utf-8') as fh:
             json.dump(by.get(p, []), fh)
     for name, obj in (('posts.json', posts), ('fulltext.json', full), ('firstseen.json', first), ('meta.json', {'collected': today})):
-        with open(os.path.join(path, name), 'w') as fh:
+        with open(os.path.join(path, name), 'w', encoding='utf-8') as fh:
             json.dump(obj, fh)
     import combine
     combine.D, combine.PDIR = path, path

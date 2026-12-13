@@ -51,7 +51,7 @@ def pdir(d):
 
 def load(path, default):
     try:
-        with open(path) as fh:
+        with open(path, encoding='utf-8') as fh:
             return json.load(fh)
     except FileNotFoundError:
         return default
@@ -59,7 +59,7 @@ def load(path, default):
 
 def save(path, obj):
     tmp = path + '.tmp'
-    with open(tmp, 'w') as fh:
+    with open(tmp, 'w', encoding='utf-8') as fh:
         json.dump(obj, fh, ensure_ascii=False, separators=(',', ':'))
     os.replace(tmp, path)
 

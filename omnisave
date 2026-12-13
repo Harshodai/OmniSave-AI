@@ -7,4 +7,11 @@ if sys.version_info < (3, 10):
              'then run it with that Python, for example: python3.12 omnisave %s'
              % (sys.version_info[0], sys.version_info[1], sys.executable, ' '.join(sys.argv[1:])))
 sys.argv[0] = 'omnisave'
+# Saves hold emoji and symbols. On Windows a pipe or an old console uses a code page that can't show them;
+# print what it can rather than stop. (The MCP server switches its own pipes to UTF-8.)
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(errors='replace')
+    except (AttributeError, ValueError):
+        pass
 runpy.run_path(os.path.join(os.path.dirname(os.path.realpath(__file__)), 'tools', 'omnisave', 'cli.py'), run_name='__main__')
