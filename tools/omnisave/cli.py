@@ -177,10 +177,10 @@ def demo(path):
         by.setdefault(p, []).append(r)
         (posts if p in store.POSTS else full)[store.rec_key(r)] = text
     for p in store.PLATFORMS:
-        with open(os.path.join(path, store.FILES[p] + '.json'), 'w') as fh:
+        with open(os.path.join(path, store.FILES[p] + '.json'), 'w', encoding='utf-8') as fh:
             json.dump(by.get(p, []), fh)
     for name, obj in (('posts.json', posts), ('fulltext.json', full), ('firstseen.json', first), ('meta.json', {'collected': today})):
-        with open(os.path.join(path, name), 'w') as fh:
+        with open(os.path.join(path, name), 'w', encoding='utf-8') as fh:
             json.dump(obj, fh)
     import combine
     combine.D, combine.PDIR = path, path

@@ -34,7 +34,8 @@ class Server:
 
     def __init__(self, entry, home):
         env = {'SYSTEMROOT': os.environ.get('SYSTEMROOT', '')} if WIN else {}
-        env.update({'HOME': home, 'USERPROFILE': home})
+        env.update({'HOME': home, 'USERPROFILE': home, 'PYTHONWARNDEFAULTENCODING': '1',
+                    'PYTHONWARNINGS': 'error::EncodingWarning'})
         self.p = subprocess.Popen([entry['command']] + entry['args'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   stderr=subprocess.PIPE, env=env, text=True, encoding='utf-8')
         self.n = 0
@@ -108,6 +109,9 @@ def main():
     home = tempfile.mkdtemp(prefix='omnisave-newcomer-')
     env = {k: v for k, v in os.environ.items() if not k.startswith('OMNISAVE')}
     env.update({'HOME': home, 'USERPROFILE': home, 'APPDATA': os.path.join(home, 'AppData', 'Roaming')})
+    # Windows opens files in its old code page unless told UTF-8, and Mac and Linux don't. Make every file
+    # opened without an encoding an error here too, so that mistake shows up on every system.
+    env.update({'PYTHONWARNDEFAULTENCODING': '1', 'PYTHONWARNINGS': 'error::EncodingWarning'})
     os.makedirs(env['APPDATA'])
     # Pretend the apps are installed, so `setup` finds them (Claude Desktop's folder, Codex's folder).
     claude_dir = (os.path.join(home, 'Library', 'Application Support', 'Claude') if sys.platform == 'darwin'

@@ -224,7 +224,7 @@ def import_saves(paths=None, backfill=False):
         led = store.load(_ledger(d), {})
         for p in paths:
             led[_sha(p)] = {'file': os.path.basename(p), 'at': date.today().isoformat()}
-        with open(_ledger(d), 'w') as fh:
+        with open(_ledger(d), 'w', encoding='utf-8') as fh:
             json.dump(led, fh)
         lines.insert(0, f'Imported {len(paths)} file(s) into {d}:')
     elif code == 2:

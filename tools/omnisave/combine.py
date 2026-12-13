@@ -39,7 +39,7 @@ def main(out):
   for p in ['linkedin','medium','substack','instagram','x']:
       f=os.path.join(PDIR,p+'.json')
       if not os.path.exists(f): print('missing',p); continue
-      rs=json.load(open(f)); print(p,len(rs)); recs+=rs
+      rs=json.load(open(f, encoding='utf-8')); print(p,len(rs)); recs+=rs
   for r in recs:
       for k in r:
           if isinstance(r[k],str): r[k]=r[k].replace('\ufffd','').strip()
@@ -48,24 +48,24 @@ def main(out):
   recs=[r for r in recs if r['title'] or r['url']]
   from collections import Counter
   print(Counter(r['topic'] for r in recs).most_common())
-  json.dump(recs,open(os.path.join(D,'library.json'),'w'),ensure_ascii=False)
-  with open(os.path.join(D,'library.csv'),'w',newline='') as fh:
+  json.dump(recs,open(os.path.join(D,'library.json'),'w',encoding='utf-8'),ensure_ascii=False)
+  with open(os.path.join(D,'library.csv'),'w',newline='',encoding='utf-8') as fh:
       w=csv.DictWriter(fh,fieldnames=['platform','title','gist','author','source','url','published','saved','topic']); w.writeheader(); w.writerows(recs)
   # compact for the page: one array per record
   keys=['platform','title','gist','author','source','url','published','saved','topic']
   P={'LinkedIn':0,'Medium':1,'Substack':2,'Instagram':3,'X':4}
   os.makedirs(out,exist_ok=True)
-  with open(os.path.join(out,'library.json'),'w') as fh:
+  with open(os.path.join(out,'library.json'),'w',encoding='utf-8') as fh:
       fh.write('[\n'+',\n'.join(json.dumps([r[k] for k in keys],ensure_ascii=False) for r in recs)+'\n]')
   # the page's header shows the day of the latest sync; merge.py records it in meta.json
   meta=load_meta(D)
-  with open(os.path.join(out,'meta.json'),'w') as fh: json.dump(meta,fh)
+  with open(os.path.join(out,'meta.json'),'w',encoding='utf-8') as fh: json.dump(meta,fh)
   print('total',len(recs),'collected',meta['collected'])
 
 def load_meta(d):
   """The latest sync date from d/meta.json; today if no sync has been recorded yet."""
   try:
-    m=json.load(open(os.path.join(d,'meta.json')))
+    m=json.load(open(os.path.join(d,'meta.json'), encoding='utf-8'))
     if re.fullmatch(r'\d{4}-\d{2}-\d{2}',str(m.get('collected',''))): return {'collected':m['collected']}
   except (OSError,ValueError,AttributeError): pass
   import datetime

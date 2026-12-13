@@ -8,8 +8,8 @@ own computer, and lets Claude answer from it with citations.
 **New**
 
 - Checked as a new user on macOS, Windows and Linux: CI follows the README step by step in an empty home
-  folder (`tests/newcomer_check.py`). On Windows the MCP server now reads and writes UTF-8, so a save with
-  an emoji or symbol no longer stops it.
+  folder (`tests/newcomer_check.py`). On Windows the MCP server and every file OmniSave reads or writes now
+  use UTF-8, so a save with an emoji or symbol no longer stops the server or `import`.
 - The library page inside the chat: in apps that show MCP Apps, such as Claude Desktop, `open_library` shows
   the same page as the browser (`./omnisave serve`), loading its data through an app-only tool. Other apps
   keep the 7 tools.
