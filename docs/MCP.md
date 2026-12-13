@@ -38,8 +38,8 @@ git clone https://github.com/Harshodai/OmniSave-AI && cd OmniSave-AI
 |-----|---------|--------------|
 | Claude Desktop | `./omnisave setup claude-desktop` | Adds OmniSave to `claude_desktop_config.json`, keeps your other servers, saves a `.bak` |
 | Claude Code | `./omnisave setup claude-code` | Runs `claude mcp add omnisave --scope user …` for you |
-| ChatGPT | `./omnisave setup chatgpt` | Prints the Secure MCP Tunnel steps with your paths filled in (see below) |
-| Codex (OpenAI) | `./omnisave setup codex` | Runs `codex mcp add omnisave …` |
+| ChatGPT | `./omnisave setup chatgpt` | Adds OmniSave to Codex's config, which the ChatGPT desktop app reads, and prints the Secure MCP Tunnel steps for workspaces (see below) |
+| Codex (OpenAI) | `./omnisave setup codex` | Runs `codex mcp add omnisave …`, or adds OmniSave to `~/.codex/config.toml` when the Codex CLI isn't installed |
 | Cursor | `./omnisave setup cursor` | Adds OmniSave to `~/.cursor/mcp.json` |
 | VS Code | `./omnisave setup vscode` | Runs `code --add-mcp …` |
 | Windsurf | `./omnisave setup windsurf` | Adds OmniSave to `~/.codeium/windsurf/mcp_config.json` |
@@ -55,11 +55,26 @@ over stdio. `./omnisave claude` prints the Claude lines without changing anythin
 
 ### ChatGPT
 
-ChatGPT can't start a program on your computer, so it reaches OmniSave through OpenAI's
+**Free, Go, Plus or Pro.** Codex comes with every ChatGPT plan, and the ChatGPT desktop app, the Codex CLI
+and the Codex IDE extension share one config file, `~/.codex/config.toml`
+([OpenAI's docs](https://learn.chatgpt.com/docs/extend/mcp)). `./omnisave setup chatgpt` adds OmniSave there:
+
+```toml
+[mcp_servers.omnisave]
+command = "/usr/local/bin/python3"
+args = ["/path/to/OmniSave-AI/tools/omnisave/mcp_server.py", "--data", "/Users/you/.omnisave"]
+```
+
+Restart the ChatGPT desktop app or Codex, then ask Codex about your saves. chatgpt.com in a browser can't
+start a program on your computer, and its developer mode connects to servers by web address (SSE or
+streaming HTTP), while OmniSave runs as a program on your computer. So a personal plan uses Codex.
+
+**Business, Enterprise or Edu workspace.** chatgpt.com reaches a server on your computer through OpenAI's
 [Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels): a small
 `tunnel-client` makes an outbound connection, and nothing on your computer listens on the internet.
-You need an OpenAI Platform organization with tunnel permissions, linked to your ChatGPT workspace.
-`./omnisave setup chatgpt` prints the exact commands; in short:
+You need an OpenAI Platform organization with tunnel permissions, linked to your ChatGPT workspace, and your
+workspace admin's permission to add custom MCP servers. `./omnisave setup chatgpt` prints the exact commands;
+in short:
 
 ```bash
 export CONTROL_PLANE_API_KEY="sk-..."

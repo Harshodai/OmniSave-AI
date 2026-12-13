@@ -28,6 +28,8 @@ searchable library that you keep, and answers from it with citations instead of 
 
 ## Try it in a minute
 
+You need Python 3.10 or newer (`python3 --version`; on a Mac, `brew install python` or python.org) and git.
+
 ```bash
 git clone https://github.com/Harshodai/OmniSave-AI && cd OmniSave-AI
 ./omnisave demo                     # 5 made-up saves in ~/.omnisave-demo
@@ -41,7 +43,7 @@ On Windows, type `python omnisave` where this page says `./omnisave`.
 
 ```bash
 ./omnisave setup                    # shows which AI apps it found on this computer
-./omnisave setup claude-desktop     # or claude-code, codex, cursor, vscode, windsurf, gemini, or all
+./omnisave setup claude-desktop     # or claude-code, chatgpt, codex, cursor, vscode, windsurf, gemini, or all
 ```
 
 Restart the app and ask: *"What did I save about RAG evaluation? Cite the posts."*
@@ -50,8 +52,14 @@ Restart the app and ask: *"What did I save about RAG evaluation? Cite the posts.
 |---|---|
 | Claude Desktop | Adds OmniSave to `claude_desktop_config.json`, keeps your other servers, saves a `.bak` |
 | Claude Code | Runs `claude mcp add omnisave --scope user ...` |
-| ChatGPT | Prints the steps for OpenAI's Secure MCP Tunnel with your paths filled in (`./omnisave setup chatgpt`) |
+| ChatGPT desktop app (Free, Go, Plus, Pro) | Adds OmniSave to Codex's `~/.codex/config.toml`, which the ChatGPT desktop app, the Codex CLI and the Codex IDE extension all read. Ask Codex about your saves |
+| ChatGPT Business, Enterprise, Edu (chatgpt.com) | Also prints the steps for OpenAI's Secure MCP Tunnel, which needs an OpenAI Platform organization and your workspace admin's permission |
 | Codex, Cursor, VS Code, Windsurf, Gemini CLI | Uses each app's own command or config file |
+
+chatgpt.com in a browser can't start a program on your computer, so on a personal plan use the ChatGPT
+desktop app's Codex, or Claude. To try it in your AI app before you collect anything, point it at the demo:
+`OMNISAVE_DATA=~/.omnisave-demo ./omnisave setup claude-desktop`, and run setup again without it after
+your first import.
 
 Add `--print` to see the change first. Any other MCP app: run
 `python3 tools/omnisave/mcp_server.py --data ~/.omnisave` over stdio. Details: [docs/MCP.md](docs/MCP.md).
