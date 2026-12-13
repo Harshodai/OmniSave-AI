@@ -18,21 +18,52 @@ Done on `main`:
 - [x] Launch kit: badges, demo picture, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue and PR templates,
       CHANGELOG, social preview image, tests on Python 3.10 to 3.13 (PR 8)
 
+- [x] Merged PR 8 (12 Dec 2026)
+
 For the owner to decide or do:
 
-- [ ] Merge PR 8
-- [ ] Delete the old branches `claude/omnisave-ai`, `-audit`, `-mcp`, `-x` (they hold pre-rewrite commits)
+- [ ] Merge PR 9 (how-it-works doc, local Ollama answers, benchmark, ChatGPT through Codex)
+- [ ] Delete every branch except `main` (Code > Branches). The old `claude/*` ones hold pre-rewrite commits
 - [ ] Try the extension once on each site (load unpacked) and `./omnisave import` on your Mac
 - [ ] After launch: Chrome Web Store listing, pip package, Claude Desktop `.mcpb` file (see docs/MCP.md)
 
+## Check it in your own apps (about 5 minutes, on your Mac)
+
+From a fresh clone, so you see what a newcomer sees:
+
+```bash
+cd /tmp && git clone https://github.com/Harshodai/OmniSave-AI omnisave-check && cd omnisave-check
+python3 --version                    # 3.10 or newer; if not: brew install python
+./omnisave demo
+OMNISAVE_DATA=~/.omnisave-demo ./omnisave setup claude-desktop
+OMNISAVE_DATA=~/.omnisave-demo ./omnisave setup chatgpt
+```
+
+1. Quit and reopen **Claude Desktop**. In a new chat, ask: *"What did I save about RAG evaluation? Cite the posts."*
+   It should ask to use OmniSave's `find_passages`, then answer with [1] "Five ways to evaluate a RAG system".
+2. Quit and reopen the **ChatGPT desktop app**, open Codex, and ask the same question. Same answer expected.
+3. Point both back at your real library: `./omnisave setup claude-desktop` and `./omnisave setup chatgpt`
+   from your usual clone (no `OMNISAVE_DATA`), then delete `/tmp/omnisave-check` and `~/.omnisave-demo`.
+
+If an app doesn't show OmniSave, `./omnisave setup APP --print` shows exactly what was written where.
+
 ## Launch day, 14 December 2026
 
-In this order, all on github.com:
+In this order, all on github.com, or the first one from your own terminal with the GitHub CLI:
+
+```bash
+gh repo edit Harshodai/OmniSave-AI \
+  --description "Your saved posts from LinkedIn, Medium, Substack, Instagram and X in one local library. MCP server for Claude and ChatGPT with cited answers, or fully local with Ollama." \
+  --add-topic mcp,mcp-server,claude,chatgpt,model-context-protocol,ollama,rag,local-first \
+  --add-topic bookmarks,read-later,personal-knowledge-management,linkedin,medium,substack,chrome-extension,python \
+  --enable-discussions
+```
 
 1. **Settings > General**
-   - Description: `Your saved posts from LinkedIn, Medium, Substack, Instagram and X in one local library. MCP server for Claude, works without it too.`
-   - Topics: `mcp`, `mcp-server`, `claude`, `model-context-protocol`, `bookmarks`, `read-later`,
-     `personal-knowledge-management`, `linkedin`, `medium`, `substack`, `chrome-extension`, `python`
+   - Description: `Your saved posts from LinkedIn, Medium, Substack, Instagram and X in one local library. MCP server for Claude and ChatGPT with cited answers, or fully local with Ollama.`
+   - Topics: `mcp`, `mcp-server`, `claude`, `chatgpt`, `model-context-protocol`, `ollama`, `rag`, `local-first`,
+     `bookmarks`, `read-later`, `personal-knowledge-management`, `linkedin`, `medium`, `substack`,
+     `chrome-extension`, `python`
    - Social preview: upload `docs/assets/social-preview.png`
    - Features: turn on Discussions
 2. **Settings > Code security**: turn on Private vulnerability reporting (SECURITY.md points to it).
