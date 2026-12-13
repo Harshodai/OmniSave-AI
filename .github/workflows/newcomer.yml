@@ -1,0 +1,31 @@
+name: New user on Mac and Windows
+
+# Follows the README from an empty home folder (demo, setup for Claude Desktop and ChatGPT, the MCP server
+# started from the written config, the library page over MCP Apps, import, ask, serve) on the systems most
+# people use. Made-up saves only.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  newcomer:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+        python: ['3.10', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Follow the README as a new user
+        run: python tests/newcomer_check.py
