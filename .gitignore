@@ -219,6 +219,8 @@ linkedin_fast_profile/
 *.json
 !package.json
 !package-lock.json
+# made-up test data only (no real saves)
+!tests/fixtures/*.json
 
 # Cookies (sensitive)
 cookies.json

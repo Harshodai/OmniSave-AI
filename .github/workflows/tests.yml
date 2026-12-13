@@ -24,10 +24,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Install scikit-learn (word map test)
-        run: python3 -m pip install --quiet scikit-learn
-      - name: Python tests (library build, sync merge, digest, word map)
+      - name: Install test-only packages (word map test, official MCP client)
+        run: python3 -m pip install --quiet scikit-learn mcp
+      - name: Python tests (library, sync, MCP server and official client, local model, benchmark)
         run: python3 -m unittest discover -s tests -p "test_omnisave_*.py" -v
+      - name: Retrieval benchmark
+        run: ./omnisave eval | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Collector and page scripts parse
         run: |
           node --check tools/omnisave/sync/collect.js

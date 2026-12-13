@@ -12,6 +12,7 @@ You can use OmniSave three ways:
 | **Claude, ChatGPT or another MCP app** | Ask about your saves and get answers that cite the posts | Python 3.10+ and an MCP app (Claude, ChatGPT, Codex, Cursor, VS Code, Windsurf, Gemini CLI) |
 | **Command line** | `omnisave search`, `ask`, `list`, `read`, `digest` | Python 3.10+ |
 | **Library page** | `omnisave serve`: search, filters, reader, reading queue in your browser | Python 3.10+ |
+| **Fully local answers** | `omnisave ask --local`, `omnisave serve --model`: a small model on your computer writes cited answers | Python 3.10+ and [Ollama](LOCAL_MODEL.md) |
 
 Everything is Python's standard library. There is nothing to `pip install`. On Windows, type `python omnisave …` where this page says `./omnisave …`.
 
@@ -105,7 +106,10 @@ only when the passage isn't enough. Collecting costs Claude nothing: the extensi
 - `omnisave ask QUESTION` prints the same numbered, linked passages Claude would get. No AI needed.
 - `omnisave serve` opens the library page on `http://127.0.0.1:8765`, reachable only from your computer.
   Search, filters, the reader, notes and the reading queue work offline. Its Ask box shows the closest
-  passages; the written answers and voice need the page to run inside Claude.
+  passages, or written answers from a local model with `omnisave serve --model llama3.2:3b`.
+- `omnisave ask --local QUESTION` has a small model on your computer write the cited answer, through
+  Ollama. Setup: [LOCAL_MODEL.md](LOCAL_MODEL.md).
+- `omnisave eval` measures how well search finds the right save: see [ARCHITECTURE.md](ARCHITECTURE.md#9-measured).
 
 ## Where your data lives
 

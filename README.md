@@ -5,38 +5,111 @@
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)
 ![MCP server](https://img.shields.io/badge/MCP-7%20tools-8A2BE2.svg)
 ![No dependencies](https://img.shields.io/badge/dependencies-none-brightgreen.svg)
+![Runs fully local](https://img.shields.io/badge/runs-fully%20local-orange.svg)
 
-**Your saved posts from LinkedIn, Medium, Substack, Instagram and X, in one library on your own computer. Search it, ask Claude about it with cited answers, or read it offline.**
+**Your saved posts from LinkedIn, Medium, Substack, Instagram and X, in one library on your own computer. Search it, ask Claude or ChatGPT about it with cited answers, or ask a small model running on your own laptop.**
 
 You save posts on five apps and find none of them again. OmniSave pulls your own saved lists into one
-searchable library that you keep, and lets Claude answer from it with citations instead of guessing.
+searchable library that you keep, and answers from it with citations instead of guessing.
 
 ![OmniSave answering a question from made-up demo saves](docs/assets/demo-ask.svg)
 
-- **With Claude, ChatGPT or any MCP app:** an MCP server with 7 tools, connected with one command. Ask "what did I save about RAG evaluation?" and get an answer that cites your saves, for a couple of thousand tokens.
-- **Without Claude:** a command line (`omnisave search`, `ask`, `list`, `digest`) and a library page you serve on your own computer.
-- **Collecting:** a small Chrome extension reads your own saved lists from your signed-in tabs and downloads a file. No server, no passwords.
-- **Nothing to install:** Python's standard library only.
+## What it does
+
+| | How |
+|---|---|
+| **One library for five apps** | A Chrome extension reads your own saved lists from your signed-in tabs. No server, no passwords |
+| **Answers with citations in Claude, ChatGPT, Cursor and more** | An MCP server with 7 tools, connected with one command: `./omnisave setup` |
+| **A few hundred tokens per question** | Search returns the best passage of each save, numbered and linked, never whole documents |
+| **Fully local if you want** | `./omnisave ask --local` answers with a small model through Ollama; `./omnisave ask` needs no model at all |
+| **Can't lose your library** | Every import is checked, snapshotted, and rolled back if anything shrinks or breaks |
+| **Measured** | `./omnisave eval`: 98% Recall@3 on a labelled set, about 1 ms per search, run in CI on every change |
+| **Nothing to install** | Python's standard library only. SQLite FTS5 does the search |
 
 ## Try it in a minute
 
 ```bash
 git clone https://github.com/Harshodai/OmniSave-AI && cd OmniSave-AI
-./omnisave demo && OMNISAVE_DATA=~/.omnisave-demo ./omnisave ask how do I evaluate a RAG system
-./omnisave setup all # connects Claude Desktop, Claude Code, Codex, Cursor, VS Code, Windsurf or Gemini CLI
-./omnisave setup chatgpt   # the steps for ChatGPT
+./omnisave demo                     # 5 made-up saves in ~/.omnisave-demo
+OMNISAVE_DATA=~/.omnisave-demo ./omnisave ask how do I evaluate a RAG system
 ```
 
 Then collect your own saves with the [Chrome extension](extension/README.md) and run `./omnisave import`.
+On Windows, type `python omnisave` where this page says `./omnisave`.
+
+## Use it from Claude or ChatGPT
+
+```bash
+./omnisave setup                    # shows which AI apps it found on this computer
+./omnisave setup claude-desktop     # or claude-code, codex, cursor, vscode, windsurf, gemini, or all
+```
+
+Restart the app and ask: *"What did I save about RAG evaluation? Cite the posts."*
+
+| App | What `./omnisave setup APP` does |
+|---|---|
+| Claude Desktop | Adds OmniSave to `claude_desktop_config.json`, keeps your other servers, saves a `.bak` |
+| Claude Code | Runs `claude mcp add omnisave --scope user ...` |
+| ChatGPT | Prints the steps for OpenAI's Secure MCP Tunnel with your paths filled in (`./omnisave setup chatgpt`) |
+| Codex, Cursor, VS Code, Windsurf, Gemini CLI | Uses each app's own command or config file |
+
+Add `--print` to see the change first. Any other MCP app: run
+`python3 tools/omnisave/mcp_server.py --data ~/.omnisave` over stdio. Details: [docs/MCP.md](docs/MCP.md).
+
+## Fully local, with a small model
+
+```bash
+ollama pull llama3.2:3b             # after installing Ollama from ollama.com
+./omnisave ask --local what did I save about Kafka
+./omnisave serve --model llama3.2:3b   # the library page's Ask uses your model too
+```
+
+Your saves, questions and answers stay on your computer. Setup and model choices: [docs/LOCAL_MODEL.md](docs/LOCAL_MODEL.md).
+
+## How it works
+
+```mermaid
+flowchart LR
+    EXT["Chrome extension<br/>your signed-in tabs"] -- "export file" --> IMP["import<br/>check, snapshot, merge, roll back"]
+    IMP --> DATA[("your files<br/>~/.omnisave")]
+    DATA --> IDX[("SQLite FTS5 index<br/>passages, BM25")]
+    IDX --> MCP["MCP server<br/>Claude, ChatGPT, Cursor"]
+    IDX --> CLI["command line"]
+    IDX --> PAGE["library page"]
+    CLI & PAGE -.-> OLL["local model<br/>Ollama"]
+```
+
+1. **Collect** in your own browser session: the extension has only the `activeTab` and `scripting` permissions and runs when you click it.
+2. **Import** additively: one row per post (links reduced to the post's own id), empty fields filled, nothing deleted, every run checked twice and reversible.
+3. **Index** each save as passages of about 900 characters in SQLite FTS5, with Porter stemming and BM25 that weights titles six times the body.
+4. **Answer** with the best passage from each matching save, numbered `[n]` with its link, capped so a question costs a few hundred tokens whatever the library's size.
+
+The full design, with diagrams, trade-offs and the privacy model: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
+
+## Measured
+
+`./omnisave eval` runs 40 labelled questions against 30 made-up saves, on every pull request:
+
+| Questions | Recall@1 | Recall@3 | MRR |
+|---|---|---|---|
+| All 40 | 88% | 98% | 0.92 |
+| 30 direct | 100% | 100% | 1.00 |
+| 8 paraphrases | 38% | 88% | 0.60 |
+
+About 1 ms per search and about 400 tokens per answer. Paraphrase is the weak spot of keyword
+search, and the place where help is most welcome. Measure your own library with
+`./omnisave eval --questions my.jsonl`.
+
+## Why not just use each app's saved list?
 
 | | OmniSave | Each app's own saved list |
 |---|---|---|
 | One search across five apps | Yes | No |
 | Works offline, data stays on your computer | Yes | No |
-| Claude answers from your saves, with citations | Yes, through MCP | No |
+| Claude or ChatGPT answers from your saves, with citations | Yes, through MCP | No |
 | Survives a post being deleted or an account closing | Yes, you keep a copy | No |
 
-Start here: **[docs/MCP.md](docs/MCP.md)**. The collector: [extension/README.md](extension/README.md). Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
+Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Changes: [CHANGELOG.md](CHANGELOG.md).
 
 The repo also holds the older self-hosted LinkedIn app (`apps/backend`, `apps/frontend`), described at the end.
 

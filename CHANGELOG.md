@@ -20,11 +20,19 @@ own computer, and lets Claude answer from it with citations.
 - Library page with search, filters, a reader, notes and a reading queue, served on `127.0.0.1`.
 - Full-text search over a local SQLite index, rebuilt on its own when your saves change.
 - `./omnisave demo` with made-up saves, so you can try it before collecting anything.
+- Fully local answers: `omnisave ask --local` and `omnisave serve --model` use a small model through
+  Ollama (default `llama3.2:3b`), with the same numbered citations. See docs/LOCAL_MODEL.md.
+- `omnisave eval`: a retrieval benchmark (Recall@1/3/5, MRR, time and tokens per question) on a labelled
+  made-up set, or on your own library with your own questions. CI prints it on every pull request.
+- docs/ARCHITECTURE.md: how collection, import, the index, retrieval, citations and the MCP server work,
+  with diagrams, design trade-offs and the privacy model.
 
 **Safety**
 
 - Every import is checked, merged without duplicates and rolled back if a check fails.
-- Python's standard library only. Tests run on Python 3.10 to 3.13.
+- Python's standard library only. Tests run on Python 3.10 to 3.13, including the MCP server driven by
+  the official MCP Python SDK through all seven tools.
+- The local model endpoint answers only this computer's own page, so other websites can't use it.
 
 **Removed**
 
@@ -35,5 +43,6 @@ own computer, and lets Claude answer from it with citations.
 - The extension is installed with Load unpacked until it is on the Chrome Web Store.
 - LinkedIn and Instagram give the date a post went up, not the date you saved it. X Likes have no liked date.
 - Paywalled Medium and Substack posts keep only the preview you can see.
+- Keyword search finds paraphrases less well (38% Recall@1, 88% Recall@3 on the benchmark's paraphrases).
 - Some sites' terms, LinkedIn's among them, forbid add-ons that copy data, even your own. See
   [extension/README.md](extension/README.md).

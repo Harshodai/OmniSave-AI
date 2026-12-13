@@ -3,17 +3,21 @@
   omnisave import [FILE ...]        merge exports from the browser extension (default: new ones in Downloads)
   omnisave search WORDS [--platform X] [--since 2026-11] [--days 7] [--limit 10]
   omnisave ask QUESTION [...]       the best cited passages for a question (no AI needed)
+  omnisave ask --local QUESTION     a cited answer written by a small model on this computer (Ollama)
+  omnisave local [--model M]        check that Ollama runs and the model is pulled, and say what to do next
   omnisave list [--platform X] [--days 7] [--author NAME] [--topic T]
   omnisave read ID [--offset N]
   omnisave stats
   omnisave digest [--days 7]
   omnisave serve [--port 8765]      the library page on http://127.0.0.1:8765 (search, filters, reader)
+                [--model M]         ...with Ask, briefs and summaries answered by a local Ollama model
   omnisave mcp                      run the MCP server on stdin/stdout (what Claude starts)
   omnisave setup [APP|all] [--print] connect the MCP server to Claude Desktop, Claude Code, ChatGPT, Codex,
                                     Cursor, VS Code, Windsurf or Gemini CLI (no APP: show what was found)
   omnisave claude                   print the lines for Claude Code and Claude Desktop without changing anything
   omnisave demo                     fill a separate folder with a few made-up saves to try it out
   omnisave index                    rebuild the search index now (it also rebuilds itself)
+  omnisave eval [--questions FILE]  retrieval benchmark: Recall@k, MRR, time and tokens per question
 
 Data lives in OMNISAVE_DATA (default ~/.omnisave). Standard library only.
 """
@@ -23,6 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 import api, store, setup_clients  # noqa: E402
+import local_model  # noqa: E402
 
 
 def filters(p):
@@ -54,14 +59,78 @@ def build_site(d):
     return site
 
 
-def serve(d, port, open_browser=True):
-    import http.server, functools
-    site = build_site(d)
-    class Quiet(http.server.SimpleHTTPRequestHandler):
+LOCAL_HOSTS = ('127.0.0.1', 'localhost')
+
+
+def handler_for(site, model=None):
+    """The page's files, plus /api/model and /api/sample when a local model is set."""
+    import http.server
+
+    class Handler(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *a, **k):
+            super().__init__(*a, directory=site, **k)
+
         def log_message(self, *a):
             pass
-    handler = functools.partial(Quiet, directory=site)
-    srv = http.server.ThreadingHTTPServer(('127.0.0.1', port), handler)
+
+        def _local(self):
+            # only this computer's own page: blocks other sites and DNS rebinding
+            h = (self.headers.get('Host') or '').rsplit(':', 1)[0].strip('[]')
+            o = self.headers.get('Origin')
+            return h in LOCAL_HOSTS and (o is None or o.split('://', 1)[-1].rsplit(':', 1)[0] in LOCAL_HOSTS)
+
+        def _json(self, code, obj):
+            b = json.dumps(obj).encode()
+            self.send_response(code)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(b)))
+            self.end_headers()
+            self.wfile.write(b)
+
+        def do_GET(self):
+            if self.path == '/api/model':
+                if not self._local():
+                    return self._json(403, {'error': 'forbidden'})
+                return self._json(200, {'model': model or '', 'local': bool(model)})
+            return super().do_GET()
+
+        def do_POST(self):
+            if self.path != '/api/sample' or not model:
+                return self._json(404, {'error': 'no local model; start with: omnisave serve --model llama3.2:3b'})
+            if not self._local() or 'application/json' not in (self.headers.get('Content-Type') or ''):
+                return self._json(403, {'error': 'forbidden'})
+            try:
+                n = int(self.headers.get('Content-Length') or 0)
+                if n > 2_000_000:
+                    return self._json(413, {'error': 'too large'})
+                req = json.loads(self.rfile.read(n) or b'{}')
+                msgs = req.get('messages') or req.get('prompt') or ''
+            except ValueError:
+                return self._json(400, {'error': 'bad json'})
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/x-ndjson')
+            self.end_headers()
+
+            def out(obj):
+                self.wfile.write((json.dumps(obj) + '\n').encode())
+                self.wfile.flush()
+            try:
+                _, cut = local_model.chat(msgs, model, lambda t: out({'t': t}), 'json' if req.get('json') else None)
+                out({'done': True, 'truncated': cut})
+            except local_model.LocalModelError as e:
+                out({'error': str(e)})
+            except (BrokenPipeError, ConnectionResetError):
+                pass   # the page stopped the answer
+    return Handler
+
+
+def serve(d, port, open_browser=True, model=None):
+    import http.server
+    site = build_site(d)
+    if model:
+        ok, msg = local_model.status(model)
+        print(msg if ok else 'Local model not ready yet, so the page will show passages only:\n' + msg)
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', port), handler_for(site, model))
     url = f'http://127.0.0.1:{port}/'
     print(f'OmniSave library: {url}  (only this computer can open it; Ctrl+C stops it)')
     if open_browser:
@@ -119,6 +188,10 @@ def demo(path):
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ['eval']:
+        import evaluate
+        return evaluate.main(argv[1:])
     ap = argparse.ArgumentParser(prog='omnisave', description=__doc__.split('\n')[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split('\n', 2)[2])
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -126,6 +199,8 @@ def main(argv=None):
                                                                                      help='first import of an old list')
     s = sub.add_parser('search'); s.add_argument('words', nargs='+'); s.add_argument('--limit', type=int, default=10); filters(s)
     s = sub.add_parser('ask'); s.add_argument('words', nargs='+'); s.add_argument('--limit', type=int, default=6); filters(s)
+    s.add_argument('--local', action='store_true', help='answer with a local Ollama model'); s.add_argument('--model')
+    s = sub.add_parser('local'); s.add_argument('--model')
     s = sub.add_parser('list'); s.add_argument('--limit', type=int, default=20); s.add_argument('--offset', type=int, default=0)
     s.add_argument('--oldest', action='store_true'); filters(s)
     s = sub.add_parser('read'); s.add_argument('id'); s.add_argument('--offset', type=int, default=0)
@@ -133,6 +208,7 @@ def main(argv=None):
     sub.add_parser('stats')
     s = sub.add_parser('digest'); s.add_argument('--days', type=int, default=7)
     s = sub.add_parser('serve'); s.add_argument('--port', type=int, default=8765); s.add_argument('--no-open', action='store_true')
+    s.add_argument('--model', help='answer Ask on the page with this Ollama model')
     sub.add_parser('mcp')
     sub.add_parser('claude')
     s = sub.add_parser('setup'); s.add_argument('app', nargs='?'); s.add_argument('--print', dest='dry', action='store_true')
@@ -147,8 +223,19 @@ def main(argv=None):
             print(api.import_saves(a.files or None, a.backfill))
         elif a.cmd == 'search':
             print(api.search_saves(' '.join(a.words), limit=a.limit, **flt(a)))
+        elif a.cmd == 'ask' and (a.local or a.model):
+            ok, msg = local_model.status(a.model)
+            if not ok:
+                print(msg, file=sys.stderr)
+                return 3
+            local_model.answer(' '.join(a.words), a.model, lambda t: print(t, end='', flush=True), limit=a.limit, **flt(a))
+            print()
         elif a.cmd == 'ask':
             print(api.find_passages(' '.join(a.words), limit=a.limit, **flt(a)))
+        elif a.cmd == 'local':
+            ok, msg = local_model.status(a.model)
+            print(msg)
+            return 0 if ok else 3
         elif a.cmd == 'list':
             print(api.list_saves(sort='oldest' if a.oldest else 'newest', limit=a.limit, offset=a.offset, **flt(a)))
         elif a.cmd == 'read':
@@ -158,7 +245,7 @@ def main(argv=None):
         elif a.cmd == 'digest':
             print(api.weekly_digest(a.days))
         elif a.cmd == 'serve':
-            serve(store.data_dir(), a.port, not a.no_open)
+            serve(store.data_dir(), a.port, not a.no_open, a.model)
         elif a.cmd == 'setup':
             print(setup_clients.run(a.app, store.data_dir(), a.dry))
         elif a.cmd == 'claude':
@@ -178,6 +265,9 @@ def main(argv=None):
     except ValueError as e:
         print('omnisave:', e, file=sys.stderr)
         return 2
+    except local_model.LocalModelError as e:
+        print('omnisave:', e, file=sys.stderr)
+        return 3
     return 0
 
 
