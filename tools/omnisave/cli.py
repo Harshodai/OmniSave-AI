@@ -91,7 +91,9 @@ def handler_for(site, model=None):
             if self.path == '/api/model':
                 if not self._local():
                     return self._json(403, {'error': 'forbidden'})
-                return self._json(200, {'model': model or '', 'local': bool(model)})
+                ok, note = local_model.status(model) if model else (False, '')
+                return self._json(200, {'model': model or '', 'local': bool(model), 'ready': ok,
+                                        'note': '' if ok else note.split('\n')[0]})
             return super().do_GET()
 
         def do_POST(self):

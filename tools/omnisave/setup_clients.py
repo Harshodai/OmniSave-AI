@@ -158,7 +158,7 @@ def setup(app, data, dry=False, home=None):
 def overview(data, home=None):
     lines = [f'OmniSave library: {data}', '']
     for app in APPS:
-        mark = 'found' if found(app, home) else 'not found'
+        mark = 'web app' if app == 'chatgpt' else 'found' if found(app, home) else 'not found'
         lines.append(f'  {LABEL[app]:<15} {mark:<10} ./omnisave setup {app}')
     lines += ['', 'Connect everything found: ./omnisave setup all',
               'Then ask: "What did I save about RAG evaluation? Cite the posts."']

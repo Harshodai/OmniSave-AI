@@ -936,13 +936,13 @@ function finish(el,text,ret,note){
 async function getSample(){
   if(A.sample!==undefined)return A.sample;
   try{A.sample=window.claude&&window.claude.use?await window.claude.use("sample"):null}catch(e){A.sample=null}
-  if(!A.sample)A.sample=await localSample();
+  if(!A.sample){A.sample=await localSample();if(!A.sample&&LOCALM){A.sample=undefined;return null}}  // a local model that isn't up yet: look again next time
   return A.sample;
 }
 // Outside Claude: `omnisave serve --model llama3.2:3b` answers Ask, briefs and summaries with a model on this computer (Ollama).
 async function localSample(){
-  if(!/^https?:$/.test(location.protocol))return null;
-  try{const r=await fetch("/api/model",{cache:"no-store"});if(!r.ok)return null;const m=await r.json();if(!m||!m.local)return null;LOCALM=m.model}catch(e){return null}
+  if(!/^https?:$/.test(location.protocol)||!/^(127\.0\.0\.1|localhost)$/.test(location.hostname))return null;
+  try{const r=await fetch("/api/model",{cache:"no-store"});if(!r.ok)return null;const m=await r.json();if(!m||!m.local)return null;LOCALM=m.model;LOCALNOTE=m.ready?"":(m.note||"The local model isn't answering.");if(!m.ready)return null}catch(e){return null}
   const run=async(input,o={},json=false)=>{
     const messages=typeof input==="string"?[{role:"user",content:input}]:input;
     const r=await fetch("/api/sample",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages,json}),signal:o.signal});
@@ -958,7 +958,7 @@ async function localSample(){
   fn.json=async(input,o)=>{const r=await run(input,o,true);const m=/\{[\s\S]*\}/.exec(r.text||"");if(!m)throw{code:"empty_completion"};return JSON.parse(m[0])};
   fn.local=true;return fn;
 }
-let LOCALM="";
+let LOCALM="",LOCALNOTE="";
 const PLAT={linkedin:"LinkedIn",medium:"Medium",substack:"Substack",instagram:"Instagram",insta:"Instagram",ig:"Instagram",x:"X",twitter:"X",tweets:"X"};
 const VERB=/^(please |can you |could you )?(show|list|open|see|filter|give me|get|find|only|just|which are|go to|take me to|pull up|display)\b/;
 function route(q,voice){
@@ -1119,7 +1119,7 @@ $("permb").addEventListener("click",async()=>{const pm=await perms(),b=$("permb"
   if($("perm").dataset.k==="den"){try{await pm.manage();A.sample=undefined}catch(e){$("permt").textContent="Open the page's menu and choose Permissions to switch Claude back on."}permUI();return}
   b.disabled=true;b.textContent="Waiting for your Allow";
   try{await pm.request(PERMN);A.sample=undefined}catch(e){}b.disabled=false;permUI();});
-function offMsg(code){if(code==="capability_disabled"&&!window.claude&&/^(127\.0\.0\.1|localhost)$/.test(location.hostname))return "No model is answering here yet. Start the page with ./omnisave serve --model llama3.2:3b for answers from a small model on this computer (see docs/LOCAL_MODEL.md). Meanwhile, here are the passages that best match.";return code==="not_granted"?"Claude isn't switched on for this page yet. Tap Open permissions and allow Claude, then ask again. Meanwhile, here are the passages that best match.":code==="sampling_disabled"?"Claude answers aren't available for this account, so here are the passages that best match.":"Claude answers aren't available in this view (for example the phone app). Open the page in Chrome or the Claude desktop app for full answers; here are the passages that best match."}
+function offMsg(code){if(code==="capability_disabled"&&LOCALNOTE)return `${LOCALM} isn't answering: ${LOCALNOTE} Run ./omnisave local to check. Meanwhile, here are the passages that best match.`;if(code==="capability_disabled"&&!window.claude&&/^(127\.0\.0\.1|localhost)$/.test(location.hostname))return "No model is answering here yet. Start the page with ./omnisave serve --model llama3.2:3b for answers from a small model on this computer (see docs/LOCAL_MODEL.md). Meanwhile, here are the passages that best match.";return code==="not_granted"?"Claude isn't switched on for this page yet. Tap Open permissions and allow Claude, then ask again. Meanwhile, here are the passages that best match.":code==="sampling_disabled"?"Claude answers aren't available for this account, so here are the passages that best match.":"Claude answers aren't available in this view (for example the phone app). Open the page in Chrome or the Claude desktop app for full answers; here are the passages that best match."}
 const fit=()=>{const a=$("aq");a.style.height="auto";a.style.height=Math.min(240,a.scrollHeight+2)+"px"};
 // Under each answer: the same words answered as another kind, in case the guess was wrong.
 function redo(el,q){if(el._kind==="digest"||!el._body)return;const p=document.createElement("p");p.className="redo";

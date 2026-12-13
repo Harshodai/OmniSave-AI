@@ -132,7 +132,7 @@ class LocalModel(unittest.TestCase):
 
     def test_page_endpoints(self):
         with urllib.request.urlopen(self.base + '/api/model') as r:
-            self.assertEqual(json.load(r), {'model': 'llama3.2:3b', 'local': True})
+            self.assertEqual(json.load(r), {'model': 'llama3.2:3b', 'local': True, 'ready': True, 'note': ''})
         code, events = self.post({'messages': [{'role': 'user', 'content': 'hi'}]}, {'Content-Type': 'application/json'})
         self.assertEqual(code, 200)
         self.assertEqual(''.join(e.get('t', '') for e in events), 'Measure retrieval recall first, then faithfulness [1].')
@@ -147,6 +147,16 @@ class LocalModel(unittest.TestCase):
         self.assertEqual(self.post({'prompt': 'x'}, {'Content-Type': 'text/plain'})[0], 403)        # a plain form post
         self.assertEqual(self.post({'prompt': 'x'}, dict(ok, Origin=f'http://localhost:{self.page.server_port}'))[0], 200)
 
+    def test_page_reports_a_model_that_is_not_pulled(self):
+        srv = start(cli.handler_for(self.site, 'mistral:7b'))
+        try:
+            with urllib.request.urlopen(f'http://127.0.0.1:{srv.server_port}/api/model') as r:
+                m = json.load(r)
+        finally:
+            srv.shutdown(); srv.server_close()
+        self.assertEqual((m['local'], m['ready']), (True, False))
+        self.assertIn('mistral:7b is not pulled', m['note'])
+
     def test_page_without_a_model_offers_none(self):
         srv = start(cli.handler_for(self.site, None))
         try:
@@ -158,7 +168,7 @@ class LocalModel(unittest.TestCase):
     @unittest.skipUnless(shutil.which('node'), 'node not installed')
     def test_page_local_sample_in_node(self):
         src = PAGE.read_text(encoding='utf-8')
-        fn = src[src.index('async function localSample()'):src.index('let LOCALM="";')] + 'let LOCALM="";'
+        fn = src[src.index('async function localSample()'):src.index('let LOCALM="",LOCALNOTE="";')] + 'let LOCALM="",LOCALNOTE="";'
         prog = (f'globalThis.location={{protocol:"http:",hostname:"127.0.0.1"}};const B={json.dumps(self.base)};'
                 'const F=globalThis.fetch;globalThis.fetch=(u,o)=>F(B+u,o);' + fn +
                 '(async()=>{const s=await localSample();const seen=[];'
