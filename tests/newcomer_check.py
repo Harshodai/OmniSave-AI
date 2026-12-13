@@ -12,6 +12,7 @@ import base64, gzip, json, os, shutil, socket, subprocess, sys, tempfile, time, 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CLI = [sys.executable, os.path.join(ROOT, 'omnisave')]
 WIN = sys.platform == 'win32'
+sys.stdout.reconfigure(errors='replace')   # this script's own log, on an old Windows code page
 
 
 def step(name):
@@ -107,7 +108,6 @@ def main():
     home = tempfile.mkdtemp(prefix='omnisave-newcomer-')
     env = {k: v for k, v in os.environ.items() if not k.startswith('OMNISAVE')}
     env.update({'HOME': home, 'USERPROFILE': home, 'APPDATA': os.path.join(home, 'AppData', 'Roaming')})
-    env.pop('PYTHONIOENCODING', None)  # a newcomer's terminal decides the encoding, not us
     os.makedirs(env['APPDATA'])
     # Pretend the apps are installed, so `setup` finds them (Claude Desktop's folder, Codex's folder).
     claude_dir = (os.path.join(home, 'Library', 'Application Support', 'Claude') if sys.platform == 'darwin'
@@ -148,7 +148,7 @@ def main():
                   'source': 'Test Pub', 'published': '2026-12-01', 'saved': '2026-12-10', 'text': x, 'preview': False}
                  for i, (t, x) in enumerate([
                      ('Kafka consumer lag, explained', 'Consumer lag grows when consumers process slower than producers '
-                      'write. Add partitions and consumers together, and watch the lag per partition — not the total.'),
+                      'write. Add partitions and consumers together, and watch the lag per partition — not the total. 🚀'),
                      ('Café notes on vector databases', 'Pick pgvector when you already run Postgres; pick Qdrant when '
                       'filtering and scale matter more. Naïve benchmarks mislead.')])]
         export = {'platform': 'Substack', 'mode': 'all', 'complete': True, 'collectedAt': '2026-12-13T07:00:00Z',

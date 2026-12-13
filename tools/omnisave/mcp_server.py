@@ -264,7 +264,20 @@ class RpcError(Exception):
         self.code = code
 
 
-def serve(inp=sys.stdin, out=sys.stdout):
+def utf8_stdio():
+    """MCP messages are UTF-8. Windows otherwise reads and writes pipes in its old code page (cp1252),
+    which cannot hold an emoji or most symbols, so the first save with one would stop the server."""
+    for stream, kw in ((sys.stdin, {}), (sys.stdout, {'newline': '\n'}), (sys.stderr, {'errors': 'backslashreplace'})):
+        try:
+            stream.reconfigure(encoding='utf-8', **kw)
+        except (AttributeError, ValueError):   # not a real text stream (tests pass their own)
+            pass
+
+
+def serve(inp=None, out=None):
+    if inp is None and out is None:
+        utf8_stdio()
+    inp, out = inp or sys.stdin, out or sys.stdout
     log('ready, data in', api.store.data_dir())
     for line in inp:
         line = line.strip()
