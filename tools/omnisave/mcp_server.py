@@ -8,7 +8,7 @@ Standard library only: no pip install. Data comes from OMNISAVE_DATA (default ~/
 The tools return short, capped text with numbered, linked sources, so the model reads a few
 hundred tokens per question instead of the library. Logs go to stderr, never stdout.
 """
-import base64, gzip, hashlib, json, os, sys, threading, traceback
+import re, base64, gzip, hashlib, json, os, sys, threading, traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -204,6 +204,60 @@ BY_NAME = {t['name']: t for t in TOOLS + APP_TOOLS}
 CLIENT = {'ui': False}
 
 
+def clean_args(tool, args):
+    """The tool's arguments checked against its schema, so a model's slip (an empty question, "5" for 5,
+    a list where text goes) gets a plain sentence back instead of a Python error.
+    Unknown names are dropped; empty optional values count as not given; numbers are kept in range."""
+    props, need = tool['inputSchema']['properties'], tool['inputSchema'].get('required', [])
+    kw = {}
+    for k, spec in props.items():
+        v = args.get(k)
+        kind = spec.get('type')
+        if isinstance(v, str) and kind != 'string':
+            v = v.strip()
+        if v is None or v == '' or (isinstance(v, str) and not v.strip()) or v == [] or v == {}:
+            if k in need:
+                what = spec.get('description', '').split('. ')[0].rstrip('.')
+                raise ValueError(f'it needs {k}' + (f' ({what[0].lower() + what[1:]})' if what else '') + '.')
+            continue
+        if kind == 'string':
+            if isinstance(v, bool) or not isinstance(v, (str, int, float)):
+                raise ValueError(f'{k} should be text, not {type(v).__name__}.')
+            v = str(v).replace('\x00', ' ').strip()[:2000]
+            if 'enum' in spec and k != 'platform' and v not in spec['enum']:   # platform also takes twitter, x.com, any case
+                raise ValueError(f'{k} should be one of {", ".join(spec["enum"])}, not {v!r}.')
+        elif kind == 'integer':
+            n = None
+            if isinstance(v, bool):
+                n = None
+            elif isinstance(v, int):
+                n = v
+            elif isinstance(v, float) and v.is_integer():
+                n = int(v)
+            elif isinstance(v, str) and re.fullmatch(r'[+-]?\d{1,12}', v):
+                n = int(v)
+            if n is None:
+                raise ValueError(f'{k} should be a whole number, like {spec.get("default", 5)}, not {v!r}.')
+            lo, hi = spec.get('minimum'), spec.get('maximum')
+            if lo is not None:
+                n = max(lo, n)
+            if hi is not None:
+                n = min(hi, n)
+            v = n
+        elif kind == 'boolean':
+            if isinstance(v, str) and v.lower() in ('true', 'false', 'yes', 'no', '1', '0'):
+                v = v.lower() in ('true', 'yes', '1')
+            if not isinstance(v, bool):
+                raise ValueError(f'{k} should be true or false, not {v!r}.')
+        elif kind == 'array':
+            if isinstance(v, str):
+                v = [v]
+            if not isinstance(v, list) or not all(isinstance(x, str) and x.strip() for x in v):
+                raise ValueError(f'{k} should be a list of file paths.')
+        kw[k] = v
+    return kw
+
+
 def log(*a):
     print('[omnisave]', *a, file=sys.stderr, flush=True)
 
@@ -213,6 +267,8 @@ def handle(msg):
     method, mid, params = msg.get('method'), msg.get('id'), msg.get('params') or {}
     if mid is None:   # notification: notifications/initialized, cancelled, ...
         return None
+    if not isinstance(params, dict):
+        raise RpcError(-32602, 'params must be an object')
     if method == 'initialize':
         asked = params.get('protocolVersion')
         caps = params.get('capabilities') or {}
@@ -233,16 +289,27 @@ def handle(msg):
         t = BY_NAME.get(params.get('name'))
         if t is None:
             raise RpcError(-32602, f"Unknown tool: {params.get('name')}")
-        args = params.get('arguments') or {}
-        allowed = set(t['inputSchema']['properties'])
+        args = params.get('arguments')
+        if args is None:
+            args = {}
+        if not isinstance(args, dict):
+            raise RpcError(-32602, 'arguments must be an object, like {"query": "rag evaluation"}')
         try:
-            text = t['fn'](**{k: v for k, v in args.items() if k in allowed and v not in (None, '')})
+            kw = clean_args(t, args)
+            text = t['fn'](**kw)
             out = {'content': [{'type': 'text', 'text': text}], 'isError': False}
             if t['name'] == 'open_library':
-                out['structuredContent'] = {'query': args.get('query') or ''}
+                out['structuredContent'] = {'query': kw.get('query') or ''}
             return out
+        except api.NotFound as e:
+            return {'content': [{'type': 'text', 'text': str(e)}], 'isError': True}
         except (ValueError, TypeError) as e:
             return {'content': [{'type': 'text', 'text': f'Could not run {t["name"]}: {e}'}], 'isError': True}
+        except Exception as e:   # a bug must not cost the model its answer: say what broke, keep serving
+            log(traceback.format_exc())
+            return {'content': [{'type': 'text', 'text': f'{t["name"]} hit an unexpected error ({type(e).__name__}: {e}). '
+                                                         'Try again with other words; if it keeps happening, run `omnisave index`.'}],
+                    'isError': True}
     if method == 'resources/list':
         return {'resources': [{'uri': UI_URI, 'name': 'library', 'title': 'OmniSave library',
                                'description': 'The library page: search, filters, the reader and Ask.',

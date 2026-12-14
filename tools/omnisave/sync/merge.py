@@ -64,6 +64,33 @@ def save(path, obj):
     os.replace(tmp, path)
 
 
+TEXTY = FIELDS + ['key', 'text', 'topic']
+
+
+def clean_items(items):
+    """The entries that look like saves, with every field as text. A broken entry (not an object, a list
+    where a title goes) is skipped and counted, so one bad entry cannot stop a whole import."""
+    good, bad = [], 0
+    for it in items if isinstance(items, list) else []:
+        if not isinstance(it, dict):
+            bad += 1
+            continue
+        it = dict(it)
+        for f in TEXTY:
+            v = it.get(f)
+            if v is None or isinstance(v, str):
+                continue
+            it[f] = str(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else ''
+        url = (it.get('url') or '').strip()
+        if url and not re.match(r'https?://\S+\.\S', url, re.I):
+            it['url'] = url = ''
+        if not (url or (it.get('key') or '').strip()):
+            bad += 1
+            continue
+        good.append(it)
+    return good, bad
+
+
 def read_collected(paths):
     """Returns {platform: {'items': [...], 'complete': bool, 'mode': str}}."""
     out = {}
@@ -73,8 +100,12 @@ def read_collected(paths):
         try:
             d = json.loads(raw)
             if isinstance(d, dict) and 'items' in d:
+                if d.get('platform') not in FILES:
+                    continue
                 o = out.setdefault(d['platform'], {'items': [], 'complete': False, 'mode': d.get('mode', '')})
-                o['items'] += d['items']
+                good, bad = clean_items(d['items'])
+                o['items'] += good
+                o['skipped'] = o.get('skipped', 0) + bad
                 o['health'] = d.get('health') or o.get('health')
                 o['complete'] = o['complete'] or bool(d.get('complete'))
                 continue
@@ -89,7 +120,16 @@ def read_collected(paths):
                 o.setdefault('parts', set()).add(head['part'])
                 o['health'] = head.get('health') or o.get('health')
                 o['complete'] = o['complete'] or bool(head.get('complete'))
-                o['items'] += [json.loads(x) for x in lines[1:] if x.strip()]
+                rows = []
+                for x in lines[1:]:
+                    if x.strip():
+                        try:
+                            rows.append(json.loads(x))
+                        except ValueError:
+                            rows.append(None)
+                good, bad = clean_items(rows)
+                o['items'] += good
+                o['skipped'] = o.get('skipped', 0) + bad
     for p, o in out.items():
         if o.get('of') and len(o.get('parts', ())) != o['of']:
             missing = sorted(set(range(o['of'])) - o['parts'])
@@ -187,6 +227,9 @@ def health_flags(p, o, rep, known_n):
         flags.append(f"{h['emptyPages']} empty pages along the way")
     if h.get('retries'):
         flags.append(f"{h['retries']} retries after the site throttled")
+    if o.get('skipped'):
+        n = o['skipped']
+        flags.append(f"{n} {'entry' if n == 1 else 'entries'} skipped: not saves (no link, or broken)")
     if h.get('textErrors'):
         flags.append(f"{h['textErrors']} texts could not be read")
     return flags

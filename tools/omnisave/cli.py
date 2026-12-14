@@ -88,9 +88,11 @@ def handler_for(site, model=None):
             self.wfile.write(b)
 
         def do_GET(self):
+            # the page and its files hold the library, so only this computer's own page may read them:
+            # another site that points its name at 127.0.0.1 (DNS rebinding) gets nothing
+            if not self._local():
+                return self._json(403, {'error': 'forbidden'})
             if self.path == '/api/model':
-                if not self._local():
-                    return self._json(403, {'error': 'forbidden'})
                 ok, note = local_model.status(model) if model else (False, '')
                 return self._json(200, {'model': model or '', 'local': bool(model), 'ready': ok,
                                         'note': '' if ok else note.split('\n')[0]})
@@ -105,7 +107,11 @@ def handler_for(site, model=None):
                 n = int(self.headers.get('Content-Length') or 0)
                 if n > 2_000_000:
                     return self._json(413, {'error': 'too large'})
+                if n < 0:
+                    raise ValueError
                 req = json.loads(self.rfile.read(n) or b'{}')
+                if not isinstance(req, dict):
+                    raise ValueError
                 msgs = req.get('messages') or req.get('prompt') or ''
             except ValueError:
                 return self._json(400, {'error': 'bad json'})
@@ -132,7 +138,12 @@ def serve(d, port, open_browser=True, model=None):
     if model:
         ok, msg = local_model.status(model)
         print(msg if ok else 'Local model not ready yet, so the page will show passages only:\n' + msg)
-    srv = http.server.ThreadingHTTPServer(('127.0.0.1', port), handler_for(site, model))
+    if not 0 < port < 65536:
+        raise ValueError(f'port must be 1 to 65535, not {port}')
+    try:
+        srv = http.server.ThreadingHTTPServer(('127.0.0.1', port), handler_for(site, model))
+    except OSError as e:
+        raise ValueError(f'port {port} is busy or not allowed ({e.strerror or e}). Try: omnisave serve --port {port + 1}')
     url = f'http://127.0.0.1:{port}/'
     print(f'OmniSave library: {url}  (only this computer can open it; Ctrl+C stops it)')
     if open_browser:

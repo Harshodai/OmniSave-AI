@@ -90,7 +90,7 @@ def merge_file(path, data, dry=False):
     new = entry(data)
     cfg = {}
     if os.path.exists(path):
-        with open(path, encoding='utf-8') as f:
+        with open(path, encoding='utf-8-sig') as f:   # -sig: Notepad on Windows starts files with a BOM
             text = f.read()
         if text.strip():
             try:
@@ -100,7 +100,9 @@ def merge_file(path, data, dry=False):
                         + json.dumps({NAME: new}, indent=2))
         if not isinstance(cfg, dict):
             return f'{path} does not hold a JSON object, so I left it alone.'
-    servers = cfg.setdefault('mcpServers', {})
+    if cfg.get('mcpServers') is None:
+        cfg['mcpServers'] = {}
+    servers = cfg['mcpServers']
     if not isinstance(servers, dict):
         return f'"mcpServers" in {path} is not an object, so I left it alone.'
     if servers.get(NAME) == new:
@@ -131,7 +133,7 @@ def merge_toml(path, data, dry=False):
     new = toml_entry(data)
     text = ''
     if os.path.exists(path):
-        with open(path, encoding='utf-8') as f:
+        with open(path, encoding='utf-8-sig') as f:
             text = f.read()
     lines = text.splitlines()
     head = re.compile(r'^\s*\[\s*mcp_servers\.' + NAME + r'\s*\]\s*(#.*)?$')

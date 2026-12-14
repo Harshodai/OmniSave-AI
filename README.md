@@ -14,6 +14,29 @@ searchable library that you keep, and answers from it with citations instead of 
 
 ![OmniSave in a terminal: setting up Claude Desktop and ChatGPT, then a cited answer, on made-up demo saves](docs/assets/demo-terminal.gif)
 
+## Start with one prompt
+
+Paste this into **Claude Code**, which can run commands on your computer. It sets OmniSave up on five
+made-up saves, shows you a cited answer, then connects OmniSave to the app you pick:
+
+```text
+Set up OmniSave from https://github.com/Harshodai/OmniSave-AI for me.
+1. Clone it into my home folder and read its README.
+2. Check that I have git and Python 3.10 or newer.
+3. Run ./omnisave demo. In steps 4 and 5, put OMNISAVE_DATA=~/.omnisave-demo in front of each command.
+4. Run ./omnisave ask how do teams evaluate RAG pipelines, and show me the cited passages.
+5. Ask me which app to connect (Claude Code, Claude Desktop, or another from the README), then run ./omnisave setup for it.
+6. Tell me what to restart, and how to switch to my own saves later.
+Ask me before you change any config file.
+```
+
+Claude Code asks before it runs each command. `setup` changes only that app's MCP settings (for Claude
+Desktop, it saves a `.bak` of the config first). Then start a new Claude Code session, or restart Claude
+Desktop, and ask *"What did I save about RAG evaluation? Cite the posts."*
+
+Claude Desktop's chat and claude.ai can't run commands on your computer, so there, run the three commands
+below yourself. Codex can run commands too, so the same prompt should work in it (not tried yet).
+
 ## Use it in Claude or ChatGPT
 
 Three commands, then restart your app. You need Python 3.10+ and git.

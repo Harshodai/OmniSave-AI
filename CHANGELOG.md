@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- README: "Start with one prompt", a prompt to paste into Claude Code that clones OmniSave, tries it on
+  made-up saves with one cited answer, and connects it to the app you pick.
+- Steadier with odd input. Every MCP tool and command now answers an empty, missing, wrong-type, huge or
+  symbols-only input with a plain message instead of a Python error, and an unknown id is reported as an error.
+- `import` skips broken entries in an export (and says how many) instead of stopping, and exits with code 2
+  when a file is missing or is not an OmniSave export.
+- `read_save` no longer matches a random save for a short word; it takes an id, a full link or a long part of one.
+- `setup` reads config files saved with a BOM (Windows Notepad) or with `"mcpServers": null`, and always writes
+  an absolute library path.
+- `serve` refuses every request that doesn't come from this computer's own page (it already did for Ask), and
+  explains a busy port instead of printing a traceback.
+- `weekly_digest` takes any number of days without overflowing.
+
 ## v0.1.0 (14 December 2026): first public release
 
 OmniSave keeps your saved posts from LinkedIn, Medium, Substack, Instagram and X in one library on your

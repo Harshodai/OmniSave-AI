@@ -166,6 +166,13 @@ def main():
         out = run(['ask', 'how do I fix kafka consumer lag'], env)
         assert 'Kafka consumer lag, explained' in out, out
         run(['list'], env)
+        step('slips a newcomer makes: empty, odd or missing input gets a plain message, not a traceback')
+        for args in (['search', ''], ['ask', '?!'], ['read', 'a'], ['import', os.path.join(home, 'nope.json')],
+                     ['list', '--platform', 'myspace'], ['setup', 'nosuchapp']):
+            p = subprocess.run(CLI + args, env=env, capture_output=True, text=True, encoding='utf-8', errors='replace')
+            assert p.returncode == 2 and 'Traceback' not in p.stderr and p.stderr.strip(), (args, p.returncode, p.stderr[-800:])
+        out = run(['search', 'kafka ✨ ünïcode ' * 200], env)
+        print('6 slips answered plainly; a long unicode search works')
         step('./omnisave setup claude-desktop again, now for your own library')
         run(['setup', 'claude-desktop'], env)
         entry = json.load(open(cfg_path, encoding='utf-8'))['mcpServers']['omnisave']
