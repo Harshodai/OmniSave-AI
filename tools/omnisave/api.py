@@ -14,11 +14,26 @@ import store  # noqa: E402
 MAX_CHARS = 8000
 
 
+class NotFound(ValueError):
+    """An id that matches no save: the MCP server reports it as an error, the command line exits 2."""
+
+
+def _words(text, what):
+    text = re.sub(r'\s+', ' ', str(text or '').replace('\x00', ' ')).strip()[:2000]
+    if not re.search(r'\w', text):
+        raise ValueError(f'give some {what} to look for, like "rag evaluation".')
+    return text
+
+
 def _cap(text, limit=MAX_CHARS):
     if len(text) <= limit:
         return text
     cut = text[:limit]
     return cut[:cut.rfind('\n')] + '\n… (cut to keep this short: ask for fewer results or use offset)'
+
+
+def _q(text):
+    return text if len(text) <= 80 else text[:77] + '…'
 
 
 def _one(s, extra=''):
@@ -48,7 +63,8 @@ def _empty(d):
             'then run import_saves (or `omnisave import`).')
 
 
-def search_saves(query, platform='', since='', until='', days=None, author='', topic='', limit=10):
+def search_saves(query='', platform='', since='', until='', days=None, author='', topic='', limit=10):
+    query = _words(query, 'words')
     db, d = _db()
     if not db.execute('SELECT 1 FROM saves LIMIT 1').fetchone():
         return _empty(d)
@@ -57,8 +73,8 @@ def search_saves(query, platform='', since='', until='', days=None, author='', t
                                       days=days, author=author, topic=topic)
     scope = _scope(platform, since, until, days, author, topic)
     if not rows:
-        return f'No saves match "{query}"{scope}. Try other words, a wider date range or no platform.'
-    head = f'{len(rows)} of {total} save{"s" if total != 1 else ""} matching "{query}"{scope}' + (' (any of the words)' if loose else '') + ':'
+        return f'No saves match "{_q(query)}"{scope}. Try other words, a wider date range or no platform.'
+    head = f'{len(rows)} of {total} save{"s" if total != 1 else ""} matching "{_q(query)}"{scope}' + (' (any of the words)' if loose else '') + ':'
     out = [head]
     for s, h in rows:
         snip = re.sub(r'\s+', ' ', (h['snip'] if h['part'] else s['gist']) or '').strip()
@@ -67,8 +83,9 @@ def search_saves(query, platform='', since='', until='', days=None, author='', t
     return _cap('\n'.join(out))
 
 
-def find_passages(question, platform='', since='', until='', days=None, author='', topic='', limit=6):
+def find_passages(question='', platform='', since='', until='', days=None, author='', topic='', limit=6):
     """The best passage from each of the most relevant saves, numbered for citing."""
+    question = _words(question, 'words of a question')
     db, d = _db()
     if not db.execute('SELECT 1 FROM saves LIMIT 1').fetchone():
         return _empty(d)
@@ -76,7 +93,7 @@ def find_passages(question, platform='', since='', until='', days=None, author='
     rows, total, loose = store.search(db, question, limit, 'passages', platform=platform, since=since, until=until,
                                       days=days, author=author, topic=topic)
     if not rows:
-        return (f'Nothing in the saves matches "{question}"{_scope(platform, since, until, days, author, topic)}. '
+        return (f'Nothing in the saves matches "{_q(question)}"{_scope(platform, since, until, days, author, topic)}. '
                 'Say so rather than answer from memory, or try other words.')
     per = max(350, min(900, 6400 // len(rows)))
     out = [f'{len(rows)} passage{"s" if len(rows) != 1 else ""} from {total} matching save{"s" if total != 1 else ""}. Answer only from these, cite them as [n], '
@@ -91,11 +108,14 @@ def find_passages(question, platform='', since='', until='', days=None, author='
     return _cap('\n\n'.join(out), 9000)
 
 
-def read_save(id, offset=0, max_chars=4000):
+def read_save(id='', offset=0, max_chars=4000):
+    key = str(id or '').strip().strip('[]').strip()
+    if not key:
+        raise ValueError('give the id of a save, from search_saves, find_passages or list_saves.')
     db, d = _db()
-    s = store.get(db, str(id).strip().strip('[]'))
+    s = store.get(db, key)
     if s is None:
-        return f'No save with id {id}. Ids come from search_saves, find_passages or list_saves.'
+        raise NotFound(f'No save with id {key[:80]}. Ids come from search_saves, find_passages or list_saves.')
     text = store.text_of(d, s['id'], s['platform'])
     max_chars = max(500, min(int(max_chars or 4000), 12000))
     offset = max(0, int(offset or 0))
@@ -200,12 +220,12 @@ def import_saves(paths=None, backfill=False):
                 'omnisave-<site>-<date>.json to Downloads, which this picks up.')
     missing = [p for p in paths if not os.path.isfile(p)]
     if missing:
-        return 'Not found: ' + ', '.join(missing)
+        raise ValueError('file not found: ' + ', '.join(missing))
     skipped = [p for p in paths if not _is_export(p)]
     paths = [p for p in paths if p not in skipped]
     note = [f'Skipped {os.path.basename(p)}: not an OmniSave export.' for p in skipped]
     if not paths:
-        return '\n'.join(note + ['Nothing imported.'])
+        raise ValueError(' '.join(note + ['Nothing imported.']))
     sys.path.insert(0, os.path.join(HERE, 'sync'))
     import merge
     site = os.path.join(d, 'site')
@@ -215,9 +235,9 @@ def import_saves(paths=None, backfill=False):
         with contextlib.redirect_stdout(buf):
             code = merge.main(args)
     except SystemExit as e:  # read_collected exits on missing parts
-        return '\n'.join(note + [f'Import stopped: {e}'])
+        raise ValueError(' '.join(note + [f'Import stopped: {e}']))
     except Exception as e:  # a broken file must not leave a traceback; merge rolls back on its own
-        return '\n'.join(note + [f'Import stopped: {type(e).__name__}: {e}'])
+        raise ValueError(' '.join(note + [f'Import stopped, the library is as it was ({type(e).__name__}: {e}).']))
     lines = [l for l in buf.getvalue().splitlines()
              if re.match(r'^(LinkedIn|Medium|Substack|Instagram|X):|^\s+! |^saves:|^Sync rolled back|^error', l)]
     if code == 0:
@@ -232,6 +252,8 @@ def import_saves(paths=None, backfill=False):
                         '`python3 tools/omnisave/sync/safe.py restore`.')
     else:
         lines.insert(0, 'Import rolled back: the library is as it was.')
+    if code != 0:
+        raise ValueError('\n'.join(note + lines))
     return '\n'.join(note + lines)
 
 

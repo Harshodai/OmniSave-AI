@@ -23,7 +23,9 @@ WORD = re.compile(r"[\w][\w'+#.-]*", re.U)
 
 def data_dir():
     """OMNISAVE_DATA if set, else ~/.omnisave (made on first use)."""
-    d = os.environ.get('OMNISAVE_DATA') or os.path.join(os.path.expanduser('~'), '.omnisave')
+    d = (os.environ.get('OMNISAVE_DATA') or '').strip() or os.path.join(os.path.expanduser('~'), '.omnisave')
+    # a full path, so `setup` writes one an app can use from any folder, and "~/x" in quotes still works
+    d = os.path.abspath(os.path.expandvars(os.path.expanduser(d)))
     os.makedirs(d, exist_ok=True)
     os.environ['OMNISAVE_DATA'] = d   # merge.py and digest.py read the same variable
     return d
@@ -225,7 +227,8 @@ def period(since='', until='', days=None):
         raise ValueError(f'dates look like 2026-11-30, 2026-11 or 2026, not {s!r}')
     lo, hi = day(since), day(until, True)
     if days:
-        lo = max(lo, (date.today() - timedelta(days=int(days) - 1)).isoformat())
+        days = max(1, min(int(days), 36500))   # a century back is everything; more would overflow the date
+        lo = max(lo, (date.today() - timedelta(days=days - 1)).isoformat())
     return lo, hi
 
 
@@ -240,9 +243,9 @@ def _filters(platform='', since='', until='', days=None, author='', topic=''):
     if hi:
         where.append("s.day <= ? AND s.day != ''"); args.append(hi)
     if author:
-        where.append('s.author LIKE ?'); args.append('%' + author.strip() + '%')
+        where.append('s.author LIKE ?'); args.append('%' + str(author).strip() + '%')
     if topic:
-        where.append('s.topic LIKE ?'); args.append('%' + topic.strip() + '%')
+        where.append('s.topic LIKE ?'); args.append('%' + str(topic).strip() + '%')
     return where, args
 
 
@@ -297,9 +300,17 @@ def listing(db, limit=20, offset=0, sort='newest', **flt):
 
 
 def get(db, key):
+    key = str(key or '').strip()
+    if not key:
+        return None
     s = db.execute('SELECT * FROM saves WHERE id=?', (key,)).fetchone()
     if s is None:
-        s = db.execute('SELECT * FROM saves WHERE url=? OR url LIKE ?', (key, '%' + key + '%')).fetchone()
+        s = db.execute('SELECT * FROM saves WHERE url=?', (key,)).fetchone()
+    if s is None and '/' in key and len(key) >= 12:
+        # part of a link (no scheme, a trailing slash, tracking bits cut off); never a bare word, which would
+        # match some random save
+        esc = key.rstrip('/').replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+        s = db.execute("SELECT * FROM saves WHERE url LIKE ? ESCAPE '\\'", ('%' + esc + '%',)).fetchone()
     return s
 
 

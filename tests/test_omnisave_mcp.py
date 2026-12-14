@@ -59,7 +59,8 @@ class ApiTest(Base):
         out = api.read_save(sid, max_chars=500)
         self.assertIn('text 0–', out)
         self.assertIn('more: read_save', out)
-        self.assertIn('No save with id', api.read_save('nope'))
+        with self.assertRaises(api.NotFound):
+            api.read_save('nope')
 
     def test_index_rebuilds_when_data_changes(self):
         import api, store
@@ -96,10 +97,11 @@ class ApiTest(Base):
         open(bad, 'w').write('{"hello": 1}')
         broken = os.path.join(self.tmp.name, 'omnisave-x-2026-12-14.json')
         open(broken, 'w').write('{not json')
-        out = api.import_saves([bad, broken])
-        self.assertIn('Skipped omnisave-notes-2026-12-14.json: not an OmniSave export.', out)
-        self.assertIn('Nothing imported.', out)
-        self.assertNotIn('Traceback', out)
+        with self.assertRaises(ValueError) as e:
+            api.import_saves([bad, broken])
+        self.assertIn('Skipped omnisave-notes-2026-12-14.json: not an OmniSave export.', str(e.exception))
+        self.assertIn('Nothing imported.', str(e.exception))
+        self.assertNotIn('Traceback', str(e.exception))
 
 
 class McpTest(Base):
