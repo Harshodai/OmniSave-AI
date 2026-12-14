@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- README: "Start with one prompt", a prompt to paste into Claude Code that clones OmniSave, tries it on
+  made-up saves with one cited answer, and connects it to the app you pick.
+
 ## v0.1.0 (14 December 2026): first public release
 
 OmniSave keeps your saved posts from LinkedIn, Medium, Substack, Instagram and X in one library on your
