@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `setup antigravity`: connects Google Antigravity (app and IDE) through `~/.gemini/config/mcp_config.json`,
+  and `setup all` finds it.
+- Apps now check your saves first. `setup` adds a short rule (search OmniSave first, cite the post and its
+  author, say when nothing matches) to Claude Code's `~/.claude/CLAUDE.md`, Codex and the ChatGPT desktop
+  app's `~/.codex/AGENTS.md`, and Antigravity and Gemini CLI's `~/.gemini/GEMINI.md`, and prints it to paste
+  for Claude Desktop and the rest. `--no-rules` skips it. The MCP server's instructions say the same.
 - README: "Start with one prompt", a prompt to paste into Claude Code that clones OmniSave, tries it on
   made-up saves with one cited answer, and connects it to the app you pick.
 - Steadier with odd input. Every MCP tool and command now answers an empty, missing, wrong-type, huge or

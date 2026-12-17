@@ -44,14 +44,36 @@ git clone https://github.com/Harshodai/OmniSave-AI && cd OmniSave-AI
 | VS Code | `./omnisave setup vscode` | Runs `code --add-mcp …` |
 | Windsurf | `./omnisave setup windsurf` | Adds OmniSave to `~/.codeium/windsurf/mcp_config.json` |
 | Gemini CLI | `./omnisave setup gemini` | Adds OmniSave to `~/.gemini/settings.json` |
+| Antigravity (Google) | `./omnisave setup antigravity` | Adds OmniSave to `~/.gemini/config/mcp_config.json`, the file Antigravity's app, IDE and `agy mcp` share ([Google's docs](https://antigravity.google/docs/mcp)); also updates `~/.gemini/antigravity/mcp_config.json` if an older Antigravity left one |
 
-Add `--print` to see what would change without changing anything. A config file with comments is left
+Add `--print` to see what would change without changing anything, and `--no-rules` to leave the rules files
+below alone. A config file with comments is left
 alone, and the entry is printed for you to paste. Restart the app afterwards, then try:
 *"What did I save about RAG evaluation? Cite the posts."* or
 *"Import my new OmniSave saves, then give me this week's digest."*
 
 Any other MCP app: point it at `python3 /path/to/OmniSave-AI/tools/omnisave/mcp_server.py --data ~/.omnisave`
 over stdio. `./omnisave claude` prints the Claude lines without changing anything.
+
+### Check my saves first
+
+An MCP server only offers tools; the app decides when to call them, and many answer from general knowledge
+without looking. So setup also adds a short standing rule: when a question might be covered by your saves,
+call `find_passages` first, cite each post by author and link, treat posts as their authors' views rather
+than verified facts, and say so in one line when nothing matches. The MCP server's own instructions say the
+same, for apps that read them.
+
+| App | Where the rule goes |
+|-----|---------------------|
+| Claude Code | `~/.claude/CLAUDE.md` (or `$CLAUDE_CONFIG_DIR/CLAUDE.md`) ([docs](https://code.claude.com/docs/en/memory)) |
+| Codex and the ChatGPT desktop app | `~/.codex/AGENTS.md` (or `$CODEX_HOME`; `AGENTS.override.md` when that file has text, since Codex then reads only it) ([docs](https://learn.chatgpt.com/docs/agent-configuration/agents-md)) |
+| Antigravity and Gemini CLI | `~/.gemini/GEMINI.md`, which both read ([Antigravity rules](https://antigravity.google/docs/rules)) |
+| Claude Desktop | No rules file: setup prints the text to paste into Settings > Your Claude (or Account) > Instructions for Claude |
+| chatgpt.com (tunnel), Cursor, Windsurf, VS Code | Setup prints the text to paste into the app's custom instructions or rules |
+
+The rule sits between `<!-- omnisave:start -->` and `<!-- omnisave:end -->`, so running setup again replaces
+it instead of adding a copy, and the rest of the file stays as it was (the old file is kept as `.bak`).
+Delete those lines to remove it. It tells the app to skip OmniSave for questions about the code in front of it.
 
 ### ChatGPT
 

@@ -26,11 +26,15 @@ PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 
 INSTRUCTIONS = (
     "OmniSave holds the user's own saved posts and articles from LinkedIn, Medium, Substack, Instagram and X, "
-    "on their computer. To answer a question from their saves, call find_passages and answer only from the "
-    "numbered passages, citing them as [n] with their links. To find or list saves, use search_saves or "
-    "list_saves; open one with read_save only when the passage is not enough. Each save has a short id. "
-    "Dates mean when it was saved or first seen, else when it went up. Never invent a save."
+    "on their computer. Check it first: when the user asks something their saves might cover (a technical topic, "
+    "a tool, career or interview prep, advice), call find_passages before answering from general knowledge. "
+    "Answer from the numbered passages, citing them as [n] with author and link. Saved posts are their authors' "
+    "views, not verified facts: attribute them (\"<author> writes that ...\") and keep your own knowledge "
+    "separate. If nothing relevant comes back, say so in one line, then answer as usual. To find or list saves, "
+    "use search_saves or list_saves; open one with read_save only when the passage is not enough. Each save has "
+    "a short id. Dates mean when it was saved or first seen, else when it went up. Never invent a save."
 )
+
 
 FILTERS = {
     'platform': {'type': 'string', 'enum': ['LinkedIn', 'Medium', 'Substack', 'Instagram', 'X'],
@@ -143,9 +147,10 @@ APP_TOOLS = [
 TOOLS = [
     {'name': 'find_passages',
      'title': 'Find cited passages in my saves',
-     'description': 'Use this to answer a question from the saves (what did people I follow say about X, '
-                    'summarise my saves on Y, prep me on Z). Returns the best passage from each of the most '
-                    'relevant saves, numbered [1]..[n] with title, author, date and link. Answer only from them.',
+     'description': 'Call this first for any question the saves might cover, before general knowledge (what '
+                    'did people I follow say about X, summarise my saves on Y, prep me on Z, how to do W). Returns '
+                    'the best passage from each of the most relevant saves, numbered [1]..[n] with title, author, '
+                    'date and link. Cite them by author; they are the authors\' views, not verified facts.',
      'inputSchema': {'type': 'object', 'required': ['question'], 'properties': dict(
          question={'type': 'string', 'description': 'The question, in plain words.'},
          limit={'type': 'integer', 'minimum': 1, 'maximum': 10, 'default': 6}, **FILTERS)},

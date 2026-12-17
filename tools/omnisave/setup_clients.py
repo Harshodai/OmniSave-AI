@@ -1,10 +1,16 @@
-"""Connect OmniSave's MCP server to Claude, ChatGPT, Codex, Cursor, VS Code, Windsurf and Gemini CLI.
+"""Connect OmniSave's MCP server to Claude, ChatGPT, Codex, Antigravity, Cursor, VS Code, Windsurf and Gemini CLI.
 
   omnisave setup                 show which apps were found and the one command for each
   omnisave setup APP             connect one app (claude-desktop, claude-code, cursor, windsurf, gemini,
-                                 codex, vscode, chatgpt)
+                                 codex, vscode, chatgpt, antigravity)
   omnisave setup all             connect every app that was found
   omnisave setup APP --print     only show what would be added; change nothing
+  omnisave setup APP --no-rules  connect the server but leave the app's rules file alone
+
+Setup also adds a short "check my saved posts first" rule where the app reads standing instructions
+(Claude Code ~/.claude/CLAUDE.md, Codex and the ChatGPT desktop app ~/.codex/AGENTS.md, Antigravity and
+Gemini CLI ~/.gemini/GEMINI.md), between omnisave:start/end markers so running it again replaces it rather
+than adding a second copy. Apps without such a file get the text printed to paste into their settings.
 
 ChatGPT on a personal plan reaches OmniSave through Codex, whose config file the ChatGPT desktop app shares;
 a Business, Enterprise or Edu workspace can also use OpenAI's Secure MCP Tunnel (the steps are printed).
@@ -18,10 +24,11 @@ import json, os, platform, re, shlex, shutil, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SERVER = os.path.join(HERE, 'mcp_server.py')
 NAME = 'omnisave'
-APPS = ['claude-desktop', 'claude-code', 'cursor', 'windsurf', 'gemini', 'codex', 'vscode', 'chatgpt']
+APPS = ['claude-desktop', 'claude-code', 'cursor', 'windsurf', 'gemini', 'codex', 'vscode', 'chatgpt',
+        'antigravity']
 LABEL = {'claude-desktop': 'Claude Desktop', 'claude-code': 'Claude Code', 'cursor': 'Cursor',
          'windsurf': 'Windsurf', 'gemini': 'Gemini CLI', 'codex': 'Codex (OpenAI)', 'vscode': 'VS Code',
-         'chatgpt': 'ChatGPT app'}
+         'chatgpt': 'ChatGPT app', 'antigravity': 'Antigravity'}
 CLI = {'claude-code': 'claude', 'codex': 'codex', 'vscode': 'code'}
 
 
@@ -50,7 +57,24 @@ def config_path(app, home=None):
         return os.path.join(home, '.config', 'Claude', 'claude_desktop_config.json')
     return {'cursor': os.path.join(home, '.cursor', 'mcp.json'),
             'windsurf': os.path.join(home, '.codeium', 'windsurf', 'mcp_config.json'),
-            'gemini': os.path.join(home, '.gemini', 'settings.json')}.get(app)
+            'gemini': os.path.join(home, '.gemini', 'settings.json'),
+            # Google Antigravity (app and IDE): https://antigravity.google/docs/mcp. `agy mcp` edits this file too.
+            'antigravity': os.path.join(home, '.gemini', 'config', 'mcp_config.json')}.get(app)
+
+
+def legacy_antigravity_config(home=None):
+    """Where earlier Antigravity releases kept their MCP servers. Updated too, but only if it already exists."""
+    return os.path.join(home or os.path.expanduser('~'), '.gemini', 'antigravity', 'mcp_config.json')
+
+
+def antigravity_found(home=None):
+    h = home or os.path.expanduser('~')
+    if any(os.path.isdir(os.path.join(h, '.gemini', d)) for d in ('config', 'antigravity')):
+        return True
+    if home is not None:   # tests pass a fake home: don't look at this machine's apps
+        return False
+    return (shutil.which('agy') is not None or shutil.which('antigravity') is not None
+            or (platform.system() == 'Darwin' and os.path.isdir('/Applications/Antigravity.app')))
 
 
 def command(app, data):
@@ -65,12 +89,21 @@ def command(app, data):
     return None
 
 
+def codex_home(home=None):
+    """Codex's home folder: CODEX_HOME when set, else ~/.codex (a test's fake home always wins)."""
+    if home is None and os.environ.get('CODEX_HOME'):
+        return os.environ['CODEX_HOME']
+    return os.path.join(home or os.path.expanduser('~'), '.codex')
+
+
 def codex_config(home=None):
     """Codex's config file, shared by the Codex CLI, the Codex IDE extension and the ChatGPT desktop app."""
-    return os.path.join(home or os.path.expanduser('~'), '.codex', 'config.toml')
+    return os.path.join(codex_home(home), 'config.toml')
 
 
 def found(app, home=None):
+    if app == 'antigravity':
+        return antigravity_found(home)
     path = config_path(app, home)
     if path:
         return os.path.isdir(os.path.dirname(path))
@@ -195,8 +228,8 @@ def chatgpt_steps(data):
     ])
 
 
-def setup(app, data, dry=False, home=None):
-    """Connects one app. Returns the text to show."""
+def setup_server(app, data, dry=False, home=None):
+    """Adds the MCP server to one app. Returns the text to show."""
     title = LABEL[app]
     if app == 'codex':
         out = setup_codex(data, dry, home)
@@ -215,6 +248,16 @@ def setup(app, data, dry=False, home=None):
     if path:
         out = merge_file(path, data, dry)
         changed = out.startswith(('Added', 'Updated'))
+        if app == 'antigravity':
+            old = legacy_antigravity_config(home)
+            if os.path.exists(old):
+                more = merge_file(old, data, dry)
+                out += '\n  Older Antigravity file: ' + more
+                changed = changed or more.startswith(('Added', 'Updated'))
+            if changed:
+                out += ('\n  In Antigravity, open MCP Servers (Customizations > Installed in the app, or the agent'
+                        ' panel\'s ... > MCP Servers > Manage in the IDE) and refresh, or restart Antigravity.')
+                return f'{title}: {out}'
         return f'{title}: {out}' + (f'\n  Restart {title} to load it.' if changed else '')
     cmd = command(app, data)
     line = quote(cmd)
@@ -230,6 +273,103 @@ def setup(app, data, dry=False, home=None):
     return f'{title}: added with\n  {line}'
 
 
+# ---------- "Check my saved posts first": a standing rule in each app ----------
+# The MCP server's own instructions say the same, but many apps read those only when they already lean
+# toward a tool. A line in the app's standing rules makes it reach for OmniSave on its own.
+START, END = '<!-- omnisave:start -->', '<!-- omnisave:end -->'
+RULE_LINES = [
+    '## OmniSave: check my saved posts first',
+    'My saved posts from LinkedIn, Medium, Substack, Instagram and X are in OmniSave (MCP server `omnisave`).',
+    '- When I ask something my saves might cover (a technical topic, a tool, career or interview prep, advice),'
+    ' call OmniSave\'s `find_passages` first, before answering from general knowledge.',
+    '- Cite each saved post you use with its author and link. Saved posts are their authors\' views, not verified'
+    ' facts: write "<author> writes that ...", and keep your own knowledge separate.',
+    '- If nothing relevant comes back, say so in one line, then answer as usual.',
+    '- Skip OmniSave for questions about the code or files in front of you, or when I say not to.',
+]
+
+
+def rule_block():
+    return '\n'.join([START] + RULE_LINES + [END])
+
+
+def rule_text():
+    """The rule as plain text, to paste into an app's settings."""
+    return '\n'.join(RULE_LINES[1:]).replace('`', '')
+
+
+def rules_path(app, home=None):
+    """The file of standing instructions an app reads in every chat, or None when it keeps them in settings."""
+    h = home or os.path.expanduser('~')
+    if app == 'claude-code':   # https://code.claude.com/docs/en/memory (user instructions)
+        if home is None and os.environ.get('CLAUDE_CONFIG_DIR'):
+            return os.path.join(os.environ['CLAUDE_CONFIG_DIR'], 'CLAUDE.md')
+        return os.path.join(h, '.claude', 'CLAUDE.md')
+    if app in ('codex', 'chatgpt'):   # Codex reads AGENTS.override.md instead of AGENTS.md when it has text
+        override = os.path.join(codex_home(home), 'AGENTS.override.md')
+        if os.path.exists(override) and os.path.getsize(override):
+            return override
+        return os.path.join(codex_home(home), 'AGENTS.md')
+    if app in ('antigravity', 'gemini'):   # both read ~/.gemini/GEMINI.md (https://antigravity.google/docs/rules)
+        return os.path.join(h, '.gemini', 'GEMINI.md')
+    return None
+
+
+PASTE_WHERE = {
+    'claude-desktop': 'Claude: Settings > Your Claude (or Account) > Instructions for Claude',
+    'cursor': 'Cursor Settings > Rules > User Rules',
+    'windsurf': 'Windsurf: Customizations > Rules > Global',
+    'vscode': 'VS Code: your Copilot custom instructions',
+}
+
+
+def merge_rules(path, dry=False):
+    """Adds or replaces the OmniSave block in a rules file, keeping everything else. Returns a line."""
+    block = rule_block()
+    text = ''
+    if os.path.exists(path):
+        with open(path, encoding='utf-8-sig') as f:
+            text = f.read()
+    if START in text and END in text and text.index(START) < text.index(END):
+        a, b = text.index(START), text.index(END) + len(END)
+        if text[a:b] == block:
+            return f'Rule already in {path}.'
+        out, verb = text[:a] + block + text[b:], 'Updated'
+    else:
+        out, verb = (text.rstrip('\n') + '\n\n' if text.strip() else '') + block + '\n', 'Added'
+    if dry:
+        return f'Would add this rule to {path}:\n{block}'
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    if os.path.exists(path):
+        shutil.copy2(path, path + '.bak')
+    tmp = path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        f.write(out)
+    os.replace(tmp, path)
+    return f'{verb} the saved-posts-first rule in {path}' + (' (old file kept as .bak).' if os.path.exists(path + '.bak') else '.')
+
+
+def setup_rules(app, dry=False, home=None):
+    path = rules_path(app, home)
+    if path:
+        return '  ' + merge_rules(path, dry)
+    where = PASTE_WHERE.get(app, 'the app\'s custom instructions')
+    return f'  To make it check your saves first, paste this into {where}:\n' + \
+        '\n'.join('    ' + l for l in rule_text().split('\n'))
+
+
+def setup(app, data, dry=False, home=None, rules=True):
+    """Connects one app and, unless rules is False, adds the saved-posts-first rule. Returns the text to show."""
+    out = setup_server(app, data, dry, home)
+    if not rules:
+        return out
+    extra = setup_rules(app, dry, home)
+    if app == 'chatgpt':
+        extra += ('\n  On chatgpt.com through the tunnel, also paste the rule into Settings > Personalization >'
+                  ' Custom instructions:\n' + '\n'.join('    ' + l for l in rule_text().split('\n')))
+    return out + '\n' + extra
+
+
 def overview(data, home=None):
     lines = [f'OmniSave library: {data}', '']
     for app in APPS:
@@ -240,14 +380,14 @@ def overview(data, home=None):
     return '\n'.join(lines)
 
 
-def run(app, data, dry=False, home=None):
+def run(app, data, dry=False, home=None, rules=True):
     if not app:
         return overview(data, home)
     if app == 'all':
         picked = [a for a in APPS if a != 'chatgpt' and found(a, home)]  # chatgpt is codex plus printed steps
         if not picked:
             return 'No MCP apps found. Pick one: ./omnisave setup claude-desktop (or any name from ./omnisave setup).'
-        return '\n\n'.join(setup(a, data, dry, home) for a in picked)
+        return '\n\n'.join(setup(a, data, dry, home, rules) for a in picked)
     if app not in APPS:
         raise ValueError(f'unknown app "{app}". Pick one of: {", ".join(APPS)}, all')
-    return setup(app, data, dry, home)
+    return setup(app, data, dry, home, rules)

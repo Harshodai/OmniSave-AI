@@ -139,6 +139,121 @@ class SetupTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             sc.run('nope', self.data, home=self.home)
 
+    # ---------- Antigravity ----------
+    def test_antigravity_writes_its_documented_config(self):
+        path = sc.config_path('antigravity', self.home)
+        self.assertEqual(path, os.path.join(self.home, '.gemini', 'config', 'mcp_config.json'))
+        self.assertFalse(sc.found('antigravity', self.home))
+        os.makedirs(os.path.dirname(path))
+        self.assertTrue(sc.found('antigravity', self.home))
+        with open(path, 'w') as f:
+            json.dump({'mcpServers': {'other': {'command': 'x'}}}, f)
+        out = sc.setup('antigravity', self.data, home=self.home, rules=False)
+        self.assertIn('Added OmniSave', out)
+        self.assertIn('MCP Servers', out)
+        cfg = self.read(path)
+        self.assertEqual(cfg['mcpServers']['other'], {'command': 'x'})
+        self.assertEqual(cfg['mcpServers']['omnisave']['args'][1:], ['--data', self.data])
+        self.assertIn('Already set up', sc.setup('antigravity', self.data, home=self.home, rules=False))
+
+    def test_antigravity_updates_the_older_file_only_if_it_exists(self):
+        old = sc.legacy_antigravity_config(self.home)
+        sc.setup('antigravity', self.data, home=self.home, rules=False)
+        self.assertFalse(os.path.exists(old))
+        os.makedirs(os.path.dirname(old))
+        with open(old, 'w') as f:
+            json.dump({'mcpServers': {}}, f)
+        other = os.path.join(self.home, 'lib two')
+        out = sc.setup('antigravity', other, home=self.home, rules=False)
+        self.assertIn('Older Antigravity file', out)
+        self.assertEqual(self.read(old)['mcpServers']['omnisave']['args'][-1], other)
+
+    def test_all_picks_up_antigravity(self):
+        os.makedirs(os.path.join(self.home, '.gemini', 'antigravity'))
+        with mock.patch.object(sc.shutil, 'which', return_value=None):   # don't touch this machine's apps
+            out = sc.run('all', self.data, home=self.home)
+        self.assertIn('Antigravity:', out)
+        self.assertIn('omnisave', self.read(sc.config_path('antigravity', self.home))['mcpServers'])
+        self.assertIn('setup antigravity', sc.run(None, self.data, home=self.home))
+
+    # ---------- the check-my-saves-first rule ----------
+    def rules_file(self, app):
+        with open(sc.rules_path(app, self.home), encoding='utf-8') as f:
+            return f.read()
+
+    def test_rule_paths_follow_each_apps_docs(self):
+        h = self.home
+        self.assertEqual(sc.rules_path('claude-code', h), os.path.join(h, '.claude', 'CLAUDE.md'))
+        self.assertEqual(sc.rules_path('codex', h), os.path.join(h, '.codex', 'AGENTS.md'))
+        self.assertEqual(sc.rules_path('chatgpt', h), os.path.join(h, '.codex', 'AGENTS.md'))
+        self.assertEqual(sc.rules_path('antigravity', h), os.path.join(h, '.gemini', 'GEMINI.md'))
+        self.assertEqual(sc.rules_path('gemini', h), os.path.join(h, '.gemini', 'GEMINI.md'))
+        self.assertIsNone(sc.rules_path('claude-desktop', h))
+        over = os.path.join(h, '.codex', 'AGENTS.override.md')
+        os.makedirs(os.path.dirname(over))
+        open(over, 'w').close()
+        self.assertTrue(sc.rules_path('codex', h).endswith('AGENTS.md'))   # empty override is ignored by Codex
+        with open(over, 'w') as f:
+            f.write('my rules\n')
+        self.assertEqual(sc.rules_path('codex', h), over)
+
+    def test_rule_is_added_once_and_keeps_the_rest_of_the_file(self):
+        path = sc.rules_path('antigravity', self.home)
+        os.makedirs(os.path.dirname(path))
+        with open(path, 'w') as f:
+            f.write('# My rules\nAlways use metric units.\n')
+        out = sc.setup('antigravity', self.data, home=self.home)
+        self.assertIn('Added the saved-posts-first rule', out)
+        text = self.rules_file('antigravity')
+        self.assertTrue(text.startswith('# My rules\nAlways use metric units.\n'))
+        self.assertEqual(text.count(sc.START), 1)
+        self.assertIn('find_passages', text)
+        self.assertIn('not verified', text)
+        self.assertTrue(os.path.exists(path + '.bak'))
+        again = sc.setup('gemini', self.data, home=self.home)   # Gemini CLI shares the file
+        self.assertIn('Rule already in', again)
+        self.assertEqual(self.rules_file('antigravity').count(sc.START), 1)
+
+    def test_an_old_rule_is_replaced_in_place(self):
+        path = sc.rules_path('claude-code', self.home)
+        os.makedirs(os.path.dirname(path))
+        with open(path, 'w') as f:
+            f.write(f'before\n\n{sc.START}\nold wording\n{sc.END}\n\nafter\n')
+        with mock.patch.object(sc.shutil, 'which', return_value=None):
+            out = sc.setup('claude-code', self.data, home=self.home)
+        self.assertIn('Updated the saved-posts-first rule', out)
+        text = self.rules_file('claude-code')
+        self.assertNotIn('old wording', text)
+        self.assertTrue(text.startswith('before\n\n' + sc.START))
+        self.assertTrue(text.endswith(sc.END + '\n\nafter\n'))
+
+    def test_chatgpt_rule_goes_to_codex_agents_md_and_is_printed_for_the_tunnel(self):
+        with mock.patch.object(sc.shutil, 'which', return_value=None):
+            out = sc.setup('chatgpt', self.data, home=self.home)
+        self.assertIn('find_passages', self.rules_file('chatgpt'))
+        self.assertIn('Custom instructions', out)
+
+    def test_apps_without_a_rules_file_get_text_to_paste(self):
+        out = sc.setup('claude-desktop', self.data, home=self.home)
+        self.assertIn('Instructions for Claude', out)
+        self.assertIn('find_passages', out)
+        self.assertNotIn('`', out.split('paste this into')[1])
+
+    def test_print_and_no_rules_leave_the_rules_file_alone(self):
+        path = sc.rules_path('antigravity', self.home)
+        out = sc.setup('antigravity', self.data, dry=True, home=self.home)
+        self.assertIn('Would add this rule', out)
+        self.assertFalse(os.path.exists(path))
+        sc.run('antigravity', self.data, home=self.home, rules=False)
+        self.assertFalse(os.path.exists(path))
+
+    def test_server_instructions_say_check_saves_first_and_attribute(self):
+        import mcp_server
+        self.assertIn('find_passages', mcp_server.INSTRUCTIONS)
+        self.assertIn('first', mcp_server.INSTRUCTIONS)
+        self.assertIn('not verified', mcp_server.INSTRUCTIONS)
+        self.assertLess(len(mcp_server.INSTRUCTIONS), 1200)   # sent in every session: keep it small
+
     def test_server_accepts_data_flag(self):
         lib = os.path.join(self.home, 'lib')
         sys.path.insert(0, os.path.join(ROOT, 'tools', 'omnisave'))
