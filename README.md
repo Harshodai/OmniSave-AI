@@ -71,8 +71,12 @@ Your Done, Later and notes marks stay in each place you use (the page keeps them
 | **Claude Code** | `./omnisave setup claude-code` | Runs `claude mcp add omnisave --scope user ...` |
 | **ChatGPT desktop app** (Free, Go, Plus, Pro) | `./omnisave setup chatgpt` | Adds OmniSave to Codex's `~/.codex/config.toml`, which the ChatGPT desktop app, the Codex CLI and the Codex IDE extension all read. Ask Codex about your saves |
 | **ChatGPT Business, Enterprise, Edu** (chatgpt.com) | `./omnisave setup chatgpt` | Also prints the steps for OpenAI's Secure MCP Tunnel, which needs an OpenAI Platform organization and your workspace admin's permission |
+| **Antigravity** (Google) | `./omnisave setup antigravity` | Adds OmniSave to `~/.gemini/config/mcp_config.json`, which Antigravity's app and IDE read |
 | **Codex, Cursor, VS Code, Windsurf, Gemini CLI** | `./omnisave setup APP` | Uses each app's own command or config file |
 
+Setup also adds a short "check my saved posts first, cite the post and its author" rule where the app reads
+standing instructions (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`), or prints it to paste
+for apps without such a file; `--no-rules` skips it ([details](docs/MCP.md#check-my-saves-first)).
 `./omnisave setup` alone shows which apps it found; `--print` shows a change before making it. chatgpt.com in a
 browser can't start a program on your computer, so on a personal plan use the ChatGPT desktop app's Codex, or
 Claude. After you collect your own saves, run setup again without `OMNISAVE_DATA`.

@@ -13,7 +13,8 @@
                 [--model M]         ...with Ask, briefs and summaries answered by a local Ollama model
   omnisave mcp                      run the MCP server on stdin/stdout (what Claude starts)
   omnisave setup [APP|all] [--print] connect the MCP server to Claude Desktop, Claude Code, ChatGPT, Codex,
-                                    Cursor, VS Code, Windsurf or Gemini CLI (no APP: show what was found)
+                                    Antigravity, Cursor, VS Code, Windsurf or Gemini CLI (no APP: show what
+                                    was found), with a "check my saved posts first" rule (--no-rules: without)
   omnisave claude                   print the lines for Claude Code and Claude Desktop without changing anything
   omnisave demo                     fill a separate folder with a few made-up saves to try it out
   omnisave index                    rebuild the search index now (it also rebuilds itself)
@@ -228,6 +229,8 @@ def main(argv=None):
     sub.add_parser('mcp')
     sub.add_parser('claude')
     s = sub.add_parser('setup'); s.add_argument('app', nargs='?'); s.add_argument('--print', dest='dry', action='store_true')
+    s.add_argument('--no-rules', dest='rules', action='store_false',
+                   help="don't add the check-my-saves-first rule to the app's rules file")
     s = sub.add_parser('demo'); s.add_argument('--path', default=os.path.join(os.path.expanduser('~'), '.omnisave-demo'))
     sub.add_parser('index')
     a = ap.parse_args(argv)
@@ -263,7 +266,7 @@ def main(argv=None):
         elif a.cmd == 'serve':
             serve(store.data_dir(), a.port, not a.no_open, a.model)
         elif a.cmd == 'setup':
-            print(setup_clients.run(a.app, store.data_dir(), a.dry))
+            print(setup_clients.run(a.app, store.data_dir(), a.dry, rules=a.rules))
         elif a.cmd == 'claude':
             code, desktop = claude_config(store.data_dir())
             print('Claude Code (one line, in a terminal):\n  ' + code)
