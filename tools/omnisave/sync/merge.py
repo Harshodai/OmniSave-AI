@@ -57,10 +57,29 @@ def load(path, default):
         return default
 
 
+SURROGATE = re.compile('[\ud800-\udfff]')
+
+
+def scrub(v):
+    """v with every lone surrogate (half an emoji or math letter, left by a cut in the collector or
+    by a \\ud835 escape in what a site sent) taken out, so it can always be written as UTF-8. Two halves
+    that sit side by side are joined back into one character first. Works on nested dicts and lists."""
+    if isinstance(v, str):
+        if not SURROGATE.search(v):
+            return v
+        v = v.encode('utf-16-le', 'surrogatepass').decode('utf-16-le', 'surrogatepass')
+        return SURROGATE.sub('', v)
+    if isinstance(v, dict):
+        return {scrub(k): scrub(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [scrub(x) for x in v]
+    return v
+
+
 def save(path, obj):
     tmp = path + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as fh:
-        json.dump(obj, fh, ensure_ascii=False, separators=(',', ':'))
+        json.dump(scrub(obj), fh, ensure_ascii=False, separators=(',', ':'))
     os.replace(tmp, path)
 
 
@@ -131,6 +150,7 @@ def read_collected(paths):
                 o['items'] += good
                 o['skipped'] = o.get('skipped', 0) + bad
     for p, o in out.items():
+        o['items'] = scrub(o['items'])
         if o.get('of') and len(o.get('parts', ())) != o['of']:
             missing = sorted(set(range(o['of'])) - o['parts'])
             sys.exit(f'{p}: parts {missing} of {o["of"]} are missing; show and save them, then run again')

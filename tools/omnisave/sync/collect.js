@@ -77,6 +77,9 @@
   };
   // Returns false when the collector should stop (mode 'new' and enough known saves in a row).
   const add = it => {
+    // A cut such as title.slice(0, 120) counts UTF-16 units, so it can end in half an emoji or a math
+    // letter (a lone surrogate), which Python cannot write as UTF-8: drop any half left over.
+    for (const f in it) if (typeof it[f] == 'string') it[f] = it[f].replace(/\p{Cs}/gu, '');
     it.platform = platform; it.key = norm(it.url, platform);
     if (!it.key || seen.has(it.key)) return true;
     seen.add(it.key); S.items.push(it); S.n = S.items.length;

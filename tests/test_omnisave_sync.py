@@ -124,6 +124,63 @@ class SyncDate(Merge):
         self.assertFalse(os.path.exists(os.path.join(self.d, "meta.json")))
 
 
+class BrokenCharacters(unittest.TestCase):
+    """Half an emoji or math letter (a lone surrogate) must never stop a sync (it did on 2026-12-20)."""
+    def setUp(self):
+        self.d = tempfile.mkdtemp()
+        json.dump([li(1)], open(os.path.join(self.d, "linkedin.json"), "w"))
+        # data already on disk with a broken character, written as a JSON escape
+        open(os.path.join(self.d, "posts.json"), "w").write('{"old":"text \\ud835 end"}')
+        json.dump({"_pv": {}}, open(os.path.join(self.d, "fulltext.json"), "w"))
+
+    def test_scrub(self):
+        self.assertEqual(merge.scrub("Hi \ud835"), "Hi ")
+        self.assertEqual(merge.scrub("\udc00Hi"), "Hi")
+        self.assertEqual(merge.scrub("\ud835\udc00"), "\U0001d400")      # two halves side by side are one letter
+        self.assertEqual(merge.scrub("Caf\u00e9 \U0001f680"), "Caf\u00e9 \U0001f680")  # whole characters stay
+        self.assertEqual(merge.scrub({"k\ud83d": ["a\ud83d", 3, None]}), {"k": ["a", 3, None]})
+
+    def test_merge_saves_with_a_cut_title(self):
+        head = dict(platform="LinkedIn", mode="new", complete=False, part=0, of=1)
+        item = dict(li(9, title="Big news \ud835"), text="Post text \ud835\udc00 and \ud83d")
+        f = os.path.join(self.d, "c.txt")
+        open(f, "w").write("OSBEGIN LI0\n" + json.dumps(head) + "\n" + json.dumps(item) + "\nOSEND LI0")
+        rep = merge.merge(merge.read_collected([f]), self.d)["LinkedIn"]
+        self.assertEqual(rep["new"], 1)
+        recs = json.load(open(os.path.join(self.d, "linkedin.json"), encoding="utf-8"))
+        self.assertEqual(recs[0]["title"], "Big news ")
+        posts = json.load(open(os.path.join(self.d, "posts.json"), encoding="utf-8"))
+        self.assertEqual(posts["old"], "text  end")
+        self.assertIn("Post text \U0001d400 and", posts.values())
+        for name in ("linkedin.json", "posts.json", "fulltext.json"):
+            open(os.path.join(self.d, name), encoding="utf-8", errors="strict").read()   # valid UTF-8
+
+    def test_collector_drops_half_characters(self):
+        import shutil, subprocess
+        if not shutil.which("node"):
+            self.skipTest("node not installed")
+        prog = r"""
+const src = require('fs').readFileSync(process.argv[1], 'utf8');
+global.window = global; global.location = { hostname: 'substack.com', pathname: '/inbox/saved' };
+global.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+global.DOMParser = class { parseFromString(h) { return { querySelectorAll: () => [], body: { textContent: h } }; } };
+const posts = [{ id: 1, publication_id: 9, title: 'Math \ud835', subtitle: 'a'.repeat(109) + '\u{1D400}\u{1D401}',
+                 canonical_url: 'https://a.substack.com/p/math', post_date: '2026-12-01' }];
+global.fetch = async u => ({ ok: true, status: 200, headers: { get: () => null },
+  json: async () => /by-id/.test(u) ? { post: { body_html: '' } }
+    : { posts, publications: [{ id: 9, name: 'Pub' }], inboxItems: posts.map(p => ({ post_id: p.id })), more: false } });
+eval(src);
+OMNI.start({ mode: 'new', known: [], text: false, delay: 0 });
+OMNI.wait(10).then(r => console.log(r));
+"""
+        js = os.path.join(ROOT, "tools", "omnisave", "sync", "collect.js")
+        out = subprocess.run(["node", "-e", prog, js], capture_output=True, text=True, timeout=60).stdout
+        self.assertTrue(out.startswith("OSBEGIN"), out[:300])
+        item = json.loads(out.strip().split("\n")[2])
+        self.assertEqual(item["title"], "Math ")
+        self.assertEqual(item["gist"], "a" * 109)        # slice(0, 110) cut the math letter in half; the half is gone
+
+
 class CollectorX(unittest.TestCase):
     """The collector's own X rules, run in node (skipped where node is missing)."""
     def test_x_record(self):
