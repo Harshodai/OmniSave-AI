@@ -99,7 +99,7 @@ class ApiTest(Base):
         open(broken, 'w').write('{not json')
         with self.assertRaises(ValueError) as e:
             api.import_saves([bad, broken])
-        self.assertIn('Skipped omnisave-notes-2026-12-14.json: not an OmniSave export.', str(e.exception))
+        self.assertIn('Skipped omnisave-notes-2026-12-14.json: not an OmniSave export or library zip.', str(e.exception))
         self.assertIn('Nothing imported.', str(e.exception))
         self.assertNotIn('Traceback', str(e.exception))
 

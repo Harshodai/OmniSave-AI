@@ -159,6 +159,53 @@ Instead of uploading the library as a whole, the MCP server returns a capped res
 So a cited answer costs a couple of thousand tokens, and Claude opens a full save with `read_save`
 only when the passage isn't enough. Collecting costs Claude nothing: the extension does it in your browser.
 
+## When an app can't read your saves
+
+Run `./omnisave doctor`. It changes nothing. It checks that this computer's library is there and holds post
+text, reads a save back, then starts OmniSave exactly the way each connected app's config says (that app's
+Python, its script path and its `--data` folder) and asks it for the library's stats, as the app would. Each
+problem comes with its fix, in order. The usual ones:
+
+| doctor says | What it means | Fix |
+|-------------|---------------|-----|
+| The library in `~/.omnisave` is empty | The app has nothing to read, so it answers "no saves" | `./omnisave import ~/Downloads/omnisave-library-<date>.zip`, or collect with the extension and `./omnisave import` |
+| Only N of M saves have their text | The library holds titles but little post text | Import a full library zip, or collect again |
+| *App*: starts, but reads an empty library | The app's `--data` points at another folder | `./omnisave setup APP` again, then restart the app |
+| *App*: the command ... does not exist / points to a script that is gone | Python or the OmniSave folder moved | `./omnisave setup APP` again from the folder you keep |
+| OmniSave is inside Desktop, Documents, Downloads or iCloud | macOS can stop an app from starting it there | Move the folder to your home folder and run setup again |
+
+Everything OmniSave has of a post comes back in its answers: `read_save` returns the stored text from your
+computer, with no browser or sign-in. Each result says what is stored (full text, a paywalled preview, or title
+and summary only), and the server tells the model not to open the post's link in a browser to get more, since
+LinkedIn, Instagram, X and members-only pages need your own sign-in.
+
+### Move a whole library to another computer
+
+```bash
+./omnisave export                                   # writes ~/Downloads/omnisave-library-<date>.zip
+./omnisave import ~/Downloads/omnisave-library-<date>.zip   # on the other computer
+```
+
+Importing a library zip merges rather than replaces: saves already there stay, new ones are added, and each
+save keeps the longer of its two texts. A snapshot is taken first and put back if anything fails. With no file
+named, `./omnisave import` (and the `import_saves` tool) also picks up new library zips in Downloads.
+
+### claude.ai in a browser, the phone apps, and ChatGPT on the web
+
+These can't start a program on your computer, so the setup above doesn't reach them. `./omnisave remote`
+serves the read-only tools (find, search, list, read, stats, digest; never import) over MCP's Streamable HTTP,
+on `127.0.0.1` only, at an address with a long secret in it:
+
+```bash
+brew install cloudflared                 # once (Mac); any HTTPS tunnel works
+./omnisave remote --tunnel               # prints https://<name>.trycloudflare.com/mcp/<secret>
+```
+
+Paste the printed address into claude.ai > Settings > Connectors > Add custom connector (no OAuth). It works
+while your computer is on and the command runs. Anyone with the full address can read your saves meanwhile,
+so treat it like a password; `--new-secret` retires old addresses. A quick tunnel gets a new address each
+start; a named Cloudflare tunnel keeps one.
+
 ## Without Claude
 
 - `omnisave ask QUESTION` prints the same numbered, linked passages Claude would get. No AI needed.
@@ -180,6 +227,7 @@ only when the passage isn't enough. Collecting costs Claude nothing: the extensi
 | `library.json`, `site/` | The combined library and the page, rebuilt on import |
 | `firstseen.json` | The day each save was first imported, for "this week" |
 | `index.db` | The search index; safe to delete |
+| `remote-secret` | The secret in `omnisave remote`'s address, readable by you only; delete it or use `--new-secret` to change it |
 | `snapshots/`, `sync-reports/`, `imported.json` | The safety net: a snapshot before each import, automatic roll back, a report per import, and which export files were already imported |
 
 ## Respecting the sites

@@ -32,7 +32,9 @@ INSTRUCTIONS = (
     "views, not verified facts: attribute them (\"<author> writes that ...\") and keep your own knowledge "
     "separate. If nothing relevant comes back, say so in one line, then answer as usual. To find or list saves, "
     "use search_saves or list_saves; open one with read_save only when the passage is not enough. Each save has "
-    "a short id. Dates mean when it was saved or first seen, else when it went up. Never invent a save."
+    "a short id. Dates mean when it was saved or first seen, else when it went up. Never invent a save. "
+    "OmniSave's results hold everything it has of a post: read_save gives its stored text in pages. Don't open a "
+    "save's link in a browser to get more, since most need the user's sign-in; if the text isn't there, say so."
 )
 
 
@@ -174,8 +176,9 @@ TOOLS = [
      'annotations': RO, 'fn': api.list_saves},
     {'name': 'read_save',
      'title': 'Read one save',
-     'description': 'The stored text of one save (article, post or caption), in pages of max_chars. '
-                    'Use only when a passage is not enough.',
+     'description': 'The stored text of one save (article, post or caption), in pages of max_chars, from this '
+                    'computer: no browser or sign-in needed. Use when a passage is not enough. Each result line says '
+                    'what is stored (full text, preview only, or title and summary only).',
      'inputSchema': {'type': 'object', 'required': ['id'], 'properties': {
          'id': {'type': 'string', 'description': 'The id in square brackets from another tool, or the save\'s link.'},
          'offset': {'type': 'integer', 'minimum': 0, 'default': 0},
@@ -267,8 +270,12 @@ def log(*a):
     print('[omnisave]', *a, file=sys.stderr, flush=True)
 
 
-def handle(msg):
-    """One JSON-RPC message in, the response dict out (None for notifications)."""
+REMOTE_TOOLS = [t for t in TOOLS if t['annotations'].get('readOnlyHint')]   # over the internet: read only
+
+
+def handle(msg, remote=False):
+    """One JSON-RPC message in, the response dict out (None for notifications). remote: the HTTP server,
+    which offers only the read-only tools and no library page."""
     method, mid, params = msg.get('method'), msg.get('id'), msg.get('params') or {}
     if mid is None:   # notification: notifications/initialized, cancelled, ...
         return None
@@ -277,7 +284,8 @@ def handle(msg):
     if method == 'initialize':
         asked = params.get('protocolVersion')
         caps = params.get('capabilities') or {}
-        CLIENT['ui'] = UI_EXT in ((caps.get('extensions') or {}) if isinstance(caps, dict) else {})
+        if not remote:
+            CLIENT['ui'] = UI_EXT in ((caps.get('extensions') or {}) if isinstance(caps, dict) else {})
         return {'protocolVersion': asked if asked in PROTOCOLS else PROTOCOLS[0],
                 'capabilities': {'tools': {'listChanged': False}, 'resources': {'listChanged': False},
                                  'extensions': {UI_EXT: {}}},
@@ -288,10 +296,12 @@ def handle(msg):
     if method == 'tools/list':
         # the page's two tools only for clients that say they can show pages (MCP Apps), so text-only
         # clients keep the seven tools and their small token cost
-        shown = TOOLS + (APP_TOOLS if CLIENT['ui'] else [])
+        shown = REMOTE_TOOLS if remote else TOOLS + (APP_TOOLS if CLIENT['ui'] else [])
         return {'tools': [{k: v for k, v in t.items() if k != 'fn'} for t in shown]}
     if method == 'tools/call':
         t = BY_NAME.get(params.get('name'))
+        if remote and t not in REMOTE_TOOLS:
+            t = None
         if t is None:
             raise RpcError(-32602, f"Unknown tool: {params.get('name')}")
         args = params.get('arguments')
@@ -316,18 +326,26 @@ def handle(msg):
                                                          'Try again with other words; if it keeps happening, run `omnisave index`.'}],
                     'isError': True}
     if method == 'resources/list':
+        if remote:
+            return {'resources': []}
         return {'resources': [{'uri': UI_URI, 'name': 'library', 'title': 'OmniSave library',
                                'description': 'The library page: search, filters, the reader and Ask.',
                                'mimeType': UI_MIME, '_meta': {'ui': UI_META}}]}
     if method == 'resources/templates/list':
         return {'resourceTemplates': []}
     if method == 'resources/read':
-        if params.get('uri') != UI_URI:
+        if remote or params.get('uri') != UI_URI:
             raise RpcError(-32002, f"Resource not found: {params.get('uri')}")
         return {'contents': [{'uri': UI_URI, 'mimeType': UI_MIME, 'text': page_html(), '_meta': {'ui': UI_META}}]}
     if method == 'prompts/list':
         return {'prompts': []}
     raise RpcError(-32601, f'Method not found: {method}')
+
+
+def dump(obj):
+    """One JSON-RPC message as a line of UTF-8 text. A lone surrogate (half an emoji) can't be written as
+    UTF-8 and would stop the server mid-answer, so it is dropped here as a last guard."""
+    return api.store.fix(json.dumps(obj, ensure_ascii=False))
 
 
 class RpcError(Exception):
@@ -346,6 +364,25 @@ def utf8_stdio():
             pass
 
 
+def answer(msg, remote=False):
+    """The replies to one parsed message or batch (an empty list when it held only notifications)."""
+    msgs = msg if isinstance(msg, list) else [msg]
+    replies = []
+    for m in msgs:
+        if not isinstance(m, dict) or 'method' not in m:
+            continue   # a response to us; we send no requests
+        try:
+            res = handle(m, remote)
+            if res is not None:
+                replies.append({'jsonrpc': '2.0', 'id': m['id'], 'result': res})
+        except RpcError as e:
+            replies.append({'jsonrpc': '2.0', 'id': m.get('id'), 'error': {'code': e.code, 'message': str(e)}})
+        except Exception as e:  # keep serving after a bug, but say what broke
+            log(traceback.format_exc())
+            replies.append({'jsonrpc': '2.0', 'id': m.get('id'), 'error': {'code': -32603, 'message': f'Internal error: {e}'}})
+    return replies
+
+
 def serve(inp=None, out=None):
     if inp is None and out is None:
         utf8_stdio()
@@ -361,22 +398,9 @@ def serve(inp=None, out=None):
             out.write(json.dumps({'jsonrpc': '2.0', 'id': None, 'error': {'code': -32700, 'message': 'Parse error'}}) + '\n')
             out.flush()
             continue
-        msgs = msg if isinstance(msg, list) else [msg]
-        replies = []
-        for m in msgs:
-            if not isinstance(m, dict) or 'method' not in m:
-                continue   # a response to us; we send no requests
-            try:
-                res = handle(m)
-                if res is not None:
-                    replies.append({'jsonrpc': '2.0', 'id': m['id'], 'result': res})
-            except RpcError as e:
-                replies.append({'jsonrpc': '2.0', 'id': m.get('id'), 'error': {'code': e.code, 'message': str(e)}})
-            except Exception as e:  # keep serving after a bug, but say what broke
-                log(traceback.format_exc())
-                replies.append({'jsonrpc': '2.0', 'id': m.get('id'), 'error': {'code': -32603, 'message': f'Internal error: {e}'}})
+        replies = answer(msg)
         for r in replies:
-            out.write(json.dumps(r, ensure_ascii=False) + '\n')
+            out.write(dump(r) + '\n')
         out.flush()
 
 

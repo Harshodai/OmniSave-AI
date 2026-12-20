@@ -12,6 +12,7 @@ sys.path.insert(0, HERE)
 import store  # noqa: E402
 
 MAX_CHARS = 8000
+SIGN_IN = 'LinkedIn, Instagram, X and members-only Medium or Substack pages need the user\'s own sign-in.'
 
 
 class NotFound(ValueError):
@@ -36,10 +37,20 @@ def _q(text):
     return text if len(text) <= 80 else text[:77] + '…'
 
 
+def has(s):
+    """What OmniSave holds of a save, in a few words, so a model knows whether read_save will help."""
+    n = s['text_len'] or 0
+    if not n:
+        return 'title and summary only'
+    if s['preview']:
+        return f'preview only, {n:,} chars (paywalled)'
+    return f"{'text' if s['platform'] in store.POSTS else 'full text'}, {n:,} chars"
+
+
 def _one(s, extra=''):
     when = s['day'] or s['published'] or 'no date'
     who = f" · {s['author']}" if s['author'] else ''
-    line = f"[{s['id']}] {s['platform']} · {when}{who}\n  {s['title']}"
+    line = f"[{s['id']}] {s['platform']} · {when}{who} · {has(s)}\n  {s['title']}"
     if extra:
         line += f"\n  {extra}"
     return line + f"\n  {s['url']}"
@@ -59,8 +70,16 @@ def _db():
 
 
 def _empty(d):
-    return (f'The library is empty ({d}). Collect saves with the OmniSave browser extension, '
-            'then run import_saves (or `omnisave import`).')
+    import bundle
+    zips = bundle.found_bundles()
+    if zips:
+        return (f'The library on this computer is empty ({d}), but there is a library file in Downloads: '
+                f'{os.path.basename(zips[0])}. Call import_saves with paths ["{zips[0]}"] (or run '
+                f'`omnisave import "{zips[0]}"`), then ask again.')
+    return (f'The library on this computer is empty ({d}), so there are no saves to read yet. Tell the user: '
+            'put an OmniSave library zip (omnisave-library-<date>.zip) in Downloads and call import_saves, '
+            'or collect saves with the OmniSave browser extension and import them. If the saves are in another '
+            'folder, the app\'s OmniSave entry needs --data pointing there (run `omnisave doctor`).')
 
 
 def search_saves(query='', platform='', since='', until='', days=None, author='', topic='', limit=10):
@@ -114,6 +133,8 @@ def read_save(id='', offset=0, max_chars=4000):
         raise ValueError('give the id of a save, from search_saves, find_passages or list_saves.')
     db, d = _db()
     s = store.get(db, key)
+    if s is None and not db.execute('SELECT 1 FROM saves LIMIT 1').fetchone():
+        return _empty(d)
     if s is None:
         raise NotFound(f'No save with id {key[:80]}. Ids come from search_saves, find_passages or list_saves.')
     text = store.text_of(d, s['id'], s['platform'])
@@ -123,12 +144,21 @@ def read_save(id='', offset=0, max_chars=4000):
     if s['gist'] and s['gist'] not in (text or ''):
         head += f"\n  {s['gist']}"
     if not text:
-        return head + '\n(No full text stored for this save: only its title and summary. Open the link to read it.)'
+        return head + ('\n(OmniSave holds only this save\'s title and summary: the collector got no text for it. '
+                       'This is all there is; opening the link will not help, since ' + SIGN_IN + ' Tell the user, '
+                       'and that collecting ' + s['platform'] + ' again with the OmniSave extension and importing fills it in.)')
+    if offset >= len(text):
+        return head + f'\n(The text is {len(text)} characters long, so offset {offset} is past its end. Start at 0.)'
     part = text[offset:offset + max_chars]
-    out = head + (' (the site showed only a preview: paywalled)' if s['preview'] else '') + \
-        f'\n--- text {offset}–{offset + len(part)} of {len(text)} characters ---\n' + part
+    out = head + f'\n--- text {offset}–{offset + len(part)} of {len(text)} characters ---\n' + part
     if offset + max_chars < len(text):
         out += f'\n--- more: read_save(id="{s["id"]}", offset={offset + max_chars}) ---'
+    elif s['preview']:
+        out += ('\n--- end of what the site showed: a paywalled preview, which is all OmniSave has. Say so rather '
+                'than guess the rest. ---')
+    elif s['platform'] in store.POSTS and len(text) < 400:
+        out += ('\n--- end: this is the whole post text. Pictures, videos and attached documents in the post are '
+                'not stored, so say so if the answer would need them. ---')
     return out
 
 
@@ -160,6 +190,18 @@ def library_stats():
         if p in st['platforms']:
             n, t, newest = st['platforms'][p]
             out.append(f'- {p}: {n} save{"" if n == 1 else "s"}, {t or 0} with full text, newest {newest or "no date"}')
+    with_text = sum((v[1] or 0) for v in st['platforms'].values())
+    if with_text < total / 2:
+        out.append(f'! Only {with_text} of {total} saves have their text here, so answers can quote little. '
+                   'Import a full library zip (omnisave-library-<date>.zip) with import_saves.')
+    import bundle
+    age = bundle.age_days(st['collected'])
+    if age is not None and age > 7:
+        out.append(f'! The library was last collected {age} days ago, so newer saves are missing.')
+    done = store.load(_ledger(d), {})
+    fresh = [z for z in bundle.found_bundles() if _sha(z) not in done]
+    if fresh:
+        out.append(f'! {os.path.basename(fresh[0])} in Downloads is not imported yet: call import_saves to add it.')
     rep = st['last_report']
     if rep:
         flags = [f'{p}: {f}' for p, v in (rep.get('platforms') or {}).items() for f in v.get('flags', [])]
@@ -187,13 +229,23 @@ def pending_exports(d, folders=None):
     done = store.load(_ledger(d), {})
     found = []
     for f in folders:
-        for p in sorted(glob.glob(os.path.join(f, 'omnisave-*.json')), key=os.path.getmtime):
+        hits = glob.glob(os.path.join(f, 'omnisave-*.json')) + glob.glob(os.path.join(f, 'omnisave-library-*.zip'))
+        for p in sorted(hits, key=os.path.getmtime):
             try:
                 if _sha(p) not in done:
                     found.append(p)
             except OSError:
                 pass
     return found
+
+
+def _remember(d, paths):
+    """Notes imported files by content, so the Downloads pick-up skips them next time."""
+    led = store.load(_ledger(d), {})
+    for p in paths:
+        led[_sha(p)] = {'file': os.path.basename(p), 'at': date.today().isoformat()}
+    with open(_ledger(d), 'w', encoding='utf-8') as fh:
+        json.dump(led, fh)
 
 
 PLATFORMS = {'LinkedIn', 'Medium', 'Substack', 'Instagram', 'X'}
@@ -221,10 +273,17 @@ def import_saves(paths=None, backfill=False):
     missing = [p for p in paths if not os.path.isfile(p)]
     if missing:
         raise ValueError('file not found: ' + ', '.join(missing))
-    skipped = [p for p in paths if not _is_export(p)]
-    paths = [p for p in paths if p not in skipped]
-    note = [f'Skipped {os.path.basename(p)}: not an OmniSave export.' for p in skipped]
+    import bundle
+    zips = [p for p in paths if bundle.is_bundle(p)]
+    skipped = [p for p in paths if p not in zips and not _is_export(p)]
+    paths = [p for p in paths if p not in skipped and p not in zips]
+    note = [f'Skipped {os.path.basename(p)}: not an OmniSave export or library zip.' for p in skipped]
+    for z in zips:   # a whole library (omnisave export): merged, never replacing what is here
+        note.append(bundle.import_bundle(z, d))
+        _remember(d, [z])
     if not paths:
+        if zips:
+            return '\n'.join(note)
         raise ValueError(' '.join(note + ['Nothing imported.']))
     sys.path.insert(0, os.path.join(HERE, 'sync'))
     import merge
@@ -241,11 +300,7 @@ def import_saves(paths=None, backfill=False):
     lines = [l for l in buf.getvalue().splitlines()
              if re.match(r'^(LinkedIn|Medium|Substack|Instagram|X):|^\s+! |^saves:|^Sync rolled back|^error', l)]
     if code == 0:
-        led = store.load(_ledger(d), {})
-        for p in paths:
-            led[_sha(p)] = {'file': os.path.basename(p), 'at': date.today().isoformat()}
-        with open(_ledger(d), 'w', encoding='utf-8') as fh:
-            json.dump(led, fh)
+        _remember(d, paths)
         lines.insert(0, f'Imported {len(paths)} file(s) into {d}:')
     elif code == 2:
         lines.insert(0, 'Nothing imported: the library files failed their check. Restore the last snapshot with '
