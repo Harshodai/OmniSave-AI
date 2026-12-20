@@ -1,6 +1,9 @@
 """omnisave: your saved posts in one local library, with or without Claude.
 
-  omnisave import [FILE ...]        merge exports from the browser extension (default: new ones in Downloads)
+  omnisave import [FILE ...]        merge exports from the browser extension, or a library zip (default: new
+                                    ones in Downloads)
+  omnisave export [FILE]            the whole library in one zip, to move it to another computer
+  omnisave doctor                   check the library and start OmniSave the way each connected app does
   omnisave search WORDS [--platform X] [--since 2026-11] [--days 7] [--limit 10]
   omnisave ask QUESTION [...]       the best cited passages for a question (no AI needed)
   omnisave ask --local QUESTION     a cited answer written by a small model on this computer (Ollama)
@@ -12,6 +15,7 @@
   omnisave serve [--port 8765]      the library page on http://127.0.0.1:8765 (search, filters, reader)
                 [--model M]         ...with Ask, briefs and summaries answered by a local Ollama model
   omnisave mcp                      run the MCP server on stdin/stdout (what Claude starts)
+  omnisave remote [--tunnel]        read-only MCP at a secret web address, for claude.ai, phones and ChatGPT
   omnisave setup [APP|all] [--print] connect the MCP server to Claude Desktop, Claude Code, ChatGPT, Codex,
                                     Antigravity, Cursor, VS Code, Windsurf or Gemini CLI (no APP: show what
                                     was found), with a "check my saved posts first" rule (--no-rules: without)
@@ -227,6 +231,11 @@ def main(argv=None):
     s = sub.add_parser('serve'); s.add_argument('--port', type=int, default=8765); s.add_argument('--no-open', action='store_true')
     s.add_argument('--model', help='answer Ask on the page with this Ollama model')
     sub.add_parser('mcp')
+    s = sub.add_parser('remote'); s.add_argument('--port', type=int, default=8766); s.add_argument('--tunnel', action='store_true')
+    s.add_argument('--new-secret', action='store_true')
+    s = sub.add_parser('export'); s.add_argument('file', nargs='?')
+    s = sub.add_parser('doctor'); s.add_argument('--no-start', dest='start', action='store_false',
+                                                 help="don't start the server for each app")
     sub.add_parser('claude')
     s = sub.add_parser('setup'); s.add_argument('app', nargs='?'); s.add_argument('--print', dest='dry', action='store_true')
     s.add_argument('--no-rules', dest='rules', action='store_false',
@@ -238,6 +247,17 @@ def main(argv=None):
         if a.cmd == 'mcp':
             import mcp_server
             mcp_server.serve()
+        elif a.cmd == 'remote':
+            import remote
+            remote.serve(a.port, a.tunnel, a.new_secret)
+        elif a.cmd == 'export':
+            import bundle
+            print('Wrote', bundle.export_bundle(out=a.file))
+        elif a.cmd == 'doctor':
+            import doctor
+            text, ok = doctor.run(start_apps=a.start)
+            print(text)
+            return 0 if ok else 1
         elif a.cmd == 'import':
             print(api.import_saves(a.files or None, a.backfill))
         elif a.cmd == 'search':

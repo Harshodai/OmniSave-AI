@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Post contents come back reliably. `read_save` and every result line now say what OmniSave holds of a save
+  (full text, a paywalled preview, or title and summary only), and the server tells the model not to open a
+  post's link in a browser, which fails behind LinkedIn's and Instagram's sign-in.
+- A title or post cut through an emoji (half a character) no longer stops the index build or the server's reply.
+- `omnisave export` and `omnisave import FILE.zip`: move a whole library between computers. Importing merges
+  (new saves added, longer text kept, nothing removed) with a snapshot and roll back. New library zips in
+  Downloads are picked up too, and an empty library's answer names the zip to import.
+- `omnisave doctor`: checks the library and starts OmniSave the way each connected app's config does, then
+  lists what to fix.
+- `omnisave remote [--tunnel]`: the read-only tools at a secret web address (MCP Streamable HTTP on
+  127.0.0.1), for claude.ai in a browser, the phone apps and ChatGPT on the web.
+- `library_stats` warns when most saves lack text, when the library is over a week old, and when a library zip
+  in Downloads isn't imported yet.
+
 - `setup antigravity`: connects Google Antigravity (app and IDE) through `~/.gemini/config/mcp_config.json`,
   and `setup all` finds it.
 - Apps now check your saves first. `setup` adds a short rule (search OmniSave first, cite the post and its

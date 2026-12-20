@@ -19,6 +19,13 @@ POSTS = {'LinkedIn', 'Instagram', 'X'}
 SCHEMA_VERSION = '1'
 PASSAGE = 900          # characters per indexed passage
 WORD = re.compile(r"[\w][\w'+#.-]*", re.U)
+LONE = re.compile('[\ud800-\udfff]')   # half of an emoji or math letter that a site's text was cut through
+
+
+def fix(s):
+    """Text without lone surrogates. JSON can hold them, but UTF-8 (sqlite, the MCP pipe) cannot,
+    so one cut emoji would otherwise stop the index build or the server's reply."""
+    return LONE.sub('', s) if isinstance(s, str) and LONE.search(s) else s
 
 
 def data_dir():
@@ -46,7 +53,7 @@ def load(path, default):
 
 def hk(s):
     """The record key the page uses: FNV-1a over UTF-16 code units, base 36 (same as keys.hk)."""
-    b = s.encode('utf-16-le')
+    b = s.encode('utf-16-le', 'surrogatepass')   # JS hashes a lone surrogate as one code unit too
     h = 2166136261
     for i in range(0, len(b), 2):
         h = ((h ^ int.from_bytes(b[i:i + 2], 'little')) * 16777619) & 0xffffffff
@@ -112,7 +119,7 @@ def text_of(d, key, platform, posts=None, full=None):
     else:
         full = full if full is not None else load(os.path.join(d, 'fulltext.json'), {})
         t = full.get(key)
-    return t if isinstance(t, str) else ''
+    return fix(t) if isinstance(t, str) else ''
 
 
 def connect(d=None, rebuild=False):
@@ -156,8 +163,9 @@ def build(d, path, sig):
     norm = _norm()
     seen = set()
     for r in records(d):
+        k = rec_key(r)   # from the record as stored, so it matches the keys in posts.json and fulltext.json
+        r = {k2: fix(v) for k2, v in r.items()}
         p = r.get('platform') or ''
-        k = rec_key(r)
         if k in seen:
             continue
         seen.add(k)

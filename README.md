@@ -49,6 +49,9 @@ git clone https://github.com/Harshodai/OmniSave-AI && cd OmniSave-AI
 
 Then ask your app: *"What did I save about RAG evaluation? Cite the posts."*
 
+If an app answers without your saves, run `./omnisave doctor`: it starts OmniSave the way each app does and
+says what to fix. For claude.ai in a browser or on your phone, see `./omnisave remote` in [docs/MCP.md](docs/MCP.md).
+
 ### The same library page, inside the chat
 
 Ask Claude Desktop *"Open my OmniSave library"* and the library page opens in the chat: the same page as
