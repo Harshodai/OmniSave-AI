@@ -81,7 +81,7 @@ def excerpt(text, n=220):
 
 
 UNDATED = ('Only Substack records the day you saved something. The other sites get a date once a sync runs '
-           '(firstseen.json), so their earlier saves are not counted here. list_saves shows them by the day they were posted.')
+           '(firstseen.json).')
 
 
 def _day(r, first):

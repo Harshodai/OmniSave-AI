@@ -128,14 +128,17 @@ Then on chatgpt.com: Plugins > + > Add custom MCP server > Connection: Tunnel, w
 | `list_saves` | "What did I save this week", "my Substack saves from November" | Saves by date, with site, period, author or topic filters, paged |
 | `read_save` | Reading one save when a passage isn't enough | The stored text, in pages of up to 12,000 characters |
 | `library_stats` | How big the library is and how the last import went | Counts per site, text coverage, newest date, warnings |
-| `weekly_digest` | A summary of new saves, or what to learn or build next | The last N days by topic, numbered, with links and excerpts |
+| `weekly_digest` | A summary of new saves, or what to learn or build next | The last N days, every topic in turn, numbered, with links and excerpts. A save with no known save day counts by when it was posted, and is marked |
 | `import_saves` | Pulling in new exports from the extension | Per-site new and filled counts; it never deletes a save |
 | `youtube_lookup` | "How is this built?", after the saves | Saved video notes, search links for your channels, and how to read a new video |
 | `follow_channel` | Choosing or removing a YouTube channel | Your channel list |
 | `save_video` | Keeping what your app read from a video | One record per video, searchable like any save |
+| `follow_person` | Following someone, or listing who you follow | What you already have by them, their profiles, and how to collect more |
+| `save_post` | Keeping an X or Instagram post by someone you follow | Saved once per post; refused for anyone you don't follow |
 
 Every filter takes the same words: `platform` (LinkedIn, Medium, Substack, Instagram, X, YouTube), `since` and `until`
-(`2026-11-30`, `2026-11` or `2026`), `days` (7 = this week), `author`, `topic`.
+(`2026-11-30`, `2026-11` or `2026`), `days` (7 = this week), `author`, `topic`, `person` (someone you follow).
+A `topic` that no save has is ignored, and the answer lists the real ones.
 
 ## YouTube channels
 
@@ -163,7 +166,8 @@ saved. To check that your app follows the steps, run [the seven prompts](YOUTUBE
 | claude.ai, chatgpt.com through `omnisave remote` or a tunnel | Whatever browser that app has | No with `omnisave remote`, which is read only |
 | Phone apps | No browser control | No |
 
-The browser column follows each vendor's documentation. Using it together with OmniSave has not been tested end to end in any of these apps.
+The browser column follows each vendor's documentation. Tried end to end with Claude Code on a Mac on 1 January 2027
+(two talks read and saved, about five minutes); not in the other apps.
 
 **What it costs.** Reading through a browser is much slower and uses many more tokens than the transcript's
 text alone: on one 15-minute talk, the transcript panel came to about 62,000 characters of page snapshot,
@@ -277,6 +281,7 @@ start; a named Cloudflare tunnel keeps one.
 | File | What |
 |------|------|
 | `linkedin.json`, `medium.json`, `substack.json`, `instagram.json`, `x.json` | One record per save |
+| `youtube.json`, `channels.json`, `people.json` | Saved videos, the channels you chose, and the people you follow |
 | `posts.json`, `fulltext.json` | Post text and article text, keyed by save |
 | `library.json`, `site/` | The combined library and the page, rebuilt on import |
 | `firstseen.json` | The day each save was first imported, for "this week" |

@@ -130,7 +130,7 @@ def _video_step(d):
         return (f' If the question is how something is built or done, your next call is youtube_lookup: the user '
                 f'chose these YouTube channels for that: {mine}.')
     return (' If the question is how something is built or done, end by asking once which YouTube channels to check '
-            'too (none chosen yet; follow_channel adds one).')
+            'too (none chosen yet).')
 
 
 def find_passages(question='', platform='', since='', until='', days=None, author='', topic='', limit=6, person=''):
@@ -305,8 +305,15 @@ def _is_export(path):
 
 
 def import_saves(paths=None, backfill=False):
-    """Merges export files into the library with the sync's safety net (check, snapshot, roll back)."""
+    """Merges export files into the library with the sync's safety net (check, snapshot, roll back).
+    Holds the lock the save tools use, so a video or post another app saves meanwhile isn't written over."""
+    import youtube
     d = store.data_dir()
+    with youtube._locked(d):
+        return _import(d, paths, backfill)
+
+
+def _import(d, paths, backfill):
     if isinstance(paths, str):
         paths = [paths]
     paths = [os.path.expanduser(p) for p in (paths or [])] or pending_exports(d)
@@ -359,6 +366,8 @@ def weekly_digest(days=7):
     d = store.data_dir()
     import digest
     days = max(1, min(int(days or 7), 31))
+    if not store.records(d):
+        return _empty(d)
     start, end, recs, total, _ = digest.week(d, days, date.today())
     # most sites don't say when something was saved, so a library can hold thousands of saves this would never
     # show: one with no known day counts when it was posted in the period, and is marked

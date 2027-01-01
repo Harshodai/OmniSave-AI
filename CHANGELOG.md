@@ -12,6 +12,9 @@
 - `setup claude` connects Claude Code and Claude Desktop.
 - Better matches for long questions: when few saves hold every word, all matches are ranked together. Results
   also say they are the closest few, so an app doesn't claim your saves lack something it hasn't searched for.
+- Follow people: `follow_person` (or `omnisave people --add`) gathers what you have by someone, `save_post` keeps
+  X and Instagram posts your AI app reads on their profile, and `person` filters every search. `omnisave people
+  --corpus` writes it all to `corpus.jsonl`.
 - YouTube as a second source: choose channels (`omnisave channels` or ask your app), and after your saves your
   AI app can read a video's transcript in its own browser. Three new tools: `youtube_lookup`,
   `follow_channel`, `save_video`. Notes are stored once per video, searchable like any save, and labelled as

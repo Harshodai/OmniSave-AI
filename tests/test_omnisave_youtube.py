@@ -253,6 +253,12 @@ class Server(Base):
         self.assertIn('more not shown', out)
         self.assertLessEqual(len(out), api.MAX_CHARS)
 
+    def test_an_empty_library_says_so_in_the_digest(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.environ['OMNISAVE_DATA'] = d
+            self.assertIn('is empty', api.weekly_digest(31))
+            os.environ['OMNISAVE_DATA'] = self.d
+
     def test_a_made_up_topic_does_not_hide_the_saves(self):
         for out in (api.find_passages('rag evaluation', topic='Zebra evals'), api.search_saves('rag', topic='Zebra evals'),
                     api.list_saves(topic='Zebra evals')):

@@ -195,9 +195,11 @@ def lookup(question='', channel='', remote=False):
     else:
         out.append(f'No saved video covers "{q}".')
     if not found:
-        out.append('The user has not chosen any YouTube channels. Ask which channels (or single videos) they want, '
-                   'once; don\'t pick for them. Then call follow_channel for each and youtube_lookup again. '
-                   'If they want none, answer without YouTube.')
+        out.append('The user has not chosen any YouTube channels. ' + (
+            'This connection is read only, so channels are chosen on their computer (omnisave channels --add '
+            '@handle). Answer without YouTube.' if remote else
+            'Ask which channels (or single videos) they want, once; don\'t pick for them. Then call '
+            'follow_channel for each and youtube_lookup again. If they want none, answer without YouTube.'))
         return '\n\n'.join(out)
     out.append('Search these channels:\n' + '\n'.join(
         f"- {c.get('name') or c['id']}: {c['url']}/search?query={quote_plus(q)}" for c in found[:8]))
@@ -250,6 +252,19 @@ def check(d=None):
     return lines, wrong
 
 
+def day(published):
+    """'2026-11-30' checked as a real date, or '' for none."""
+    t = str(published or '').strip()
+    if t:
+        try:
+            if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', t):
+                raise ValueError
+            date.fromisoformat(t)
+        except ValueError:
+            raise ValueError(f'published should be a date like 2026-11-30, not {t[:40]!r}.') from None
+    return t
+
+
 def save_video(url='', title='', channel='', notes='', published='', kind='notes', covers='full', d=None):
     """Keeps what was read from one video. The same video is never listed twice."""
     vid = video_id(url)
@@ -265,14 +280,7 @@ def save_video(url='', title='', channel='', notes='', published='', kind='notes
     if len(text) < MIN_TEXT:
         raise ValueError(f'the notes are too short ({len(text)} characters) to be what a video says. Read its '
                          'transcript first; if it has none, don\'t save it.')
-    published = str(published or '').strip()
-    if published:
-        try:
-            if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', published):
-                raise ValueError
-            date.fromisoformat(published)
-        except ValueError:
-            raise ValueError(f'published should be a date like 2026-11-30, not {published!r}.') from None
+    published = day(published)
     d = d or store.data_dir()
     with _locked(d):
         return _keep(vid, title, channel, text, published, kind, _part(covers), d)
