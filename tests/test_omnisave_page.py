@@ -37,8 +37,8 @@ class ScopeParsing(unittest.TestCase):
             f"static now(){{return new RealDate({json.dumps(now)}).getTime()}}}};"
             f"const r=scopeOf({json.dumps(q)});"
             "console.log(JSON.stringify({on:r.on,pl:r.pl?[...r.pl]:null,au:r.au?[...r.au]:null,lab:r.lab,q:r.q,"
-            "from:r.from?new RealDate(r.from).toISOString().slice(0,10):null,"
-            "to:r.to<Infinity?new RealDate(r.to).toISOString().slice(0,10):null}))"
+            "from:r.from?new RealDate(r.from).toLocaleDateString('en-CA'):null,"
+            "to:r.to<Infinity?new RealDate(r.to).toLocaleDateString('en-CA'):null}))"
         )
         out = subprocess.run(["node", "-e", prog], capture_output=True, text=True, check=True).stdout
         return json.loads(out)

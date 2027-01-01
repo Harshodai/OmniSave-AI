@@ -48,6 +48,7 @@ git clone https://github.com/Harshodai/OmniSave-AI && cd OmniSave-AI
 | App | Command | What it does |
 |-----|---------|--------------|
 | Claude Desktop | `./omnisave setup claude-desktop` | Adds OmniSave to `claude_desktop_config.json`, keeps your other servers, saves a `.bak` |
+| Both Claude apps | `./omnisave setup claude` | The two rows around this one, for whichever is installed |
 | Claude Code | `./omnisave setup claude-code` | Runs `claude mcp add omnisave --scope user …` for you |
 | ChatGPT | `./omnisave setup chatgpt` | Adds OmniSave to Codex's config, which the ChatGPT desktop app reads, and prints the Secure MCP Tunnel steps for workspaces (see below) |
 | Codex (OpenAI) | `./omnisave setup codex` | Runs `codex mcp add omnisave …`, or adds OmniSave to `~/.codex/config.toml` when the Codex CLI isn't installed |
@@ -127,7 +128,7 @@ Then on chatgpt.com: Plugins > + > Add custom MCP server > Connection: Tunnel, w
 | `list_saves` | "What did I save this week", "my Substack saves from November" | Saves by date, with site, period, author or topic filters, paged |
 | `read_save` | Reading one save when a passage isn't enough | The stored text, in pages of up to 12,000 characters |
 | `library_stats` | How big the library is and how the last import went | Counts per site, text coverage, newest date, warnings |
-| `weekly_digest` | A summary of new saves | The last N days by topic, numbered, with links and excerpts |
+| `weekly_digest` | A summary of new saves, or what to learn or build next | The last N days by topic, numbered, with links and excerpts |
 | `import_saves` | Pulling in new exports from the extension | Per-site new and filled counts; it never deletes a save |
 | `youtube_lookup` | "How is this built?", after the saves | Saved video notes, search links for your channels, and how to read a new video |
 | `follow_channel` | Choosing or removing a YouTube channel | Your channel list |

@@ -83,6 +83,7 @@ class Videos(Base):
             self.assertIn('Cache scores', text)
         self.assertIn('YouTube: 1 save,', api.library_stats())
         self.assertIn('Reranking in production', api.weekly_digest(7))
+        self.assertIn('author and link', api.weekly_digest(7))
 
     def test_saving_twice_keeps_one_copy(self):
         self.save()
@@ -209,6 +210,19 @@ class Server(Base):
         text = self.call('youtube_lookup', {'question': 'reranking'})['result']['content'][0]['text']
         self.assertIn('Ask which channels', text)
         self.assertNotIn('save_video', text)
+
+    def test_a_made_up_topic_does_not_hide_the_saves(self):
+        for out in (api.find_passages('rag evaluation', topic='Zebra evals'), api.search_saves('rag', topic='Zebra evals'),
+                    api.list_saves(topic='Zebra evals')):
+            self.assertIn('No topic is called "Zebra evals"', out)
+            self.assertIn('Five ways to evaluate a RAG system', out)
+
+    def test_passages_say_which_youtube_step_comes_next(self):
+        self.assertIn('none chosen yet', api.find_passages('rag evaluation'))
+        youtube.follow_channel('@DemoChannel', name='Demo Channel')
+        out = api.find_passages('rag evaluation')
+        self.assertIn('your next call is youtube_lookup', out)
+        self.assertIn('Demo Channel', out.split('\n', 1)[0])
 
     def test_lookup_gives_saved_videos_search_links_and_steps(self):
         self.save()

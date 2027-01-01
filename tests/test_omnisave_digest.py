@@ -38,6 +38,13 @@ class Digest(unittest.TestCase):
     def test_empty_week(self):
         md = digest.render(self.d, 7, date(2027, 3, 1))
         self.assertIn("No new saves", md)
+        self.assertIn("from 2026-12-04", md)     # says how far back to ask
+
+    def test_says_which_sites_it_cannot_date(self):
+        os.remove(os.path.join(self.d, "firstseen.json"))
+        md = digest.render(self.d, 7, date(2026, 12, 4))
+        self.assertIn("1 new save: 1 Substack", md)
+        self.assertIn("Only Substack records the day", md)
 
     def test_print_writes_and_shows_it(self):
         import contextlib, io

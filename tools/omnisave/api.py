@@ -73,6 +73,16 @@ def _scope(platform='', since='', until='', days=None, author='', topic='', pers
     return (' (' + ', '.join(bits) + ')') if bits else ''
 
 
+def _topic(db, topic):
+    """(the topic to filter on, a note). Models make up labels ("LLM evals"); filtering on one that no save has
+    would answer "nothing saved" about a well covered subject, so it is dropped and the real ones are named."""
+    t = str(topic or '').strip()
+    if not t or db.execute('SELECT 1 FROM saves WHERE topic LIKE ? LIMIT 1', ('%' + t + '%',)).fetchone():
+        return t, ''
+    have = [r[0] for r in db.execute("SELECT topic FROM saves WHERE topic != '' GROUP BY topic ORDER BY COUNT(*) DESC LIMIT 20")]
+    return '', f'(No topic is called "{_q(t)}", so every topic was searched. Topics: {", ".join(have)}.)\n'
+
+
 def _db():
     d = store.data_dir()
     return store.connect(d), d
@@ -97,18 +107,30 @@ def search_saves(query='', platform='', since='', until='', days=None, author=''
     if not db.execute('SELECT 1 FROM saves LIMIT 1').fetchone():
         return _empty(d)
     limit = max(1, min(int(limit or 10), 25))
+    topic, note = _topic(db, topic)
     rows, total, loose = store.search(db, query, limit, 'saves', platform=platform, since=since, until=until,
                                       days=days, author=author, topic=topic, ids=_ids(person))
     scope = _scope(platform, since, until, days, author, topic, person)
     if not rows:
-        return f'No saves match "{_q(query)}"{scope}. Try other words, a wider date range or no platform.'
+        return note + f'No saves match "{_q(query)}"{scope}. Try other words, a wider date range or no platform.'
     head = f'{len(rows)} of {total} save{"s" if total != 1 else ""} matching "{_q(query)}"{scope}' + (' (any of the words)' if loose else '') + ':'
     out = [head]
     for s, h in rows:
         snip = re.sub(r'\s+', ' ', (h['snip'] if h['part'] else s['gist']) or '').strip()
         out.append(_one(s, snip[:200] if snip and snip != s['title'] else ''))
     out.append('Read one in full with read_save(id).')
-    return _cap('\n'.join(out))
+    return _cap(note + '\n'.join(out))
+
+
+def _video_step(d):
+    """What to do about YouTube, said next to the passages: models act on a result far more than on a rule."""
+    import youtube
+    mine = ', '.join(_q(c.get('name') or c['id']) for c in youtube.channels(d)[:8])
+    if mine:
+        return (f' If the question is how something is built or done, your next call is youtube_lookup: the user '
+                f'chose these YouTube channels for that: {mine}.')
+    return (' If the question is how something is built or done, end by asking once which YouTube channels to check '
+            'too (none chosen yet; follow_channel adds one).')
 
 
 def find_passages(question='', platform='', since='', until='', days=None, author='', topic='', limit=6, person=''):
@@ -118,14 +140,16 @@ def find_passages(question='', platform='', since='', until='', days=None, autho
     if not db.execute('SELECT 1 FROM saves LIMIT 1').fetchone():
         return _empty(d)
     limit = max(1, min(int(limit or 6), 10))
+    topic, note = _topic(db, topic)
     rows, total, loose = store.search(db, question, limit, 'passages', platform=platform, since=since, until=until,
                                       days=days, author=author, topic=topic, ids=_ids(person))
     if not rows:
-        return (f'Nothing in the saves matches "{_q(question)}"{_scope(platform, since, until, days, author, topic, person)}. '
+        return (note + f'Nothing in the saves matches "{_q(question)}"{_scope(platform, since, until, days, author, topic, person)}. '
                 'Say so rather than answer from memory, or try other words.')
     per = max(350, min(900, 6400 // len(rows)))
     out = [f'{len(rows)} passage{"s" if len(rows) != 1 else ""} from {total} matching save{"s" if total != 1 else ""}. Answer only from these, cite them as [n], '
-           'and say when they do not cover the question:']
+           'end with a Sources list (each [n] used, its author and link), and say when they do not cover the question.'
+           + _video_step(d)]
     for n, (s, h) in enumerate(rows, 1):
         body = re.sub(r'\s+', ' ', h['body'] or s['gist'] or s['title']).strip()
         if len(body) > per:
@@ -135,7 +159,7 @@ def find_passages(question='', platform='', since='', until='', days=None, autho
             who += ', notes on the video, not quotes'
         out.append(f"[{n}] {s['title']} ({s['platform']}{who}, {s['day'] or s['published'] or 'no date'}) id {s['id']}\n"
                    f"{s['url']}\n{body}")
-    return _cap('\n\n'.join(out), 9000)
+    return _cap(note + '\n\n'.join(out), 9000)
 
 
 def read_save(id='', offset=0, max_chars=4000):
@@ -183,17 +207,18 @@ def list_saves(platform='', since='', until='', days=None, author='', topic='', 
     db, d = _db()
     limit = max(1, min(int(limit or 20), 50))
     offset = max(0, int(offset or 0))
+    topic, note = _topic(db, topic)
     rows, total = store.listing(db, limit, offset, 'oldest' if sort == 'oldest' else 'newest', platform=platform,
                                 since=since, until=until, days=days, author=author, topic=topic, ids=_ids(person))
     if not total:
         return _empty(d) if not db.execute('SELECT 1 FROM saves LIMIT 1').fetchone() else \
-            f'No saves{_scope(platform, since, until, days, author, topic, person)}.'
+            note + f'No saves{_scope(platform, since, until, days, author, topic, person)}.'
     out = [f'Saves {offset + 1}–{offset + len(rows)} of {total}{_scope(platform, since, until, days, author, topic, person)}, {sort} first:']
     out += [_one(s) for s in rows]
     if offset + len(rows) < total:
         out.append(f'More: list_saves(..., offset={offset + len(rows)}).')
     out.append('Dates are when the save was first seen or saved, else when the post went up.')
-    return _cap('\n'.join(out))
+    return _cap(note + '\n'.join(out))
 
 
 def library_stats():
@@ -334,4 +359,5 @@ def weekly_digest(days=7):
     import digest
     days = max(1, min(int(days or 7), 31))
     text = digest.render(d, days, date.today())
-    return _cap(text)
+    return _cap('Base what you say or suggest on the saves below. Name the ones you used, with author and link, and '
+                'say which sites are not counted, if any.\n\n' + text)

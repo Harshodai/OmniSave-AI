@@ -25,3 +25,23 @@
   allow reading part of a video.
 - Unit tests with tidy made-up input passed while all of the above were broken. Try real pages, bad input and
   two writers before calling a feature done.
+
+## 2027-01-01: asking real questions through Claude Code
+
+- Doctor and the unit tests passed while the answers were still wrong. Only fresh `claude -p` runs with plain
+  questions, reading the tool calls as well as the answer, showed it. Ask in words that never mention OmniSave.
+- "What should I learn next?" was turned into a keyword search for those words, and old random matches were
+  presented as themes. A question about the library as a whole needs its own tool, named in that tool's description.
+- The text of a tool's result beats the server's instructions. "Cite them as [n]" in the result won over "with
+  author and link" in the instructions, so no answer had a link. Put the rule in the result it applies to.
+- A conditional hint ("if it asks how, call youtube_lookup") was ignored. Naming the channels the user chose and
+  calling it the next step worked in the run that had a channel. It is still the model's choice.
+- Models invent filter values. An unknown topic label returned nothing, and the app then said nothing was saved on
+  a subject with over a hundred matches. Drop a filter that matches no save, and say so.
+- Models guess argument names when two neighbouring tools differ (`query`, `question`). Accept both.
+- A host can shorten a tool result before the model reads it (one plugin kept about the first 1,800 characters), so
+  the rules that matter go in the first line.
+- Dates printed with `toISOString()` in a test made correct local midnights look a day early east of UTC.
+- Adding a tool breaks the count in `tests/js/mcp_app_host.test.mjs`. Python tests alone don't show it. It takes
+  the Python to use from `PYTHON`.
+- Runs differ. The same prompt gave links in some answers and not in others, so repeat before calling it fixed.
