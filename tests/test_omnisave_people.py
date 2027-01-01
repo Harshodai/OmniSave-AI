@@ -93,6 +93,31 @@ class PeopleTest(unittest.TestCase):
         self.assertEqual((found[0]['name'], found[0]['linkedin'], found[0]['x']), ('Ada Example', 'in/ada', 'ada_x'))
         self.assertIn('Removed', people.follow_person(profile_link=link, remove=True, d=self.d))
 
+    def test_a_second_profile_joins_the_same_person(self):
+        people.follow_person('Ada Example', 'https://x.com/ada_x', d=self.d)
+        people.follow_person('https://www.linkedin.com/company/ada-labs/', d=self.d)          # the link first
+        out = people.follow_person('Ada Example', 'https://www.linkedin.com/company/ada-labs/', d=self.d)
+        found = people.people(self.d)
+        self.assertEqual([p['name'] for p in found], ['Ada Example'])
+        self.assertEqual((found[0]['x'], found[0]['linkedin']), ('ada_x', 'company/ada-labs'))
+        self.assertNotIn('call follow_person again', out)
+        self.assertIn('Saved 1 new', people.save_post(posts=[{'text': 'Ship it.'}], author='ada-labs', d=self.d))
+        people.follow_person('https://x.com/other_ada', d=self.d)      # the same name, another account on the same site
+        people.follow_person('Ada Example', 'https://x.com/other_ada', d=self.d)
+        self.assertEqual(len(people.people(self.d)), 2)
+
+    def test_blogs_on_their_own_domain(self):
+        people.follow_person('Ada Example', 'https://medium.com/@ada', d=self.d)
+        people.follow_person('Ada Example', 'https://ada.substack.com', d=self.d)
+        found = people.people(self.d)
+        self.assertEqual(people._place(found, 'https://adablog.example/evals-first-3c697eeed4e4?x=1', 'Ada Example', 't')[::2],
+                         ('Medium', 'https://adablog.example/evals-first-3c697eeed4e4'))
+        self.assertEqual(people._place(found, 'https://news.ada.example/p/evals', 'Ada Example', 't')[0], 'Substack')
+        for url, who in (('https://other.substack.com/p/evals', 'Ada Example'), ('https://news.ada.example/p/evals', ''),
+                         ('https://medium.com/@other/evals-3c697eeed4e4', 'Ada Example')):
+            with self.assertRaises(ValueError):
+                people._place(found, url, who, 't')
+
     def test_many_linkedin_posts_at_once_without_links(self):
         from datetime import date, timedelta
         people.follow_person('Ada Example', 'https://www.linkedin.com/in/ada', d=self.d)

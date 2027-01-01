@@ -71,3 +71,6 @@
   that pushes it. The same request copied 15 posts in one run and none in another.
 - "Older ones" was read as older than the oldest save of any kind. Say where the last round stopped.
 - Steps in a tool's answer should say when to start: without it the app added the person and then asked.
+- Adding a link before knowing the name made a second copy of someone already followed. Join them once the name is
+  read, unless both have an account on the same site.
+- Blogs and newsletters often sit on their own domain. Recognise them by the link's shape and the stated author.

@@ -17,6 +17,7 @@ import youtube
 from keys import norm, rec_key
 
 PEOPLE = 'people.json'
+PROFILES = ('linkedin', 'x', 'instagram', 'youtube', 'substack', 'medium', 'site')
 MARK = 'followed'        # in a record's source: collected because you follow the author, not saved by you
 NOTE = 'Note'             # a summary the AI app wrote, not the author's words
 MAX_POST = 60_000         # X articles run to tens of thousands of characters
@@ -162,8 +163,16 @@ def follow_person(name='', profile_link='', youtube_channel='', x='', instagram=
         mine = [p for p in youtube._read(path, list) if isinstance(p, dict)]
         named = [p for p in mine if p.get('name')]
         same = [p for p in named if any(str(p.get(k) or '').lower() == v.lower() for k, v in got.items() if k != 'site')]
-        old = (same or (_find(named, name) if name else []) or [None])[0]
+        known = _find(named, name) if name else []
+        old = (same or known or [None])[0]
         rest = [p for p in mine if p is not old]
+        # a link added first under its handle turns out to be someone already followed: make them one person,
+        # unless both have a profile on the same site, when they may only share a name
+        twin = next((p for p in known if p is not old), None)
+        if same and twin and not remove and not any(old.get(k) and twin.get(k) and old[k] != twin[k] for k in PROFILES):
+            rest = [p for p in rest if p is not twin]
+            old = {**old, **twin, 'aliases': [*(twin.get('aliases') or []), *(old.get('aliases') or []), old['name']]}
+            old.pop('unnamed', None)
         if remove:
             if old is None:
                 return f'{name or profile_link} was not followed.'
@@ -306,6 +315,12 @@ def _place(found, url, author, text):
             own = {urlsplit(v).hostname for v in (p.get('substack'), p.get('site')) if v} - {'substack.com'}
             if p.get('substack') and host in own and path.startswith('/p/'):
                 return 'Substack', p, f'https://{host}{path}'
+        # a newsletter or blog on its own domain: the link's shape says which site it is, the author whose it is
+        if who and host not in ('medium.com', 'substack.com') and not host.endswith(('.medium.com', '.substack.com')):
+            if who.get('medium') and re.search(r'-[0-9a-f]{10,12}$', path):
+                return 'Medium', who, f'https://{host}{path}'
+            if who.get('substack') and re.fullmatch(r'/p/[\w-]+', path):
+                return 'Substack', who, f'https://{host}{path}'
     raise ValueError(f'{url[:100]!r} is not a post by someone you follow, on LinkedIn, X, Instagram, Substack or Medium.')
 
 
