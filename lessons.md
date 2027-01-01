@@ -51,3 +51,6 @@
 - Adding a tool breaks the count in `tests/js/mcp_app_host.test.mjs`. Python tests alone don't show it. It takes
   the Python to use from `PYTHON`.
 - Runs differ. The same prompt gave links in some answers and not in others, so repeat before calling it fixed.
+- Saying "these sites are not counted" left most of a library out of every suggestion. Use the day it was posted
+  when the day it was saved is unknown, and mark it.
+- A stored link that ends mid-word gets "completed" by the model into one that doesn't exist. Say to copy it exactly.

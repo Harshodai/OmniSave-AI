@@ -228,6 +228,19 @@ class Server(Base):
         out = api.search_saves('senior data engineer interview preparation')   # a keyword search: every word first
         self.assertLess(out.index('A year in my garden'), out.index('Data engineer interview guide'))
 
+    def test_the_digest_includes_recent_posts_from_sites_without_save_dates(self):
+        from datetime import date
+        today = date.today().isoformat()
+        recs = [{'platform': p, 'title': t, 'url': f'https://x.example/{t}', 'topic': 'Agents', 'published': day, 'saved': saved}
+                for p, t, day, saved in (('Substack', 'dated', today, today), ('LinkedIn', 'recent', today, ''),
+                                         ('LinkedIn', 'old', '2020-01-01', ''))]
+        with open(os.path.join(self.d, 'library.json'), 'w', encoding='utf-8') as fh:
+            json.dump(recs, fh)
+        out = api.weekly_digest(31)
+        self.assertIn('1 new saves of 3, and 1 posted', out)
+        self.assertIn(f'LinkedIn, posted {today}', out)
+        self.assertNotIn('example/old', out)
+
     def test_the_digest_shows_every_topic_before_it_is_cut(self):
         from datetime import date
         recs = [{'platform': 'Substack', 'title': f'{t} note {n}', 'url': f'https://x.substack.com/p/{t}-{n}', 'topic': t,

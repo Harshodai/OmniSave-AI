@@ -148,7 +148,7 @@ def find_passages(question='', platform='', since='', until='', days=None, autho
                 'Say so rather than answer from memory, or try other words.')
     per = max(350, min(900, 6400 // len(rows)))
     out = [f'{len(rows)} passage{"s" if len(rows) != 1 else ""} from {total} matching save{"s" if total != 1 else ""}. Answer only from these, cite them as [n], '
-           'end with a Sources list (each [n] used, its author and link), and say when they do not cover the question. '
+           'end with a Sources list (each [n] used, its author and link, copied exactly: some links end mid-word), and say when they do not cover the question. '
            'These are the closest few, not all there is: before saying the saves lack something, search for it in two or three words.'
            + _video_step(d)]
     for n, (s, h) in enumerate(rows, 1):
@@ -359,7 +359,14 @@ def weekly_digest(days=7):
     d = store.data_dir()
     import digest
     days = max(1, min(int(days or 7), 31))
-    start, end, recs, total, dated = digest.week(d, days, date.today())
+    start, end, recs, total, _ = digest.week(d, days, date.today())
+    # most sites don't say when something was saved, so a library can hold thousands of saves this would never
+    # show: one with no known day counts when it was posted in the period, and is marked
+    first = store.load(os.path.join(d, 'firstseen.json'), {})
+    posted = sorted((r for r in store.records(d) if start <= (r.get('published') or '')[:10] <= end
+                     and not digest._day(r, first)), key=lambda r: r['published'], reverse=True)
+    marked = {store.rec_key(r) for r in posted}
+    new, recs = len(recs), recs + posted
     if not recs:
         return _cap(digest.render(d, days, date.today()))
     groups = {}
@@ -369,18 +376,17 @@ def weekly_digest(days=7):
     # one save of each topic in turn: this answer is cut to a length, and grouped by topic the cut would
     # leave only the biggest one, so every suggestion would be about it
     turns = [groups[t][n] for n in range(sizes[0][0]) for _, t in sizes if n < len(groups[t])]
-    out = ['Base what you say or suggest on the saves below. Name the ones you used, with author and link, and '
-           'say which sites are not counted, if any.',
-           f'# OmniSave digest, {start} to {end}: {len(recs)} new saves of {total}',
+    out = ['Base what you say or suggest on the saves below. Name the ones you used, with author and link, copied '
+           'exactly (some links end mid-word).',
+           f'# OmniSave digest, {start} to {end}: {new} new saves of {total}'
+           + (f', and {len(posted)} posted in these days whose save day is not known (marked "posted")' if posted else ''),
            'Topics: ' + ', '.join(f'{t} {n}' for n, t in sizes)]
-    if not dated:
-        out.append(digest.UNDATED)
     posts, full = store.load(os.path.join(d, 'posts.json'), {}), store.load(os.path.join(d, 'fulltext.json'), {})
     used, shown = sum(len(x) + 1 for x in out), 0
     for r in turns:
         body = digest.excerpt(store.text_of(d, store.rec_key(r), r['platform'], posts, full) or r.get('gist', ''), 90)
         line = (f"{shown + 1}. [{r.get('topic') or 'Other'}] {r['title']} ({r.get('author') or 'no author'}, "
-                f"{r['platform']})\n   {r['url']}" + (f'\n   {body}' if body and body != r['title'] else ''))
+                f"{r['platform']}{', posted ' + r['published'][:10] if store.rec_key(r) in marked else ''})\n   {r['url']}" + (f'\n   {body}' if body and body != r['title'] else ''))
         if used + len(line) > MAX_CHARS - 200:
             break
         out.append(line)
