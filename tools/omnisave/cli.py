@@ -14,7 +14,8 @@
   omnisave channels [--add @handle] [--remove @handle]
                                     the YouTube channels your AI app searches after your saves
   omnisave videos                   the videos your AI app saved, and anything wrong with them
-  omnisave people [--add NAME --youtube @h --x h --instagram h --site URL] [--remove NAME] [--corpus]
+  omnisave people [--add NAME-OR-PROFILE-LINK --link URL --youtube @h --x h --instagram h --site URL]
+                  [--remove NAME] [--corpus]
                                     the people you follow; --corpus writes their items to corpus.jsonl
   omnisave digest [--days 7]
   omnisave serve [--port 8765]      the library page on http://127.0.0.1:8765 (search, filters, reader)
@@ -236,7 +237,7 @@ def main(argv=None):
     s.add_argument('--remove', action='append', default=[])
     sub.add_parser('videos')
     s = sub.add_parser('people'); s.add_argument('--add', default=''); s.add_argument('--remove', default='')
-    for k in ('youtube', 'x', 'instagram', 'site'):
+    for k in ('link', 'youtube', 'x', 'instagram', 'site'):
         s.add_argument('--' + k, default='')
     s.add_argument('--corpus', action='store_true')
     s = sub.add_parser('digest'); s.add_argument('--days', type=int, default=7)
@@ -305,7 +306,7 @@ def main(argv=None):
             import people
             d = store.data_dir()
             if a.add:
-                print(people.follow_person(a.add, a.youtube, a.x, a.instagram, a.site, d=d))
+                print(people.follow_person(a.add, a.link, a.youtube, a.x, a.instagram, a.site, d=d))
             elif a.remove:
                 print(people.follow_person(a.remove, remove=True, d=d))
             else:

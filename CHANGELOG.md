@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Follow someone from any profile link: LinkedIn, X, Instagram, YouTube, Substack, Medium or a website. `save_post`
+  takes up to 50 posts at once, LinkedIn posts and Substack and Medium articles included, understands dates like
+  "2d" and "3w", and skips posts you already have even when the link differs.
 - `omnisave serve`: the library page no longer comes up empty in browsers that guess its encoding wrong. Its floating Ask/Speak button
   works again.
 - Suggestions come from your recent saves. Asked what to learn or build next, apps now call `weekly_digest` for

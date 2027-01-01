@@ -18,10 +18,30 @@ Everything is Python's standard library. There is nothing to `pip install`. On W
 
 ## People you follow
 
-Ask your app to "follow <name>". `follow_person` keeps their confirmed YouTube, X, Instagram and site
-links, and tells the app to read recent videos and posts with its own browser, keeping them with
-`save_video` and `save_post`. OmniSave opens nothing itself, so nothing is collected until an app with a
-browser does that reading. Saves you already have from the same author are counted as theirs.
+Give your app any profile link and ask it to add that person:
+
+> Add this person's posts to OmniSave: https://www.linkedin.com/in/someone/
+
+| Link | What gets collected |
+|------|---------------------|
+| LinkedIn profile or company page | Their own posts, from their activity page |
+| X, Instagram | Their recent posts, with links |
+| Substack, Medium | Their recent articles, as far as the page shows them |
+| YouTube channel | Notes on the videos that matter |
+| Their own website | Used to find their other profiles; its pages aren't collected |
+
+`follow_person` keeps the profiles, and your app reads the pages with its own browser, signed in as you
+(Claude Code: `claude --chrome`). It sends them to `save_post`, up to 50 in one call. OmniSave opens nothing
+itself, so without an app that has a browser nothing is collected. It reads about 20 posts a round, newest first,
+and asks before going further back. Posts you already saved are not added twice, and older saves by the same
+author count as theirs.
+
+LinkedIn doesn't show a post's own link on the page, so most LinkedIn posts link to that person's posts page
+instead. Dates there are approximate ("3w" becomes the day three weeks ago).
+
+**The sites' terms.** LinkedIn, Instagram and X don't allow automated reading or copying, and an AI app driving
+your browser can count as that: your account could be restricted. Use it for people you would read anyway, in
+small rounds, for yourself only. The posts stay their authors' work, so don't publish them.
 
 Everything by followed people is one corpus: `find_passages`, `search_saves` and `list_saves` take a
 `person`, the library page has a People row, and `omnisave people --corpus` writes `corpus.jsonl`
@@ -134,7 +154,7 @@ Then on chatgpt.com: Plugins > + > Add custom MCP server > Connection: Tunnel, w
 | `follow_channel` | Choosing or removing a YouTube channel | Your channel list |
 | `save_video` | Keeping what your app read from a video | One record per video, searchable like any save |
 | `follow_person` | Following someone, or listing who you follow | What you already have by them, their profiles, and how to collect more |
-| `save_post` | Keeping an X or Instagram post by someone you follow | Saved once per post; refused for anyone you don't follow |
+| `save_post` | Keeping posts by someone you follow, one or up to 50 at once | How many were new, and why any was refused |
 
 Every filter takes the same words: `platform` (LinkedIn, Medium, Substack, Instagram, X, YouTube), `since` and `until`
 (`2026-11-30`, `2026-11` or `2026`), `days` (7 = this week), `author`, `topic`, `person` (someone you follow).

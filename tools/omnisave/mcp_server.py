@@ -230,10 +230,12 @@ TOOLS = [
      'annotations': ADDS, 'fn': youtube.follow_channel},
     {'name': 'follow_person',
      'title': 'Follow a person',
-     'description': 'Adds (or removes) a person the user wants to follow, and says how to collect their videos '
-                    'and posts with your browser. Call with no name to list who is followed. Only people the user named.',
+     'description': 'Adds (or removes) a person the user wants to follow, from any profile link (LinkedIn, X, Instagram, '
+                    'YouTube, Substack, Medium, a website) or a name, and says how to collect their posts with your '
+                    'browser. Call with nothing to list who is followed. Only people the user named.',
      'inputSchema': {'type': 'object', 'properties': {
-         'name': {'type': 'string'},
+         'name': {'type': 'string', 'description': 'Their name as their profile shows it. Leave out if you only have a link.'},
+         'profile_link': {'type': 'string', 'description': 'Any link to their profile. Call again to add another.'},
          'youtube_channel': {'type': 'string', 'description': '@handle or channel link, once confirmed theirs.'},
          'x': {'type': 'string', 'description': 'X handle, once confirmed theirs.'},
          'instagram': {'type': 'string', 'description': 'Instagram handle, once confirmed theirs.'},
@@ -242,12 +244,16 @@ TOOLS = [
      'annotations': ADDS, 'fn': people.follow_person},
     {'name': 'save_post',
      'title': 'Save a followed person\'s post',
-     'description': 'Keeps one X or Instagram post you read on a followed person\'s profile.',
-     'inputSchema': {'type': 'object', 'required': ['url', 'text'], 'properties': {
-         'url': {'type': 'string', 'description': 'The post\'s link.'},
+     'description': 'Keeps posts you read on a followed person\'s LinkedIn, X, Instagram, Substack or Medium. Send many '
+                    'in one call with posts. Copy each text word for word; never save a post you did not read.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'posts': {'type': 'array', 'maxItems': 50, 'description': 'Many posts: each has text, published and url (url '
+                   'may be left out for LinkedIn).', 'items': {'type': 'object', 'required': ['text'], 'properties': {
+                       'text': {'type': 'string'}, 'published': {'type': 'string'}, 'url': {'type': 'string'}}}},
+         'url': {'type': 'string', 'description': 'One post: its link.'},
          'text': {'type': 'string', 'maxLength': people.MAX_POST, 'description': 'The post\'s text, as shown.'},
-         'published': {'type': 'string', 'description': '2026-11-30.'},
-         'author': {'type': 'string', 'description': 'The handle, if the link has none.'}}},
+         'published': {'type': 'string', 'description': '2026-11-30, or as the site shows it: 11h, 2d, 3w, 4mo.'},
+         'author': {'type': 'string', 'description': 'Whose posts: the followed person\'s name or handle.'}}},
      'annotations': ADDS, 'fn': people.save_post},
     {'name': 'save_video',
      'title': 'Save what a video says',
@@ -318,6 +324,17 @@ def clean_args(tool, args):
                 v = v.lower() in ('true', 'yes', '1')
             if not isinstance(v, bool):
                 raise ValueError(f'{k} should be true or false, not {v!r}.')
+        elif kind == 'array' and spec['items'].get('type') == 'object':
+            if isinstance(v, str):
+                try:
+                    v = json.loads(v)
+                except ValueError:
+                    pass
+            v = [v] if isinstance(v, dict) else v
+            if not isinstance(v, list) or not all(isinstance(x, dict) for x in v):
+                raise ValueError(f'{k} should be a list of objects.')
+            if len(v) > spec['maxItems']:
+                raise ValueError(f'{k} takes at most {spec["maxItems"]} at a time, not {len(v)}. Send the rest in another call.')
         elif kind == 'array':
             if isinstance(v, str):
                 v = [v]

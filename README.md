@@ -130,7 +130,7 @@ More in [docs/MCP.md](docs/MCP.md).
 | **One library for five apps** | A Chrome extension reads your own saved lists from your signed-in tabs. No server, no passwords |
 | **Answers with citations in Claude, ChatGPT, Cursor and more** | An MCP server with 12 tools, connected with one command: `./omnisave setup` |
 | **YouTube second, from channels you choose** | Your AI app reads a video's transcript in its own browser; OmniSave keeps the notes. [How, limits and YouTube's terms](docs/MCP.md#youtube-channels) |
-| **People you follow** | Say "follow <name>", then ask what they've been writing about. Saves you already have by them count; new posts are read by your AI app's own browser. [How](docs/MCP.md#people-you-follow) |
+| **People you follow** | Paste any profile link (LinkedIn, X, Instagram, YouTube, Substack, Medium) and ask Claude to add that person. It reads their recent posts in your browser; then ask what they've been writing about. [How](docs/MCP.md#people-you-follow) |
 | **What to learn next** | Ask, and the suggestions come from your last month of saves, with links |
 | **A few hundred tokens per question** | Search returns the best passage of each save, numbered and linked, never whole documents |
 | **Fully local if you want** | `./omnisave ask --local` answers with a small model through Ollama; `./omnisave ask` needs no model at all |

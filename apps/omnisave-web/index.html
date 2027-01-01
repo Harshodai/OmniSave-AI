@@ -670,7 +670,7 @@ function pplUI(){if(!all.length)return;
     return `<div class="pc"${st.who===p.name?" data-on":""}><button class="pn" type="button" data-who="${esc(p.name)}" aria-pressed="${st.who===p.name}"><span>${esc(p.name)}</span><b>${fmt(n)}</b></button>
     <div class="pbar" aria-hidden="true">${parts.map(([,c,k])=>`<i style="width:${100*k/n}%;background:var(${c})"></i>`).join("")}</div>
     <div class="pk">${parts.map(([pf,c,k])=>`<span><i style="background:var(${c})"></i>${fmt(k)} ${pf}</span>`).join("")}</div>
-    <div class="pk">${link(p.youtube,"YouTube")}${link(p.x&&"https://x.com/"+p.x,"X")}${link(p.instagram&&"https://www.instagram.com/"+p.instagram,"Instagram")}${link(p.site,"Site")}</div></div>`}).join("");
+    <div class="pk">${link(p.linkedin&&"https://www.linkedin.com/"+p.linkedin,"LinkedIn")}${link(p.youtube,"YouTube")}${link(p.x&&"https://x.com/"+p.x,"X")}${link(p.instagram&&"https://www.instagram.com/"+p.instagram,"Instagram")}${link(p.substack,"Substack")}${link(p.medium,"Medium")}${link(p.site,"Site")}</div></div>`}).join("");
   const total=all.filter(r=>r.who.length).length;
   $("pplsum").innerHTML=PPL.length?`<button class="lk" type="button" data-who="*">${fmt(total)} items from everyone</button>`:"Their videos and posts, searchable with your saves.";
   const done=new Set(PPL.flatMap(p=>[p.name,p.x,p.youtube].filter(Boolean).map(v=>String(v).toLowerCase())));
@@ -1400,7 +1400,7 @@ function clearNew(){U.fresh=new Set();uPut("st_seen",{kind:"st",keys:all.map(r=>
 // the same title and opening text. Each group shows as one save; the other copies are hidden and
 // their marks (progress, done or later, notes, topic) are read onto the copy that stays.
 let DUP=new Map(),HIDE=new Set(),ALIAS=new Map(),MEM=new Map();
-function dupBuild(){const nt=t=>t.toLowerCase().replace(/[^a-z0-9]+/g," ").trim(),nu=u=>u.replace(/[?#].*$/,"").replace(/\/+$/,"").toLowerCase();
+function dupBuild(){const nt=t=>t.toLowerCase().replace(/[^a-z0-9]+/g," ").trim(),nu=u=>/linkedin\.com\/(p\/|.*#post-)/.test(u)?u:u.replace(/[?#].*$/,"").replace(/\/+$/,"").toLowerCase();
   const g=new Map(),par=all.map((_,i)=>i),f=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x]}return x};
   const add=(key,i)=>{if(!g.has(key))g.set(key,[]);g.get(key).push(i)};
   all.forEach(r=>{if(r.url)add("u"+nu(r.url),r._i);if(r.platform==="Instagram")return;const t=nt(r.title||"").slice(0,90),gs=nt(r.gist||"").slice(0,100);
