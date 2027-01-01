@@ -158,6 +158,8 @@ def find_passages(question='', platform='', since='', until='', days=None, autho
         who = f", {s['author']}" if s['author'] else ''
         if s['source'].startswith('video notes'):
             who += ', notes on the video, not quotes'
+        elif s['source'].startswith('Note ·'):
+            who += ', a summary, not their words'
         out.append(f"[{n}] {s['title']} ({s['platform']}{who}, {s['day'] or s['published'] or 'no date'}) id {s['id']}\n"
                    f"{s['url']}\n{body}")
     return _cap(note + '\n\n'.join(out), 9000)

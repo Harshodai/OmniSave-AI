@@ -24,7 +24,8 @@ def rec_key(r):
     """The key the page gives a record (see hk in apps/omnisave-web/index.html)."""
     return hk(r.get('url') or (r.get('platform', '') + '|' + r.get('title', '')))
 
-LI = re.compile(r'urn:li:(?:activity|ugcPost|share):(\d+)')
+LI = re.compile(r'(?:urn:li:(?:activity|ugcPost|share):|linkedin\.com/posts/[^?#]*-(?:activity|ugcPost|share)-)(\d+)')
+LP = re.compile(r'linkedin\.com/(?:p/([A-Za-z0-9_-]+)|[^?#]*#post-([0-9a-z]+))')   # short links keep their case
 IG = re.compile(r'instagram\.com/(?:[^/]+/)?(?:p|reel|reels|tv)/([A-Za-z0-9_-]+)')
 XS = re.compile(r'(?:^|[/.])(?:x|twitter)\.com/(?:[^/]+|i/web)/status(?:es)?/(\d+)')
 MD = re.compile(r'-([0-9a-f]{8,12})(?:[/?#]|$)')
@@ -40,6 +41,9 @@ def norm(url, platform=''):
     m = LI.search(u)
     if m:
         return 'li:' + m.group(1)
+    m = LP.search(u)
+    if m:
+        return 'lp:' + (m.group(1) or '#' + m.group(2))
     m = IG.search(u)
     if m:
         return 'ig:' + m.group(1)

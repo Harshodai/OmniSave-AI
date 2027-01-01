@@ -7,8 +7,9 @@ Thanks for helping. OmniSave is small on purpose, so a few rules keep it that wa
 - **Standard library only** for everything under `tools/omnisave/` and `omnisave`. Someone should be able to
   clone the repo and run it with nothing to install. (`semantic.py` may use scikit-learn when it is there.)
 - **Your own data only.** The collector reads the signed-in user's own saved lists, from their own tab.
-  Pull requests that add password handling, cookie export, a server that logs in for people, or reading
-  other people's data will be closed.
+  Pull requests that add password handling, cookie export, a server that logs in for people, or bulk
+  collecting of other people's profiles will be closed. Following someone is different: the user's own AI app
+  reads that person's recent posts in the user's browser, a few at a time, and OmniSave only keeps them.
 - **No real saves in the repo.** Tests and examples use made-up posts (see `./omnisave demo`). Never commit
   a real export, article text, cookies or keys.
 
