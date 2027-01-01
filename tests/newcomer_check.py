@@ -78,7 +78,7 @@ def check_server(entry, home, expect, ui):
                          'clientInfo': {'name': 'newcomer-check', 'version': '1'}})
     s.rpc('notifications/initialized', notify=True)
     tools = {t['name'] for t in s.rpc('tools/list')['tools']}
-    want = 12 if ui else 10
+    want = 14 if ui else 12
     assert len(tools) == want, f'expected {want} tools, got {sorted(tools)}'
     q, title = expect
     text = s.call('find_passages', question=q)

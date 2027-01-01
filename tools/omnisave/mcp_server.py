@@ -12,7 +12,7 @@ import re, base64, gzip, hashlib, json, os, sys, threading, traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import api, youtube  # noqa: E402
+import api, people, youtube  # noqa: E402
 
 NAME, VERSION = 'omnisave', '0.1.0'
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -20,7 +20,7 @@ UI_EXT = 'io.modelcontextprotocol/ui'          # MCP Apps: the library page insi
 UI_URI, UI_MIME = 'ui://omnisave/library', 'text/html;profile=mcp-app'
 UI_META = {'csp': {'resourceDomains': ['https://fonts.googleapis.com', 'https://fonts.gstatic.com']},
            'prefersBorder': False}
-PAGE_FILES = ('meta.json', 'library.json', 'semantic.json', 'fulltext.json', 'posts.json')
+PAGE_FILES = ('meta.json', 'library.json', 'semantic.json', 'fulltext.json', 'posts.json', 'people.json')
 PART = 100_000   # characters of base64 per library_file call, under hosts' ~150,000-character result limits
 PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 
@@ -45,6 +45,7 @@ FILTERS = {
     'days': {'type': 'integer', 'minimum': 1, 'description': 'Only the last N days (7 = this week).'},
     'author': {'type': 'string', 'description': 'Part of the author or publication name.'},
     'topic': {'type': 'string', 'description': 'A topic label, such as "AI agents", "Data engineering", "Career & interviews".'},
+    'person': {'type': 'string', 'description': 'Only this followed person, by name.'},
 }
 RO = {'readOnlyHint': True, 'openWorldHint': False}
 ADDS = {'readOnlyHint': False, 'destructiveHint': False, 'idempotentHint': True, 'openWorldHint': False}
@@ -225,6 +226,27 @@ TOOLS = [
          'name': {'type': 'string', 'description': 'The channel\'s display name.'},
          'remove': {'type': 'boolean', 'default': False}}},
      'annotations': ADDS, 'fn': youtube.follow_channel},
+    {'name': 'follow_person',
+     'title': 'Follow a person',
+     'description': 'Adds (or removes) a person the user wants to follow, and says how to collect their videos '
+                    'and posts with your browser. Call with no name to list who is followed. Only people the user named.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'name': {'type': 'string'},
+         'youtube_channel': {'type': 'string', 'description': '@handle or channel link, once confirmed theirs.'},
+         'x': {'type': 'string', 'description': 'X handle, once confirmed theirs.'},
+         'instagram': {'type': 'string', 'description': 'Instagram handle, once confirmed theirs.'},
+         'site': {'type': 'string', 'description': 'Their own website.'},
+         'remove': {'type': 'boolean', 'default': False}}},
+     'annotations': ADDS, 'fn': people.follow_person},
+    {'name': 'save_post',
+     'title': 'Save a followed person\'s post',
+     'description': 'Keeps one X or Instagram post you read on a followed person\'s profile.',
+     'inputSchema': {'type': 'object', 'required': ['url', 'text'], 'properties': {
+         'url': {'type': 'string', 'description': 'The post\'s link.'},
+         'text': {'type': 'string', 'maxLength': people.MAX_POST, 'description': 'The post\'s text, as shown.'},
+         'published': {'type': 'string', 'description': '2026-11-30.'},
+         'author': {'type': 'string', 'description': 'The handle, if the link has none.'}}},
+     'annotations': ADDS, 'fn': people.save_post},
     {'name': 'save_video',
      'title': 'Save what a video says',
      'description': 'After reading a video\'s transcript in your browser, or when the user pastes one, keeps it in '
@@ -328,7 +350,7 @@ def handle(msg, remote=False):
         return {}
     if method == 'tools/list':
         # the page's two tools only for clients that say they can show pages (MCP Apps), so text-only
-        # clients keep the seven tools and their small token cost
+        # clients keep the other tools and their small token cost
         shown = REMOTE_TOOLS if remote else TOOLS + (APP_TOOLS if CLIENT['ui'] else [])
         return {'tools': [{k: v for k, v in t.items() if k != 'fn'} for t in shown]}
     if method == 'tools/call':

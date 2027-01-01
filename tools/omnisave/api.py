@@ -58,8 +58,15 @@ def _one(s, extra=''):
     return line + f"\n  {s['url']}"
 
 
-def _scope(platform='', since='', until='', days=None, author='', topic=''):
-    bits = [x for x in (store.platform_name(platform), f'by {author}' if author else '', f'topic {topic}' if topic else '') if x]
+def _ids(person):
+    if not person:
+        return None
+    import people
+    return people.by_person(person, store.data_dir())
+
+
+def _scope(platform='', since='', until='', days=None, author='', topic='', person=''):
+    bits = [x for x in (store.platform_name(platform), f'by {author}' if author else '', f'from {person}' if person else '', f'topic {topic}' if topic else '') if x]
     lo, hi = store.period(since, until, days)
     if lo or hi:
         bits.append(f"{lo or '…'} to {hi or 'now'}")
@@ -84,15 +91,15 @@ def _empty(d):
             'folder, the app\'s OmniSave entry needs --data pointing there (run `omnisave doctor`).')
 
 
-def search_saves(query='', platform='', since='', until='', days=None, author='', topic='', limit=10):
+def search_saves(query='', platform='', since='', until='', days=None, author='', topic='', limit=10, person=''):
     query = _words(query, 'words')
     db, d = _db()
     if not db.execute('SELECT 1 FROM saves LIMIT 1').fetchone():
         return _empty(d)
     limit = max(1, min(int(limit or 10), 25))
     rows, total, loose = store.search(db, query, limit, 'saves', platform=platform, since=since, until=until,
-                                      days=days, author=author, topic=topic)
-    scope = _scope(platform, since, until, days, author, topic)
+                                      days=days, author=author, topic=topic, ids=_ids(person))
+    scope = _scope(platform, since, until, days, author, topic, person)
     if not rows:
         return f'No saves match "{_q(query)}"{scope}. Try other words, a wider date range or no platform.'
     head = f'{len(rows)} of {total} save{"s" if total != 1 else ""} matching "{_q(query)}"{scope}' + (' (any of the words)' if loose else '') + ':'
@@ -104,7 +111,7 @@ def search_saves(query='', platform='', since='', until='', days=None, author=''
     return _cap('\n'.join(out))
 
 
-def find_passages(question='', platform='', since='', until='', days=None, author='', topic='', limit=6):
+def find_passages(question='', platform='', since='', until='', days=None, author='', topic='', limit=6, person=''):
     """The best passage from each of the most relevant saves, numbered for citing."""
     question = _words(question, 'words of a question')
     db, d = _db()
@@ -112,9 +119,9 @@ def find_passages(question='', platform='', since='', until='', days=None, autho
         return _empty(d)
     limit = max(1, min(int(limit or 6), 10))
     rows, total, loose = store.search(db, question, limit, 'passages', platform=platform, since=since, until=until,
-                                      days=days, author=author, topic=topic)
+                                      days=days, author=author, topic=topic, ids=_ids(person))
     if not rows:
-        return (f'Nothing in the saves matches "{_q(question)}"{_scope(platform, since, until, days, author, topic)}. '
+        return (f'Nothing in the saves matches "{_q(question)}"{_scope(platform, since, until, days, author, topic, person)}. '
                 'Say so rather than answer from memory, or try other words.')
     per = max(350, min(900, 6400 // len(rows)))
     out = [f'{len(rows)} passage{"s" if len(rows) != 1 else ""} from {total} matching save{"s" if total != 1 else ""}. Answer only from these, cite them as [n], '
@@ -124,7 +131,7 @@ def find_passages(question='', platform='', since='', until='', days=None, autho
         if len(body) > per:
             body = body[:per].rsplit(' ', 1)[0] + '…'
         who = f", {s['author']}" if s['author'] else ''
-        if s['source'] == 'video notes':
+        if s['source'].startswith('video notes'):
             who += ', notes on the video, not quotes'
         out.append(f"[{n}] {s['title']} ({s['platform']}{who}, {s['day'] or s['published'] or 'no date'}) id {s['id']}\n"
                    f"{s['url']}\n{body}")
@@ -151,6 +158,8 @@ def read_save(id='', offset=0, max_chars=4000):
     head = _one(s)
     if s['gist'] and s['gist'] not in (text or ''):
         head += f"\n  {s['gist']}"
+    if not text and s['platform'] == 'YouTube':
+        return head + '\n(Only the title and link are stored: this video has not been read. youtube_lookup says how.)'
     if not text:
         return head + ('\n(OmniSave holds only this save\'s title and summary: the collector got no text for it. '
                        'This is all there is; opening the link will not help, since ' + SIGN_IN + ' Tell the user, '
@@ -170,16 +179,16 @@ def read_save(id='', offset=0, max_chars=4000):
     return out
 
 
-def list_saves(platform='', since='', until='', days=None, author='', topic='', sort='newest', limit=20, offset=0):
+def list_saves(platform='', since='', until='', days=None, author='', topic='', sort='newest', limit=20, offset=0, person=''):
     db, d = _db()
     limit = max(1, min(int(limit or 20), 50))
     offset = max(0, int(offset or 0))
     rows, total = store.listing(db, limit, offset, 'oldest' if sort == 'oldest' else 'newest', platform=platform,
-                                since=since, until=until, days=days, author=author, topic=topic)
+                                since=since, until=until, days=days, author=author, topic=topic, ids=_ids(person))
     if not total:
         return _empty(d) if not db.execute('SELECT 1 FROM saves LIMIT 1').fetchone() else \
-            f'No saves{_scope(platform, since, until, days, author, topic)}.'
-    out = [f'Saves {offset + 1}–{offset + len(rows)} of {total}{_scope(platform, since, until, days, author, topic)}, {sort} first:']
+            f'No saves{_scope(platform, since, until, days, author, topic, person)}.'
+    out = [f'Saves {offset + 1}–{offset + len(rows)} of {total}{_scope(platform, since, until, days, author, topic, person)}, {sort} first:']
     out += [_one(s) for s in rows]
     if offset + len(rows) < total:
         out.append(f'More: list_saves(..., offset={offset + len(rows)}).')

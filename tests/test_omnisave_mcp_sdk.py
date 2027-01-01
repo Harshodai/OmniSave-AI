@@ -46,7 +46,7 @@ class OfficialClient(unittest.TestCase):
         self.assertEqual(got['server'], ('omnisave', '0.1.0'))
         self.assertEqual(sorted(got['tools']), sorted(['find_passages', 'search_saves', 'list_saves', 'read_save',
                                                        'library_stats', 'weekly_digest', 'import_saves',
-                                                       'youtube_lookup', 'follow_channel', 'save_video']))
+                                                       'youtube_lookup', 'follow_channel', 'save_video', 'follow_person', 'save_post']))
         self.assertTrue(got['instructions'] and 'find_passages' in got['instructions'])
         for name, (err, text) in got['calls'].items():
             self.assertFalse(err, f'{name}: {text}')

@@ -16,6 +16,17 @@ You can use OmniSave three ways:
 
 Everything is Python's standard library. There is nothing to `pip install`. On Windows, type `python omnisave …` where this page says `./omnisave …`.
 
+## People you follow
+
+Ask your app to "follow <name>". `follow_person` keeps their confirmed YouTube, X, Instagram and site
+links, and tells the app to read recent videos and posts with its own browser, keeping them with
+`save_video` and `save_post`. OmniSave opens nothing itself, so nothing is collected until an app with a
+browser does that reading. Saves you already have from the same author are counted as theirs.
+
+Everything by followed people is one corpus: `find_passages`, `search_saves` and `list_saves` take a
+`person`, the library page has a People row, and `omnisave people --corpus` writes `corpus.jsonl`
+(person, site, kind, title, link, date, text).
+
 ## Quick start
 
 ```bash
@@ -168,7 +179,7 @@ would have watched yourself, and don't run it in bulk. Decide for yourself wheth
 
 Apps that show [MCP Apps](https://modelcontextprotocol.io/seps/1865-mcp-apps-interactive-user-interfaces-for-mcp)
 say so when they connect (the `io.modelcontextprotocol/ui` extension). For them the server adds two tools and one
-resource; every other app keeps the ten tools above.
+resource; every other app keeps the twelve tools above.
 
 | Part | What it is |
 |------|------------|

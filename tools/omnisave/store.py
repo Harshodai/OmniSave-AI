@@ -240,8 +240,10 @@ def period(since='', until='', days=None):
     return lo, hi
 
 
-def _filters(platform='', since='', until='', days=None, author='', topic=''):
+def _filters(platform='', since='', until='', days=None, author='', topic='', ids=None):
     where, args = [], []
+    if ids is not None:       # one followed person: a JSON list, so thousands of ids are one argument
+        where.append('s.id IN (SELECT value FROM json_each(?))'); args.append(json.dumps(sorted(ids)))
     p = platform_name(platform)
     if p:
         where.append('s.platform = ?'); args.append(p)

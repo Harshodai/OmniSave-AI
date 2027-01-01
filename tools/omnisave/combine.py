@@ -62,6 +62,11 @@ def main(out):
   # the page's header shows the day of the latest sync; merge.py records it in meta.json
   meta=load_meta(D)
   with open(os.path.join(out,'meta.json'),'w',encoding='utf-8') as fh: json.dump(meta,fh)
+  # the people you follow, for the page's People row (people.py)
+  try:
+      with open(os.path.join(D,'people.json'),encoding='utf-8') as fh: who=json.load(fh)
+  except (OSError,ValueError): who=[]
+  with open(os.path.join(out,'people.json'),'w',encoding='utf-8') as fh: json.dump(who,fh,ensure_ascii=False)
   print('total',len(recs),'collected',meta['collected'])
 
 def load_meta(d):

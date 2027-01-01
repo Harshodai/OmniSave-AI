@@ -21,6 +21,7 @@ MAX_TEXT = 60_000          # characters kept per video: about an hour of speech
 MIN_TEXT = 200             # less than this is a title, not what a video says
 VID = re.compile(r'[A-Za-z0-9_-]{11}')
 HOSTS = ('youtube.com', 'www.youtube.com', 'm.youtube.com')
+UNREAD = 'video, not read'   # listed from a followed channel: title and link only
 KINDS = {
     'notes': ('video notes', 'Notes written by the AI app that read this video, not the speaker\'s words.'),
     'transcript': ('video transcript', 'Transcript of the video. Automatic captions can get names and terms wrong.'),
@@ -188,6 +189,8 @@ def lookup(question='', channel='', remote=False):
         for n, (s, h) in enumerate(rows, 1):
             body = re.sub(r'\s+', ' ', h['body'] or s['gist']).strip()[:600]
             part = f", only {covers[s['url']]} was read" if covers.get(s['url']) else ''
+            if str(s['source']).startswith(UNREAD):
+                part = ', title only, nobody has read it'
             out.append(f"[V{n}] {s['title']} ({s['author']}, {s['source']}{part}) id {s['id']}\n{s['url']}\n{body}")
     else:
         out.append(f'No saved video covers "{q}".')
@@ -241,7 +244,7 @@ def check(d=None):
             wrong.append(f'not a video link: {url}')
         elif url in seen:
             wrong.append(f'listed twice: {url}')
-        if len(text) < MIN_TEXT:
+        if len(text) < MIN_TEXT and not str(r.get('source', '')).startswith(UNREAD):
             wrong.append(f'no notes kept: {url}')
         seen.add(url)
     return lines, wrong
@@ -291,7 +294,13 @@ def _keep(vid, title, channel, text, published, kind, covers, d):
     old = next((r for r in recs if r.get('url') == link), None)
     key = rec_key(rec)
     added = False
-    if old is not None:
+    followed = old is not None and str(old.get('source', '')).endswith(' · followed')
+    unread = old is not None and not full.get(key)      # listed from a followed channel, never read
+    if unread:
+        rec['saved'] = old.get('saved', '')
+        rec['published'] = published or old.get('published', '')
+        recs[recs.index(old)] = rec
+    elif old is not None:
         have = full.get(key) or ''
         part = old.get('covers') or ''
         body = have.split('\n', 2 if part else 1)[-1]
@@ -301,7 +310,7 @@ def _keep(vid, title, channel, text, published, kind, covers, d):
                 return kept
             if covers not in part.split('; '):
                 covers, added = f'{part}; {covers}', True
-                if old.get('source') != source:
+                if str(old.get('source', '')).removesuffix(' · followed') != source:
                     source, label = KINDS['notes']
                     rec['source'] = source
                 text = body + '\n' + text
@@ -312,8 +321,9 @@ def _keep(vid, title, channel, text, published, kind, covers, d):
         elif covers:
             return kept                           # a part never replaces the whole
         elif not part:                            # whole over whole: the real words, else the longer
-            upgrade = kind == 'transcript' and old.get('source') != source
-            if not upgrade and (old.get('source') != source or len(text) <= len(body)):
+            had = str(old.get('source', '')).removesuffix(' · followed')
+            upgrade = kind == 'transcript' and had != source
+            if not upgrade and (had != source or len(text) <= len(body)):
                 return kept
         rec['saved'] = old.get('saved') or rec['saved']
         rec['published'] = published or old.get('published', '')
@@ -324,6 +334,8 @@ def _keep(vid, title, channel, text, published, kind, covers, d):
         first.setdefault(norm(link, 'YouTube'), rec['saved'])
     if covers:
         rec['covers'] = covers[:400]
+    if followed:
+        rec['source'] = source + ' · followed'
     full[key] = _with_label(label, rec.get('covers', ''), text[:MAX_TEXT])
 
     lib = [r for r in store.records(d) if r.get('url') != link]

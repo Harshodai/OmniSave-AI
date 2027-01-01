@@ -15,7 +15,7 @@ flowchart LR
         SNAP[("snapshots/<br/>sync-reports/")]
     end
     subgraph Use["Ways to use it"]
-        MCP["MCP server<br/>10 tools, stdio"]
+        MCP["MCP server<br/>12 tools, stdio"]
         CLI["Command line<br/>search, ask, list, digest"]
         PAGE["Library page<br/>127.0.0.1 only"]
     end

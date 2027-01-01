@@ -9,7 +9,7 @@ from datetime import datetime
 
 KEEP = 5
 DATA_FILES = ['linkedin.json', 'medium.json', 'substack.json', 'instagram.json', 'x.json', 'youtube.json',
-              'posts.json', 'fulltext.json', 'firstseen.json', 'meta.json', 'library.json', 'library.csv']
+              'posts.json', 'fulltext.json', 'firstseen.json', 'people.json', 'channels.json', 'meta.json', 'library.json', 'library.csv']
 PAGE_FILES = ['library.json', 'meta.json']
 
 

@@ -34,7 +34,7 @@ class AppTest(unittest.TestCase):
 
     def test_text_only_clients_get_no_page_tools(self):
         r = self.rpc({}, {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'})
-        self.assertEqual(len(r[1]['result']['tools']), 10)
+        self.assertEqual(len(r[1]['result']['tools']), 12)
         self.assertIn('extensions', r[0]['result']['capabilities'])
 
     def test_page_clients_get_the_page_tools(self):
