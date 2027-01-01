@@ -16,7 +16,7 @@ import store  # noqa: E402
 
 PLATFORM_FILES = [store.FILES[p] + '.json' for p in store.PLATFORMS]
 TEXT_FILES = ['posts.json', 'fulltext.json']
-NAMES = PLATFORM_FILES + TEXT_FILES + ['library.json', 'firstseen.json', 'meta.json']
+NAMES = PLATFORM_FILES + TEXT_FILES + ['library.json', 'firstseen.json', 'meta.json', 'channels.json']
 MAX_BYTES = 1 << 30          # 1 GB unpacked: far above any real library, well below a zip bomb's damage
 PATTERN = re.compile(r'^omnisave-library-.*\.zip$')
 
@@ -53,7 +53,7 @@ def read_bundle(path):
     if not out:
         raise ValueError(f'{os.path.basename(path)} holds no OmniSave library files.')
     for name, v in out.items():
-        want = list if name in PLATFORM_FILES or name == 'library.json' else dict
+        want = list if name in PLATFORM_FILES or name in ('library.json', 'channels.json') else dict
         if not isinstance(v, want):
             raise ValueError(f'{name} in {os.path.basename(path)} should hold a JSON {want.__name__}.')
     return out
@@ -127,6 +127,12 @@ def merge_into(d, data):
             if isinstance(v, str) and v and (not mine.get(k) or v < mine[k]):
                 mine[k] = v
         _write(_path(d, 'firstseen.json'), mine)
+    if 'channels.json' in data:
+        mine = store.load(_path(d, 'channels.json'), [])
+        mine = mine if isinstance(mine, list) else []
+        have = {str(c.get('id', '')).lower() for c in mine if isinstance(c, dict)}
+        _write(_path(d, 'channels.json'), mine + [c for c in data['channels.json']
+                                                  if isinstance(c, dict) and str(c.get('id', '')).lower() not in have])
     mine = store.load(_path(d, 'meta.json'), {})
     mine = mine if isinstance(mine, dict) else {}
     theirs = str((data.get('meta.json') or {}).get('collected') or '')

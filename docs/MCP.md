@@ -118,15 +118,54 @@ Then on chatgpt.com: Plugins > + > Add custom MCP server > Connection: Tunnel, w
 | `library_stats` | How big the library is and how the last import went | Counts per site, text coverage, newest date, warnings |
 | `weekly_digest` | A summary of new saves | The last N days by topic, numbered, with links and excerpts |
 | `import_saves` | Pulling in new exports from the extension | Per-site new and filled counts; it never deletes a save |
+| `youtube_lookup` | "How is this built?", after the saves | Saved video notes, search links for your channels, and how to read a new video |
+| `follow_channel` | Choosing or removing a YouTube channel | Your channel list |
+| `save_video` | Keeping what your app read from a video | One record per video, searchable like any save |
 
-Every filter takes the same words: `platform` (LinkedIn, Medium, Substack, Instagram, X), `since` and `until`
+Every filter takes the same words: `platform` (LinkedIn, Medium, Substack, Instagram, X, YouTube), `since` and `until`
 (`2026-11-30`, `2026-11` or `2026`), `days` (7 = this week), `author`, `topic`.
+
+## YouTube channels
+
+Your saves come first. For a "how is this built or done" question, OmniSave can also point your AI app at
+YouTube channels **you** choose:
+
+```bash
+./omnisave channels --add @aiDotEngineer     # or just tell your AI app which channels you want
+```
+
+**What OmniSave does and doesn't do.** An MCP server only answers the app that called it: it cannot open a
+browser. It doesn't fetch, download or scrape anything from YouTube either. `youtube_lookup` returns search
+links for your channels and asks the app to read the video's transcript panel with its own browser. Then
+`save_video` keeps notes, so a video is read once and later questions are answered from the library. Saved
+notes are labelled as the AI's notes, not the speaker's words.
+
+| App | Reads videos with | Can save them |
+|-----|-------------------|---------------|
+| Claude Code | Claude in Chrome (`claude --chrome`) | Yes |
+| Claude Desktop | Claude in Chrome | Yes |
+| ChatGPT desktop app, Codex app | Its built-in browser or Chrome extension | Yes |
+| Antigravity | Its browser agent (`/browser` in the IDE) | Yes |
+| claude.ai, chatgpt.com through `omnisave remote` or a tunnel | Whatever browser that app has | No with `omnisave remote`, which is read only |
+| Phone apps | No browser control | No |
+
+The browser column follows each vendor's documentation. Using it together with OmniSave has not been tested end to end in any of these apps.
+
+**What it costs.** Reading through a browser is much slower and uses many more tokens than the transcript's
+text alone: on one 15-minute talk, the transcript panel came to about 62,000 characters of page snapshot,
+against roughly 15,000 characters of speech (estimate). So the instructions stop at two new videos per
+question, and notes are kept so nothing is read twice.
+
+**YouTube's terms.** [YouTube's Terms of Service](https://www.youtube.com/terms) do not allow access by
+automated means (robots, scrapers) without permission, or downloading content unless the service offers it.
+An AI app driving a browser can fall under the first, even though you asked it to. Keep it to videos you
+would have watched yourself, and don't run it in bulk. Decide for yourself whether that is acceptable to you.
 
 ## The library page inside the chat (MCP Apps)
 
 Apps that show [MCP Apps](https://modelcontextprotocol.io/seps/1865-mcp-apps-interactive-user-interfaces-for-mcp)
 say so when they connect (the `io.modelcontextprotocol/ui` extension). For them the server adds two tools and one
-resource; every other app keeps the seven tools above and their small token cost.
+resource; every other app keeps the ten tools above.
 
 | Part | What it is |
 |------|------------|

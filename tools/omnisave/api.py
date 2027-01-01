@@ -1,4 +1,4 @@
-"""The seven OmniSave actions, as short plain text. The MCP server and the command line both
+"""The OmniSave actions, as short plain text. The MCP server and the command line both
 call these, so Claude and a person at a terminal get the same answers.
 
 Every answer is capped (MAX_CHARS, about 2,000 tokens) and gives each save a short id
@@ -42,6 +42,8 @@ def has(s):
     n = s['text_len'] or 0
     if not n:
         return 'title and summary only'
+    if s['platform'] == 'YouTube':
+        return f"{s['source']}, {n:,} chars"
     if s['preview']:
         return f'preview only, {n:,} chars (paywalled)'
     return f"{'text' if s['platform'] in store.POSTS else 'full text'}, {n:,} chars"
@@ -122,6 +124,8 @@ def find_passages(question='', platform='', since='', until='', days=None, autho
         if len(body) > per:
             body = body[:per].rsplit(' ', 1)[0] + '…'
         who = f", {s['author']}" if s['author'] else ''
+        if s['source'] == 'video notes':
+            who += ', notes on the video, not quotes'
         out.append(f"[{n}] {s['title']} ({s['platform']}{who}, {s['day'] or s['published'] or 'no date'}) id {s['id']}\n"
                    f"{s['url']}\n{body}")
     return _cap('\n\n'.join(out), 9000)
@@ -131,6 +135,10 @@ def read_save(id='', offset=0, max_chars=4000):
     key = str(id or '').strip().strip('[]').strip()
     if not key:
         raise ValueError('give the id of a save, from search_saves, find_passages or list_saves.')
+    import youtube
+    vid = youtube.video_id(key)
+    if vid:   # any form of a video's link finds the one saved copy
+        key = youtube.video_url(vid)
     db, d = _db()
     s = store.get(db, key)
     if s is None and not db.execute('SELECT 1 FROM saves LIMIT 1').fetchone():

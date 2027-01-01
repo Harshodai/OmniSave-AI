@@ -15,7 +15,7 @@ from collections import Counter, defaultdict
 from datetime import date, timedelta
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-ORDER = ['LinkedIn', 'Medium', 'Substack', 'Instagram', 'X']
+ORDER = ['LinkedIn', 'Medium', 'Substack', 'Instagram', 'X', 'YouTube']
 
 
 def hk(s):  # same key as the page and tools/omnisave/keys.py
@@ -34,6 +34,7 @@ LI = re.compile(r'urn:li:(?:activity|ugcPost|share):(\d+)')
 IG = re.compile(r'instagram\.com/(?:[^/]+/)?(?:p|reel|reels|tv)/([A-Za-z0-9_-]+)')
 XS = re.compile(r'(?:^|[/.])(?:x|twitter)\.com/(?:[^/]+|i/web)/status(?:es)?/(\d+)')
 MD = re.compile(r'-([0-9a-f]{8,12})(?:[/?#]|$)')
+YT = re.compile(r'(?:youtu\.be/|youtube\.com/(?:watch\?(?:[^#]*&)?v=|shorts/|live/))([A-Za-z0-9_-]{11})')
 
 
 def norm(u, platform=''):  # same as keys.norm
@@ -41,6 +42,9 @@ def norm(u, platform=''):  # same as keys.norm
     u = (u or '').strip()
     if not u:
         return ''
+    m = YT.search(u)
+    if m:
+        return 'yt:' + m.group(1)
     m = LI.search(u)
     if m:
         return 'li:' + m.group(1)

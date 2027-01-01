@@ -1,7 +1,8 @@
 """omnisave remote: your saves for apps that can't start a program on this computer.
 
 claude.ai in a browser, the Claude phone apps and ChatGPT's developer mode reach MCP servers by web
-address. This serves OmniSave's read-only tools (find, search, list, read, stats, digest; never import) over
+address. This serves OmniSave's read-only tools (find, search, list, read, stats, digest, YouTube lookup; never
+import or save) over
 MCP's Streamable HTTP, on 127.0.0.1 only, at a secret address:
 
   omnisave remote               serve on http://127.0.0.1:8766/mcp/<secret>; print what to do next

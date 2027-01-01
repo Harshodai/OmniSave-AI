@@ -28,7 +28,7 @@ def attr(o, *names):
 
 @unittest.skipIf(ClientSession is None, 'the mcp package is not installed (pip install mcp)')
 class OfficialClient(unittest.TestCase):
-    def test_handshake_and_all_seven_tools(self):
+    def test_handshake_and_every_tool(self):
         tmp = tempfile.mkdtemp()
         try:
             data = os.path.join(tmp, 'demo')
@@ -45,7 +45,8 @@ class OfficialClient(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
         self.assertEqual(got['server'], ('omnisave', '0.1.0'))
         self.assertEqual(sorted(got['tools']), sorted(['find_passages', 'search_saves', 'list_saves', 'read_save',
-                                                       'library_stats', 'weekly_digest', 'import_saves']))
+                                                       'library_stats', 'weekly_digest', 'import_saves',
+                                                       'youtube_lookup', 'follow_channel', 'save_video']))
         self.assertTrue(got['instructions'] and 'find_passages' in got['instructions'])
         for name, (err, text) in got['calls'].items():
             self.assertFalse(err, f'{name}: {text}')

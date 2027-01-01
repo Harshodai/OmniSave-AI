@@ -11,6 +11,8 @@
   omnisave list [--platform X] [--days 7] [--author NAME] [--topic T]
   omnisave read ID [--offset N]
   omnisave stats
+  omnisave channels [--add @handle] [--remove @handle]
+                                    the YouTube channels your AI app searches after your saves
   omnisave digest [--days 7]
   omnisave serve [--port 8765]      the library page on http://127.0.0.1:8765 (search, filters, reader)
                 [--model M]         ...with Ask, briefs and summaries answered by a local Ollama model
@@ -227,6 +229,8 @@ def main(argv=None):
     s = sub.add_parser('read'); s.add_argument('id'); s.add_argument('--offset', type=int, default=0)
     s.add_argument('--max-chars', type=int, default=4000)
     sub.add_parser('stats')
+    s = sub.add_parser('channels'); s.add_argument('--add', action='append', default=[])
+    s.add_argument('--remove', action='append', default=[])
     s = sub.add_parser('digest'); s.add_argument('--days', type=int, default=7)
     s = sub.add_parser('serve'); s.add_argument('--port', type=int, default=8765); s.add_argument('--no-open', action='store_true')
     s.add_argument('--model', help='answer Ask on the page with this Ollama model')
@@ -279,6 +283,16 @@ def main(argv=None):
             print(api.list_saves(sort='oldest' if a.oldest else 'newest', limit=a.limit, offset=a.offset, **flt(a)))
         elif a.cmd == 'read':
             print(api.read_save(a.id, a.offset, a.max_chars))
+        elif a.cmd == 'channels':
+            import youtube
+            d = store.data_dir()
+            for x in a.add:
+                youtube.follow_channel(x, d=d)
+            for x in a.remove:
+                youtube.follow_channel(x, remove=True, d=d)
+            found = youtube.channels(d)
+            print('\n'.join(f"{c.get('name') or c['id']}  {c['url']}" for c in found)
+                  or 'No channels yet. Add one: ./omnisave channels --add @aiDotEngineer')
         elif a.cmd == 'stats':
             print(api.library_stats())
         elif a.cmd == 'digest':

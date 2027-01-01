@@ -285,6 +285,7 @@ RULE_LINES = [
     '- Cite each saved post you use with its author and link. Saved posts are their authors\' views, not verified'
     ' facts: write "<author> writes that ...", and keep your own knowledge separate.',
     '- If nothing relevant comes back, say so in one line, then answer as usual.',
+    '- For how something is built or done, after my saves call `youtube_lookup` and follow what it returns.',
     '- Skip OmniSave for questions about the code or files in front of you, or when I say not to.',
 ]
 

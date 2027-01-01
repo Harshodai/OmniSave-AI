@@ -8,7 +8,7 @@ import argparse, io, os, sys, tarfile
 from datetime import datetime
 
 KEEP = 5
-DATA_FILES = ['linkedin.json', 'medium.json', 'substack.json', 'instagram.json', 'x.json',
+DATA_FILES = ['linkedin.json', 'medium.json', 'substack.json', 'instagram.json', 'x.json', 'youtube.json',
               'posts.json', 'fulltext.json', 'firstseen.json', 'meta.json', 'library.json', 'library.csv']
 PAGE_FILES = ['library.json', 'meta.json']
 
@@ -25,7 +25,7 @@ def _pdir(d):
 def _members(d, page):
     pd = _pdir(d)
     for f in DATA_FILES:
-        base = pd if f.split('.')[0] in ('linkedin', 'medium', 'substack', 'instagram', 'x') else d
+        base = pd if f.split('.')[0] in ('linkedin', 'medium', 'substack', 'instagram', 'x', 'youtube') else d
         yield 'data/' + f, os.path.join(base, f)
     if page:
         for f in PAGE_FILES:

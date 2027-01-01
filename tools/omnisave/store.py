@@ -13,8 +13,8 @@ import json, os, re, sqlite3, time
 from datetime import date, timedelta
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PLATFORMS = ['LinkedIn', 'Medium', 'Substack', 'Instagram', 'X']
-FILES = {'LinkedIn': 'linkedin', 'Medium': 'medium', 'Substack': 'substack', 'Instagram': 'instagram', 'X': 'x'}
+PLATFORMS = ['LinkedIn', 'Medium', 'Substack', 'Instagram', 'X', 'YouTube']
+FILES = {'LinkedIn': 'linkedin', 'Medium': 'medium', 'Substack': 'substack', 'Instagram': 'instagram', 'X': 'x', 'YouTube': 'youtube'}
 POSTS = {'LinkedIn', 'Instagram', 'X'}
 SCHEMA_VERSION = '1'
 PASSAGE = 900          # characters per indexed passage

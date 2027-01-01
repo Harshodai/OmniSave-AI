@@ -9,7 +9,7 @@
    COLOUR white ground, black ink, one mint field for the desk; platform colours mark the spines (LinkedIn blue, Medium ink, Substack orange, Instagram magenta, X slate)
    TYPE Space Grotesk 700 for titles and figures, Inter for text
    LAYOUT laptop: title and total on one row, the shelf across, the mint desk full width, Thoughts, then the card grid; phone: the same order stacked */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0c0c);--ink:light-dark(#0b0c0c,#eef2f0);--mute:light-dark(#555b58,#a2aaa6);--line:light-dark(#e1e5e3,#262b29);--soft:light-dark(#f2f5f3,#151918);--card:light-dark(#ffffff,#111413);--mint:light-dark(#b8f5d0,#0e2a1d);--mline:light-dark(#86dcaa,#1f5139);--li:light-dark(#0a66c2,#58a6f2);--me:light-dark(#1d1d1d,#e4e4e4);--su:light-dark(#c84f0c,#ff8c4a);--ig:light-dark(#cf2a73,#f066a0);--x:light-dark(#536471,#8b98a5);--on:light-dark(#ffffff,#0b0c0c)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0c0c);--ink:light-dark(#0b0c0c,#eef2f0);--mute:light-dark(#555b58,#a2aaa6);--line:light-dark(#e1e5e3,#262b29);--soft:light-dark(#f2f5f3,#151918);--card:light-dark(#ffffff,#111413);--mint:light-dark(#b8f5d0,#0e2a1d);--mline:light-dark(#86dcaa,#1f5139);--li:light-dark(#0a66c2,#58a6f2);--me:light-dark(#1d1d1d,#e4e4e4);--su:light-dark(#c84f0c,#ff8c4a);--ig:light-dark(#cf2a73,#f066a0);--x:light-dark(#536471,#8b98a5);--yt:light-dark(#c4161c,#ff6b66);--on:light-dark(#ffffff,#0b0c0c)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -505,7 +505,7 @@ body.lock .vdock{display:none}
 
 <script>
 {
-const PL=[["LinkedIn","--li","in"],["Medium","--me","M"],["Substack","--su","S"],["Instagram","--ig","IG"],["X","--x","X"]];
+const PL=[["LinkedIn","--li","in"],["Medium","--me","M"],["Substack","--su","S"],["Instagram","--ig","IG"],["X","--x","X"],["YouTube","--yt","YT"]];
 const COL=Object.fromEntries(PL.map(p=>[p[0],p]));
 const K=["platform","title","gist","author","source","url","published","saved","topic"];
 const $=id=>document.getElementById(id);
@@ -524,7 +524,7 @@ function when(r){
 }
 const blank=()=>({pl:new Set(PL.map(p=>p[0])),topic:"",q:"",au:"",so:"new",ids:null,view:"all"});
 let all=[],shown=60,st=blank(),lit=new Set();
-function load(){try{const s=JSON.parse(localStorage.getItem("osv2")||"{}");if(s.so)st.so=s.so;if(s.pl&&s.pl.length)st.pl=new Set(s.pl.filter(p=>COL[p]));if(!st.pl.size)st.pl=blank().pl;if(s.topic)st.topic=s.topic;if(s.view)st.view=s.view;}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem("osv2")||"{}");if(s.so)st.so=s.so;if(s.pl&&s.pl.length)st.pl=new Set(s.pl.filter(p=>COL[p]));if(st.pl.size===5&&!st.pl.has("YouTube"))st.pl.add("YouTube");if(!st.pl.size)st.pl=blank().pl;if(s.topic)st.topic=s.topic;if(s.view)st.view=s.view;}catch(e){}}
 function save(){try{localStorage.setItem("osv2",JSON.stringify({so:st.so,pl:[...st.pl],topic:st.topic,view:st.view}))}catch(e){}}
 // The search box: every word must appear (accents, case and plurals don't matter), in the save's details or, once articles are loaded, in its text.
 // Nothing found means a typo or other wording, so it falls back to the closest matches, ranked.
@@ -553,8 +553,9 @@ const SH={rows:{},p:0,M:1,match:null};
 function rnd(k){let s=(k*16807+7)%2147483647;s=s*16807%2147483647;return(s%1000)/1000}
 function shelfBuild(){
   SH.M=Math.max(...PL.map(([p])=>all.filter(r=>r.platform===p).length),1);
-  $("shelf").innerHTML=PL.map(([p,c])=>`<button class="row" type="button" data-p="${p}" aria-pressed="true"><span class="lb"><b data-n></b><span>${p}</span></span><span class="cv"><canvas style="color:var(${c})" aria-hidden="true"></canvas></span></button>`).join("");
-  PL.forEach(([p])=>{const el=$("shelf").querySelector(`[data-p="${p}"]`);SH.rows[p]={el,cv:el.querySelector("canvas"),items:all.filter(r=>r.platform===p).sort((a,b)=>a._w.t-b._w.t)}});
+  const SL=PL.filter(([p])=>p!=="YouTube"||all.some(r=>r.platform===p));
+  $("shelf").innerHTML=SL.map(([p,c])=>`<button class="row" type="button" data-p="${p}" aria-pressed="true"><span class="lb"><b data-n></b><span>${p}</span></span><span class="cv"><canvas style="color:var(${c})" aria-hidden="true"></canvas></span></button>`).join("");
+  SL.forEach(([p])=>{const el=$("shelf").querySelector(`[data-p="${p}"]`);SH.rows[p]={el,cv:el.querySelector("canvas"),items:all.filter(r=>r.platform===p).sort((a,b)=>a._w.t-b._w.t)}});
   if(window.ResizeObserver)new ResizeObserver(()=>shelfDraw()).observe($("shelf"));
   const t0=performance.now(),D=1300;
   const tick=now=>{SH.p=RM.matches?1:Math.min(1,(now-t0)/D);shelfDraw();if(SH.p<1)requestAnimationFrame(tick)};
@@ -959,7 +960,7 @@ async function localSample(){
   fn.local=true;return fn;
 }
 let LOCALM="",LOCALNOTE="";
-const PLAT={linkedin:"LinkedIn",medium:"Medium",substack:"Substack",instagram:"Instagram",insta:"Instagram",ig:"Instagram",x:"X",twitter:"X",tweets:"X"};
+const PLAT={linkedin:"LinkedIn",medium:"Medium",substack:"Substack",instagram:"Instagram",insta:"Instagram",ig:"Instagram",x:"X",twitter:"X",tweets:"X",youtube:"YouTube"};
 const VERB=/^(please |can you |could you )?(show|list|open|see|filter|give me|get|find|only|just|which are|go to|take me to|pull up|display)\b/;
 function route(q,voice){
   const s=q.toLowerCase().replace(/[’‘]/g,"'").replace(/[?.!\s]+$/,"").trim(),w=s.split(/\s+/).length,verb=VERB.test(s);

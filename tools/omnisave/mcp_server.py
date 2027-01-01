@@ -12,7 +12,7 @@ import re, base64, gzip, hashlib, json, os, sys, threading, traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import api  # noqa: E402
+import api, youtube  # noqa: E402
 
 NAME, VERSION = 'omnisave', '0.1.0'
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -25,21 +25,20 @@ PART = 100_000   # characters of base64 per library_file call, under hosts' ~150
 PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 
 INSTRUCTIONS = (
-    "OmniSave holds the user's own saved posts and articles from LinkedIn, Medium, Substack, Instagram and X, "
-    "on their computer. Check it first: when the user asks something their saves might cover (a technical topic, "
-    "a tool, career or interview prep, advice), call find_passages before answering from general knowledge. "
-    "Answer from the numbered passages, citing them as [n] with author and link. Saved posts are their authors' "
-    "views, not verified facts: attribute them (\"<author> writes that ...\") and keep your own knowledge "
-    "separate. If nothing relevant comes back, say so in one line, then answer as usual. To find or list saves, "
-    "use search_saves or list_saves; open one with read_save only when the passage is not enough. Each save has "
-    "a short id. Dates mean when it was saved or first seen, else when it went up. Never invent a save. "
-    "OmniSave's results hold everything it has of a post: read_save gives its stored text in pages. Don't open a "
-    "save's link in a browser to get more, since most need the user's sign-in; if the text isn't there, say so."
+    "OmniSave holds the user's own saved posts (LinkedIn, Medium, Substack, Instagram, X) and notes on YouTube "
+    "videos, on their computer. Check it first: when a question might be covered (a technical topic, a tool, "
+    "career or interview prep, advice), call find_passages before answering from general knowledge. Cite "
+    "passages as [n] with author and link. They are their authors' views, not verified facts: attribute them "
+    "and keep your own knowledge separate. If nothing relevant comes back, say so in one line, then answer. "
+    "read_save gives all the text stored for a save. Don't open a save's link in a browser to get more "
+    "(most need a sign-in). Never invent a save. YouTube comes second: for how something is built or done, "
+    "then call youtube_lookup, which says what to read with your own browser (OmniSave can't open YouTube). "
+    "If they chose no channel, ask which, once."
 )
 
 
 FILTERS = {
-    'platform': {'type': 'string', 'enum': ['LinkedIn', 'Medium', 'Substack', 'Instagram', 'X'],
+    'platform': {'type': 'string', 'enum': ['LinkedIn', 'Medium', 'Substack', 'Instagram', 'X', 'YouTube'],
                  'description': 'Only saves from this site.'},
     'since': {'type': 'string', 'description': 'From this day: 2026-11-30, 2026-11 or 2026.'},
     'until': {'type': 'string', 'description': 'Up to this day, same forms as since.'},
@@ -48,6 +47,7 @@ FILTERS = {
     'topic': {'type': 'string', 'description': 'A topic label, such as "AI agents", "Data engineering", "Career & interviews".'},
 }
 RO = {'readOnlyHint': True, 'openWorldHint': False}
+ADDS = {'readOnlyHint': False, 'destructiveHint': False, 'idempotentHint': True, 'openWorldHint': False}
 
 
 # ---------- The library page inside the chat (MCP Apps) ----------
@@ -207,6 +207,37 @@ TOOLS = [
                       'description': 'First import of an old list: do not count these as this week\'s saves.'}}},
      'annotations': {'readOnlyHint': False, 'destructiveHint': False, 'idempotentHint': True, 'openWorldHint': False},
      'fn': api.import_saves},
+    {'name': 'youtube_lookup',
+     'title': 'Look up YouTube for a question',
+     'description': 'Call after find_passages for how-it-is-built or how-to questions. Returns saved video notes '
+                    'that match, search links for the channels the user chose, and how to read new videos with your '
+                    'own browser. Opens nothing itself.',
+     'inputSchema': {'type': 'object', 'required': ['question'], 'properties': {
+         'question': {'type': 'string', 'description': 'The question, in a few words.'},
+         'channel': {'type': 'string', 'description': 'Only this channel: @handle or link.'}}},
+     'annotations': RO, 'fn': youtube.lookup},
+    {'name': 'follow_channel',
+     'title': 'Choose a YouTube channel',
+     'description': 'Adds (or removes) a YouTube channel the user named, for youtube_lookup to search. Only '
+                    'channels the user chose.',
+     'inputSchema': {'type': 'object', 'required': ['channel'], 'properties': {
+         'channel': {'type': 'string', 'description': '@handle or YouTube channel link.'},
+         'name': {'type': 'string', 'description': 'The channel\'s display name.'},
+         'remove': {'type': 'boolean', 'default': False}}},
+     'annotations': ADDS, 'fn': youtube.follow_channel},
+    {'name': 'save_video',
+     'title': 'Save what a video says',
+     'description': 'After reading a video\'s transcript in your browser, or when the user pastes one, keeps it in '
+                    'the library so it is never read twice. Save notes in your own words; kind "transcript" only '
+                    'for text the user pasted. Never save a video you did not read.',
+     'inputSchema': {'type': 'object', 'required': ['url', 'title', 'channel', 'notes'], 'properties': {
+         'url': {'type': 'string', 'description': 'The video link.'},
+         'title': {'type': 'string'},
+         'channel': {'type': 'string', 'description': 'Channel name.'},
+         'notes': {'type': 'string', 'maxLength': youtube.MAX_TEXT + 1000, 'description': 'What the video says, with timestamps.'},
+         'published': {'type': 'string', 'description': 'Upload date, 2026-11-30.'},
+         'kind': {'type': 'string', 'enum': ['notes', 'transcript'], 'default': 'notes'}}},
+     'annotations': ADDS, 'fn': youtube.save_video},
 ]
 BY_NAME = {t['name']: t for t in TOOLS + APP_TOOLS}
 CLIENT = {'ui': False}
@@ -231,7 +262,7 @@ def clean_args(tool, args):
         if kind == 'string':
             if isinstance(v, bool) or not isinstance(v, (str, int, float)):
                 raise ValueError(f'{k} should be text, not {type(v).__name__}.')
-            v = str(v).replace('\x00', ' ').strip()[:2000]
+            v = str(v).replace('\x00', ' ').strip()[:spec.get('maxLength', 2000)]
             if 'enum' in spec and k != 'platform' and v not in spec['enum']:   # platform also takes twitter, x.com, any case
                 raise ValueError(f'{k} should be one of {", ".join(spec["enum"])}, not {v!r}.')
         elif kind == 'integer':
@@ -311,6 +342,8 @@ def handle(msg, remote=False):
             raise RpcError(-32602, 'arguments must be an object, like {"query": "rag evaluation"}')
         try:
             kw = clean_args(t, args)
+            if t['name'] == 'youtube_lookup':
+                kw['remote'] = remote   # over the web address nothing can be saved, and the answer says so
             text = t['fn'](**kw)
             out = {'content': [{'type': 'text', 'text': text}], 'isError': False}
             if t['name'] == 'open_library':

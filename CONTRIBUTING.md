@@ -43,7 +43,8 @@ Sites change their pages and APIs often, so a collector breaking is the most com
 | Path | What it is |
 |------|-----------|
 | `omnisave`, `tools/omnisave/cli.py` | The command line |
-| `tools/omnisave/mcp_server.py`, `api.py` | The MCP server and the 7 tools behind it |
+| `tools/omnisave/mcp_server.py`, `api.py` | The MCP server and its tools |
+| `tools/omnisave/youtube.py` | Chosen channels and saved video notes. It never contacts YouTube |
 | `tools/omnisave/sync/` | The collector, merge and safety checks |
 | `extension/` | The Chrome extension |
 | `apps/omnisave-web/` | The library page |

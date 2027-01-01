@@ -128,7 +128,8 @@ More in [docs/MCP.md](docs/MCP.md).
 | | How |
 |---|---|
 | **One library for five apps** | A Chrome extension reads your own saved lists from your signed-in tabs. No server, no passwords |
-| **Answers with citations in Claude, ChatGPT, Cursor and more** | An MCP server with 7 tools, connected with one command: `./omnisave setup` |
+| **Answers with citations in Claude, ChatGPT, Cursor and more** | An MCP server with 10 tools, connected with one command: `./omnisave setup` |
+| **YouTube second, from channels you choose** | Your AI app reads a video's transcript in its own browser; OmniSave keeps the notes. [How, limits and YouTube's terms](docs/MCP.md#youtube-channels) |
 | **A few hundred tokens per question** | Search returns the best passage of each save, numbered and linked, never whole documents |
 | **Fully local if you want** | `./omnisave ask --local` answers with a small model through Ollama; `./omnisave ask` needs no model at all |
 | **Can't lose your library** | Every import is checked, snapshotted, and rolled back if anything shrinks or breaks |
