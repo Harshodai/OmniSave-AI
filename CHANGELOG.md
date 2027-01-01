@@ -3,7 +3,8 @@
 ## Unreleased
 
 - Suggestions come from your recent saves. Asked what to learn or build next, apps now call `weekly_digest` for
-  the last 31 days instead of searching for those words. The digest says which sites it can't date.
+  the last 31 days instead of searching for those words. The digest shows every
+  topic in turn and says which sites it can't date.
 - Answers end with the author and link of each save used. `find_passages` says so itself, and names the next
   YouTube step for the channels you chose.
 - A topic label no save has no longer hides everything: all topics are searched and the real labels are named.

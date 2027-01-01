@@ -262,7 +262,7 @@ def _filters(platform='', since='', until='', days=None, author='', topic='', id
 def search(db, query, limit=10, mode='saves', **flt):
     """Ranked saves (mode 'saves', one row per save) or passages (mode 'passages', the best
     passage of each save). Tries every word first, then any word, so a long question still finds
-    something; then all are ranked together. Returns (rows, total_matching_saves, used_any_word)."""
+    something. Passages are then ranked all together. Returns (rows, total_matching_saves, used_any_word)."""
     where, args = _filters(**flt)
     extra = (' AND ' + ' AND '.join(where)) if where else ''
     body_only = " AND d.part > 0" if mode == 'passages' else ''
@@ -290,7 +290,9 @@ def search(db, query, limit=10, mode='saves', **flt):
                 order.append(h['id'])
         # too few saves hold every word, so rank them with the rest: a long text that happens to hold
         # each word somewhere would otherwise come before a post that is about the question
-        order += [k for k in strict if k not in order]
+        # (passages only: a keyword search promises the saves with every word first)
+        rest = [k for k in strict if k not in order]
+        order = order + rest if mode == 'passages' else strict + [k for k in order if k not in strict]
         if any_word and len(order) > before:
             loose = True
         # every word first; top up with any word when that finds too few

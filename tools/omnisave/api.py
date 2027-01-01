@@ -359,6 +359,32 @@ def weekly_digest(days=7):
     d = store.data_dir()
     import digest
     days = max(1, min(int(days or 7), 31))
-    text = digest.render(d, days, date.today())
-    return _cap('Base what you say or suggest on the saves below. Name the ones you used, with author and link, and '
-                'say which sites are not counted, if any.\n\n' + text)
+    start, end, recs, total, dated = digest.week(d, days, date.today())
+    if not recs:
+        return _cap(digest.render(d, days, date.today()))
+    groups = {}
+    for r in recs:
+        groups.setdefault(r.get('topic') or 'Other', []).append(r)
+    sizes = sorted(((len(g), t) for t, g in groups.items()), reverse=True)
+    # one save of each topic in turn: this answer is cut to a length, and grouped by topic the cut would
+    # leave only the biggest one, so every suggestion would be about it
+    turns = [groups[t][n] for n in range(sizes[0][0]) for _, t in sizes if n < len(groups[t])]
+    out = ['Base what you say or suggest on the saves below. Name the ones you used, with author and link, and '
+           'say which sites are not counted, if any.',
+           f'# OmniSave digest, {start} to {end}: {len(recs)} new saves of {total}',
+           'Topics: ' + ', '.join(f'{t} {n}' for n, t in sizes)]
+    if not dated:
+        out.append(digest.UNDATED)
+    posts, full = store.load(os.path.join(d, 'posts.json'), {}), store.load(os.path.join(d, 'fulltext.json'), {})
+    used, shown = sum(len(x) + 1 for x in out), 0
+    for r in turns:
+        body = digest.excerpt(store.text_of(d, store.rec_key(r), r['platform'], posts, full) or r.get('gist', ''), 90)
+        line = (f"{shown + 1}. [{r.get('topic') or 'Other'}] {r['title']} ({r.get('author') or 'no author'}, "
+                f"{r['platform']})\n   {r['url']}" + (f'\n   {body}' if body and body != r['title'] else ''))
+        if used + len(line) > MAX_CHARS - 200:
+            break
+        out.append(line)
+        used, shown = used + len(line) + 1, shown + 1
+    if shown < len(recs):
+        out.append(f'{len(recs) - shown} more not shown: list_saves(days={days}, topic="…") lists one topic in full.')
+    return '\n'.join(out)

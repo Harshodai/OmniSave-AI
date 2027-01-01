@@ -35,9 +35,11 @@
 - The text of a tool's result beats the server's instructions. "Cite them as [n]" in the result won over "with
   author and link" in the instructions, so no answer had a link. Put the rule in the result it applies to.
 - A conditional hint ("if it asks how, call youtube_lookup") was ignored. Naming the channels the user chose and
-  calling it the next step worked in the run that had a channel. It is still the model's choice.
+  calling it the next step got the call in one of two runs, and only an offer in the other. It is the model's choice.
 - Models invent filter values. An unknown topic label returned nothing, and the app then said nothing was saved on
   a subject with over a hundred matches. Drop a filter that matches no save, and say so.
+- An answer grouped by topic and then cut to a length showed only the biggest topic, so every suggestion was about
+  it. Take one item per topic in turn before cutting, and say how many are left out.
 - Six passages were read as the whole library: "no save covers Spark", with over a hundred such posts saved. The
   result now says it shows the closest few. Two or three words found far better posts than the full sentence.
 - Posts holding every word of a long query were ranked before all others, so a long off-topic text won. Rank all

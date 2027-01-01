@@ -225,6 +225,20 @@ class Server(Base):
                 json.dump(obj, fh)
         out = api.find_passages('senior data engineer interview preparation')
         self.assertLess(out.index('Data engineer interview guide'), out.index('A year in my garden'))
+        out = api.search_saves('senior data engineer interview preparation')   # a keyword search: every word first
+        self.assertLess(out.index('A year in my garden'), out.index('Data engineer interview guide'))
+
+    def test_the_digest_shows_every_topic_before_it_is_cut(self):
+        from datetime import date
+        recs = [{'platform': 'Substack', 'title': f'{t} note {n}', 'url': f'https://x.substack.com/p/{t}-{n}', 'topic': t,
+                 'author': 'A. Writer', 'saved': date.today().isoformat(), 'gist': 'Some words on it. ' * 8}
+                for t, many in (('Agents', 60), ('Cooking', 2)) for n in range(many)]
+        with open(os.path.join(self.d, 'library.json'), 'w', encoding='utf-8') as fh:
+            json.dump(recs, fh)
+        out = api.weekly_digest(31)
+        self.assertLess(out.index('Cooking note 1'), 1500)
+        self.assertIn('more not shown', out)
+        self.assertLessEqual(len(out), api.MAX_CHARS)
 
     def test_a_made_up_topic_does_not_hide_the_saves(self):
         for out in (api.find_passages('rag evaluation', topic='Zebra evals'), api.search_saves('rag', topic='Zebra evals'),

@@ -194,8 +194,8 @@ TOOLS = [
     {'name': 'weekly_digest',
      'title': 'Digest of new saves',
      'description': 'Call this first for questions about the saves as a whole: what they have been saving lately, what '
-                    'they are into, what to learn, read or build next (use days=31). Every save from the last N days '
-                    'grouped by topic, numbered with links and short excerpts.',
+                    'they are into, what to learn, read or build next (use days=31). Saves from the last N days, every '
+                    'topic in turn, numbered with links and short excerpts.',
      'inputSchema': {'type': 'object', 'properties': {
          'days': {'type': 'integer', 'minimum': 1, 'maximum': 31, 'default': 7}}},
      'annotations': RO, 'fn': api.weekly_digest},
