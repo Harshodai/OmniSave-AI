@@ -17,7 +17,7 @@ from keys import norm, rec_key
 
 PEOPLE = 'people.json'
 MARK = 'followed'        # in a record's source: collected because you follow the author, not saved by you
-MAX_POST = 8_000
+MAX_POST = 60_000         # X articles run to tens of thousands of characters
 HANDLE = re.compile(r'[A-Za-z0-9_.]{1,30}')
 POSTS = (('X', re.compile(r'https://(?:x|twitter)\.com/([A-Za-z0-9_]{1,15})/status/(\d+)')),
          ('Instagram', re.compile(r'https://(?:www\.)?instagram\.com/(?:([A-Za-z0-9_.]{1,30})/)?(?:p|reel)/([A-Za-z0-9_-]+)')))

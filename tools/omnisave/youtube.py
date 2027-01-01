@@ -17,7 +17,7 @@ import store
 from keys import norm, rec_key
 
 CHANNELS = 'channels.json'
-MAX_TEXT = 60_000          # characters kept per video: about an hour of speech
+MAX_TEXT = 200_000         # characters kept per video: a full talk of a few hours
 MIN_TEXT = 200             # less than this is a title, not what a video says
 VID = re.compile(r'[A-Za-z0-9_-]{11}')
 HOSTS = ('youtube.com', 'www.youtube.com', 'm.youtube.com')

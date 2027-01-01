@@ -200,8 +200,8 @@ class Videos(Base):
         self.assertIn('no notes kept', out.getvalue())
 
     def test_a_long_transcript_is_cut_and_says_so(self):
-        out = self.save(kind='transcript', notes='word ' * 20_000)
-        self.assertIn('Only the first 60,000 characters were kept', out)
+        out = self.save(kind='transcript', notes='word ' * (youtube.MAX_TEXT // 5 + 1000))
+        self.assertIn(f'Only the first {youtube.MAX_TEXT:,} characters were kept', out)
 
 
 class Server(Base):
