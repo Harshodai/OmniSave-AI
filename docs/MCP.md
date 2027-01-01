@@ -36,6 +36,9 @@ itself, so without an app that has a browser nothing is collected. It reads abou
 and asks before going further back. Posts you already saved are not added twice, and older saves by the same
 author count as theirs.
 
+Your app may prefer to summarise posts rather than copy them, above all for many at once or for long articles.
+Those are kept as notes and labelled "a summary, not their words".
+
 LinkedIn doesn't show a post's own link on the page, so most LinkedIn posts link to that person's posts page
 instead. Dates there are approximate ("3w" becomes the day three weeks ago).
 

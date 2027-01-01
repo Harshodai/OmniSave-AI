@@ -61,3 +61,13 @@
   library. Fetching the page and checking its text passed. Open the page in a browser and read its console.
 - Commits made with a local git identity publish that email. Check `git log --format='%ae %ce'` before pushing.
 - Import had no lock while the save tools did. A lock only helps when every writer takes it.
+
+## 2027-01-01: adding someone from a profile link
+
+- LinkedIn's activity page no longer holds a post's own link. It is only behind "Copy link to post". Keep the text
+  first, and tell posts apart by it.
+- The same post arrives with different links or none, so match by author and opening text as well as by link.
+- A model may decline to copy many of someone's posts in full. Offer a summary, labelled as one, rather than wording
+  that pushes it. The same request copied 15 posts in one run and none in another.
+- "Older ones" was read as older than the oldest save of any kind. Say where the last round stopped.
+- Steps in a tool's answer should say when to start: without it the app added the person and then asked.

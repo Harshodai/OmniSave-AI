@@ -138,6 +138,15 @@ class PeopleTest(unittest.TestCase):
         self.assertIn('https://ada.substack.com/p/evals', found)
         self.assertIn('https://medium.com/@ada/loops-0123456789ab', found)
 
+    def test_a_summary_is_never_shown_as_their_words(self):
+        people.follow_person('Ada Example', 'https://www.linkedin.com/in/ada', d=self.d)
+        people.save_post(posts=[{'text': 'She argues that giraffe-sized prompts fail.', 'published': '2026-12-01', 'summary': True}],
+                         author='Ada Example', d=self.d)
+        self.assertIn('a summary, not their words', api.find_passages('giraffe'))
+        self.assertIn('not the author', api.read_save(api.search_saves('giraffe').split('[')[1].split(']')[0]))
+        out = people.follow_person('Ada Example', d=self.d)      # the next round knows where this one stopped
+        self.assertIn('LinkedIn 1 (2026-12-01 to 2026-12-01)', out)
+
     def test_dates_as_sites_show_them(self):
         from datetime import date, timedelta
         ago = lambda n: (date.today() - timedelta(days=n)).isoformat()

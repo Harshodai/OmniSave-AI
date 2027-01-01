@@ -245,15 +245,18 @@ TOOLS = [
     {'name': 'save_post',
      'title': 'Save a followed person\'s post',
      'description': 'Keeps posts you read on a followed person\'s LinkedIn, X, Instagram, Substack or Medium. Send many '
-                    'in one call with posts. Copy each text word for word; never save a post you did not read.',
+                    'in one call with posts. Copy the text word for word, or send a short summary in your own words with '
+                    'summary true. Never save a post you did not read.',
      'inputSchema': {'type': 'object', 'properties': {
          'posts': {'type': 'array', 'maxItems': 50, 'description': 'Many posts: each has text, published and url (url '
                    'may be left out for LinkedIn).', 'items': {'type': 'object', 'required': ['text'], 'properties': {
-                       'text': {'type': 'string'}, 'published': {'type': 'string'}, 'url': {'type': 'string'}}}},
+                       'text': {'type': 'string'}, 'published': {'type': 'string'}, 'url': {'type': 'string'},
+                       'summary': {'type': 'boolean'}}}},
          'url': {'type': 'string', 'description': 'One post: its link.'},
          'text': {'type': 'string', 'maxLength': people.MAX_POST, 'description': 'The post\'s text, as shown.'},
          'published': {'type': 'string', 'description': '2026-11-30, or as the site shows it: 11h, 2d, 3w, 4mo.'},
-         'author': {'type': 'string', 'description': 'Whose posts: the followed person\'s name or handle.'}}},
+         'author': {'type': 'string', 'description': 'Whose posts: the followed person\'s name or handle.'},
+         'summary': {'type': 'boolean', 'default': False, 'description': 'The text is your summary, not their words.'}}},
      'annotations': ADDS, 'fn': people.save_post},
     {'name': 'save_video',
      'title': 'Save what a video says',
