@@ -38,6 +38,10 @@
   calling it the next step worked in the run that had a channel. It is still the model's choice.
 - Models invent filter values. An unknown topic label returned nothing, and the app then said nothing was saved on
   a subject with over a hundred matches. Drop a filter that matches no save, and say so.
+- Six passages were read as the whole library: "no save covers Spark", with over a hundred such posts saved. The
+  result now says it shows the closest few. Two or three words found far better posts than the full sentence.
+- Posts holding every word of a long query were ranked before all others, so a long off-topic text won. Rank all
+  matches together when few hold every word. The made-up benchmark did not show this; a real library did.
 - Models guess argument names when two neighbouring tools differ (`query`, `question`). Accept both.
 - A host can shorten a tool result before the model reads it (one plugin kept about the first 1,800 characters), so
   the rules that matter go in the first line.

@@ -211,6 +211,21 @@ class Server(Base):
         self.assertIn('Ask which channels', text)
         self.assertNotIn('save_video', text)
 
+    def test_a_post_about_the_question_beats_a_long_text_with_every_word(self):
+        filler = 'Gardens need water and patience through the dry months of the year. ' * 9
+        recs = [{'platform': 'LinkedIn', 'title': t, 'url': f'https://www.linkedin.com/feed/update/urn:li:activity:{n}'}
+                for n, t in ((1, 'A year in my garden'), (2, 'Data engineer interview guide'),
+                             *((n, f'Note {n}') for n in range(3, 43)))]
+        # word rarity only means something in a library of some size; "senior" and "preparation" are common in it
+        other = {store.rec_key(x): 'A senior cook on meal preparation for a busy week.' for x in recs[2:]}
+        for name, obj in (('library.json', recs), ('posts.json', {
+                **other, store.rec_key(recs[0]): filler + 'A senior data engineer gave interview preparation tips.',
+                store.rec_key(recs[1]): 'Data engineer interview: what I was asked, and how I got ready.'})):
+            with open(os.path.join(self.d, name), 'w', encoding='utf-8') as fh:
+                json.dump(obj, fh)
+        out = api.find_passages('senior data engineer interview preparation')
+        self.assertLess(out.index('Data engineer interview guide'), out.index('A year in my garden'))
+
     def test_a_made_up_topic_does_not_hide_the_saves(self):
         for out in (api.find_passages('rag evaluation', topic='Zebra evals'), api.search_saves('rag', topic='Zebra evals'),
                     api.list_saves(topic='Zebra evals')):

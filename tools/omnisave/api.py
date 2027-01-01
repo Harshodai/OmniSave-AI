@@ -148,7 +148,8 @@ def find_passages(question='', platform='', since='', until='', days=None, autho
                 'Say so rather than answer from memory, or try other words.')
     per = max(350, min(900, 6400 // len(rows)))
     out = [f'{len(rows)} passage{"s" if len(rows) != 1 else ""} from {total} matching save{"s" if total != 1 else ""}. Answer only from these, cite them as [n], '
-           'end with a Sources list (each [n] used, its author and link), and say when they do not cover the question.'
+           'end with a Sources list (each [n] used, its author and link), and say when they do not cover the question. '
+           'These are the closest few, not all there is: before saying the saves lack something, search for it in two or three words.'
            + _video_step(d)]
     for n, (s, h) in enumerate(rows, 1):
         body = re.sub(r'\s+', ' ', h['body'] or s['gist'] or s['title']).strip()

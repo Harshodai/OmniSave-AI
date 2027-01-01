@@ -9,6 +9,8 @@
 - A topic label no save has no longer hides everything: all topics are searched and the real labels are named.
   `question` and `query` are taken for each other.
 - `setup claude` connects Claude Code and Claude Desktop.
+- Better matches for long questions: when few saves hold every word, all matches are ranked together. Results
+  also say they are the closest few, so an app doesn't claim your saves lack something it hasn't searched for.
 - YouTube as a second source: choose channels (`omnisave channels` or ask your app), and after your saves your
   AI app can read a video's transcript in its own browser. Three new tools: `youtube_lookup`,
   `follow_channel`, `save_video`. Notes are stored once per video, searchable like any save, and labelled as
