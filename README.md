@@ -3,7 +3,7 @@
 [![Tests](https://github.com/Harshodai/OmniSave-AI/actions/workflows/tests.yml/badge.svg)](https://github.com/Harshodai/OmniSave-AI/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)
-![MCP server](https://img.shields.io/badge/MCP-7%20tools-8A2BE2.svg)
+![MCP server](https://img.shields.io/badge/MCP-12%20tools-8A2BE2.svg)
 ![No dependencies](https://img.shields.io/badge/dependencies-none-brightgreen.svg)
 ![Runs fully local](https://img.shields.io/badge/runs-fully%20local-orange.svg)
 
@@ -44,7 +44,7 @@ Three commands, then restart your app. You need Python 3.10+ and git.
 ```bash
 git clone https://github.com/Harshodai/OmniSave-AI && cd OmniSave-AI
 ./omnisave demo && export OMNISAVE_DATA=~/.omnisave-demo   # optional: 5 made-up saves to try first
-./omnisave setup claude-desktop                             # or: claude-code, chatgpt, cursor, vscode, all
+./omnisave setup claude-desktop                             # or: claude (both Claude apps), claude-code, chatgpt, all
 ```
 
 Then ask your app: *"What did I save about RAG evaluation? Cite the posts."*
@@ -128,7 +128,10 @@ More in [docs/MCP.md](docs/MCP.md).
 | | How |
 |---|---|
 | **One library for five apps** | A Chrome extension reads your own saved lists from your signed-in tabs. No server, no passwords |
-| **Answers with citations in Claude, ChatGPT, Cursor and more** | An MCP server with 7 tools, connected with one command: `./omnisave setup` |
+| **Answers with citations in Claude, ChatGPT, Cursor and more** | An MCP server with 12 tools, connected with one command: `./omnisave setup` |
+| **YouTube second, from channels you choose** | Your AI app reads a video's transcript in its own browser; OmniSave keeps the notes. [How, limits and YouTube's terms](docs/MCP.md#youtube-channels) |
+| **People you follow** | Say "follow <name>", then ask what they've been writing about. Saves you already have by them count; new posts are read by your AI app's own browser. [How](docs/MCP.md#people-you-follow) |
+| **What to learn next** | Ask, and the suggestions come from your last month of saves, with links |
 | **A few hundred tokens per question** | Search returns the best passage of each save, numbered and linked, never whole documents |
 | **Fully local if you want** | `./omnisave ask --local` answers with a small model through Ollama; `./omnisave ask` needs no model at all |
 | **Can't lose your library** | Every import is checked, snapshotted, and rolled back if anything shrinks or breaks |

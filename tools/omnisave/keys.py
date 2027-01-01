@@ -28,11 +28,15 @@ LI = re.compile(r'urn:li:(?:activity|ugcPost|share):(\d+)')
 IG = re.compile(r'instagram\.com/(?:[^/]+/)?(?:p|reel|reels|tv)/([A-Za-z0-9_-]+)')
 XS = re.compile(r'(?:^|[/.])(?:x|twitter)\.com/(?:[^/]+|i/web)/status(?:es)?/(\d+)')
 MD = re.compile(r'-([0-9a-f]{8,12})(?:[/?#]|$)')
+YT = re.compile(r'(?:youtu\.be/|youtube\.com/(?:watch\?(?:[^#]*&)?v=|shorts/|live/))([A-Za-z0-9_-]{11})')
 
 def norm(url, platform=''):
     u = (url or '').strip()
     if not u:
         return ''
+    m = YT.search(u)
+    if m:
+        return 'yt:' + m.group(1)
     m = LI.search(u)
     if m:
         return 'li:' + m.group(1)

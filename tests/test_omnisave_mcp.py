@@ -121,7 +121,7 @@ class McpTest(Base):
         self.assertEqual(r[1]['result']['protocolVersion'], '2025-06-18')
         self.assertEqual(r[1]['result']['serverInfo']['name'], 'omnisave')
         names = [t['name'] for t in r[2]['result']['tools']]
-        self.assertEqual(len(names), 7)
+        self.assertEqual(len(names), 12)
         for t in r[2]['result']['tools']:
             self.assertNotIn('fn', t)
             self.assertEqual(t['inputSchema']['type'], 'object')

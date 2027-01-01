@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>OmniSave AI</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -9,7 +10,7 @@
    COLOUR white ground, black ink, one mint field for the desk; platform colours mark the spines (LinkedIn blue, Medium ink, Substack orange, Instagram magenta, X slate)
    TYPE Space Grotesk 700 for titles and figures, Inter for text
    LAYOUT laptop: title and total on one row, the shelf across, the mint desk full width, Thoughts, then the card grid; phone: the same order stacked */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0c0c);--ink:light-dark(#0b0c0c,#eef2f0);--mute:light-dark(#555b58,#a2aaa6);--line:light-dark(#e1e5e3,#262b29);--soft:light-dark(#f2f5f3,#151918);--card:light-dark(#ffffff,#111413);--mint:light-dark(#b8f5d0,#0e2a1d);--mline:light-dark(#86dcaa,#1f5139);--li:light-dark(#0a66c2,#58a6f2);--me:light-dark(#1d1d1d,#e4e4e4);--su:light-dark(#c84f0c,#ff8c4a);--ig:light-dark(#cf2a73,#f066a0);--x:light-dark(#536471,#8b98a5);--on:light-dark(#ffffff,#0b0c0c)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0c0c);--ink:light-dark(#0b0c0c,#eef2f0);--mute:light-dark(#555b58,#a2aaa6);--line:light-dark(#e1e5e3,#262b29);--soft:light-dark(#f2f5f3,#151918);--card:light-dark(#ffffff,#111413);--mint:light-dark(#b8f5d0,#0e2a1d);--mline:light-dark(#86dcaa,#1f5139);--li:light-dark(#0a66c2,#58a6f2);--me:light-dark(#1d1d1d,#e4e4e4);--su:light-dark(#c84f0c,#ff8c4a);--ig:light-dark(#cf2a73,#f066a0);--x:light-dark(#536471,#8b98a5);--yt:light-dark(#c4161c,#ff6b66);--on:light-dark(#ffffff,#0b0c0c)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -406,6 +407,24 @@ body.lock .vdock{display:none}
   .nxc .chips{flex:none}
 }
 .qvs:empty{display:none}
+.ppl{padding-block:26px 4px}
+.ppl h2{margin:0;font:700 clamp(22px,2.4vw,28px)/1.1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em}
+.ppl .ph{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.ppl .ph span{color:var(--mute);font-size:14px}
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:12px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:8px}
+.pc[data-on]{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink) inset}
+.pc .pn{all:unset;cursor:pointer;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.pc .pn:focus-visible{outline:2px solid var(--li)}
+.pc .pn b{font-family:"Space Grotesk",Inter,sans-serif;font-variant-numeric:tabular-nums}
+.pbar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--soft)}
+.pbar i{display:block;height:100%}
+.pk{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute)}
+.pk i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.pk a{color:var(--li);text-decoration:none}
+.pa{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pa input{flex:1 1 220px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px}
+.pw{font-size:14px;color:var(--mute);margin:8px 0 0}
 </style>
 
 <header class="band"><div class="wrap">
@@ -419,6 +438,13 @@ body.lock .vdock{display:none}
   <div class="shelf" id="shelf" aria-label="Your shelves, one per platform"></div>
   <p class="hint" id="hint">One line per save, oldest on the left. Tap a shelf to show only that platform.</p>
 </div></header>
+
+<section class="ppl band" id="ppl" aria-labelledby="pplh"><div class="wrap">
+  <div class="ph"><h2 id="pplh">People you follow</h2><span id="pplsum"></span></div>
+  <div class="pg" id="pplg"></div>
+  <form class="pa" id="pplf"><input id="ppli" maxlength="200" aria-label="Follow someone" placeholder="Follow someone: a name or a profile link"><button class="btn" type="submit">Follow</button></form>
+  <p class="pw" id="pplw" role="status"></p>
+</div></section>
 
 <section class="next band" id="next" aria-labelledby="nxh"><div class="wrap">
   <div class="nxh">
@@ -505,7 +531,7 @@ body.lock .vdock{display:none}
 
 <script>
 {
-const PL=[["LinkedIn","--li","in"],["Medium","--me","M"],["Substack","--su","S"],["Instagram","--ig","IG"],["X","--x","X"]];
+const PL=[["LinkedIn","--li","in"],["Medium","--me","M"],["Substack","--su","S"],["Instagram","--ig","IG"],["X","--x","X"],["YouTube","--yt","YT"]];
 const COL=Object.fromEntries(PL.map(p=>[p[0],p]));
 const K=["platform","title","gist","author","source","url","published","saved","topic"];
 const $=id=>document.getElementById(id);
@@ -522,9 +548,9 @@ function when(r){
   if(m){const n=+m[1],u=m[2],word={mo:"month",yr:"year",w:"week",d:"day",h:"hour"}[u];return{t:REF-n*UNIT[u]*DAY,lab:`about ${n} ${word}${n>1?"s":""} ago`,pre:""};}
   return{t:0,lab:"",pre:""};
 }
-const blank=()=>({pl:new Set(PL.map(p=>p[0])),topic:"",q:"",au:"",so:"new",ids:null,view:"all"});
+const blank=()=>({pl:new Set(PL.map(p=>p[0])),topic:"",q:"",au:"",who:"",so:"new",ids:null,view:"all"});
 let all=[],shown=60,st=blank(),lit=new Set();
-function load(){try{const s=JSON.parse(localStorage.getItem("osv2")||"{}");if(s.so)st.so=s.so;if(s.pl&&s.pl.length)st.pl=new Set(s.pl.filter(p=>COL[p]));if(!st.pl.size)st.pl=blank().pl;if(s.topic)st.topic=s.topic;if(s.view)st.view=s.view;}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem("osv2")||"{}");if(s.so)st.so=s.so;if(s.pl&&s.pl.length)st.pl=new Set(s.pl.filter(p=>COL[p]));if(st.pl.size===5&&!st.pl.has("YouTube"))st.pl.add("YouTube");if(!st.pl.size)st.pl=blank().pl;if(s.topic)st.topic=s.topic;if(s.view)st.view=s.view;}catch(e){}}
 function save(){try{localStorage.setItem("osv2",JSON.stringify({so:st.so,pl:[...st.pl],topic:st.topic,view:st.view}))}catch(e){}}
 // The search box: every word must appear (accents, case and plurals don't matter), in the save's details or, once articles are loaded, in its text.
 // Nothing found means a typo or other wording, so it falls back to the closest matches, ranked.
@@ -542,7 +568,7 @@ function boxPrep(){const key=st.q.trim()+"|"+(CK.ix?1:0);if(BOX.q===key)return;B
   const ws=boxWords(q),fq=fold(q).trim();if(ws.length)all.forEach(r=>{if(ws.every(w=>wIn(r._s,w)))BOX.rank.set(r._i,(BOX.rank.get(r._i)||0)+1e3+(fold(r.author).includes(fq)||fold(r.title).includes(fq)?1e3:0))})}
 function filtered(skip){
   const words=st.q.trim()?boxWords(st.q):[];if(words.length)boxPrep();
-  const base=r=>(skip==="pl"||st.pl.has(r.platform))&&(skip==="topic"||!st.topic||r.topic===st.topic)&&(!st.au||r.author===st.au)&&(!st.ids||st.ids.has(r._i))&&inView(r);
+  const base=r=>(skip==="pl"||st.pl.has(r.platform))&&(skip==="topic"||!st.topic||r.topic===st.topic)&&(!st.au||r.author===st.au)&&(st.who?(st.who==="*"?r.who.length:r.who.includes(st.who)):(!r.fl||words.length||st.ids||st.au))&&(!st.ids||st.ids.has(r._i))&&inView(r);
   const out=all.filter(r=>base(r)&&(!words.length||words.every(w=>wIn(r._s,w))||BOX.body&&BOX.body.has(r._i)));
   if(out.length>=5||!words.length||!BOX.rank.size){out.fz=0;return out}
   const have=new Set(out.map(r=>r._i)),fz=all.filter(r=>base(r)&&BOX.rank.has(r._i)&&!have.has(r._i));if(!fz.length){out.fz=0;return out}
@@ -552,9 +578,10 @@ function filtered(skip){
 const SH={rows:{},p:0,M:1,match:null};
 function rnd(k){let s=(k*16807+7)%2147483647;s=s*16807%2147483647;return(s%1000)/1000}
 function shelfBuild(){
-  SH.M=Math.max(...PL.map(([p])=>all.filter(r=>r.platform===p).length),1);
-  $("shelf").innerHTML=PL.map(([p,c])=>`<button class="row" type="button" data-p="${p}" aria-pressed="true"><span class="lb"><b data-n></b><span>${p}</span></span><span class="cv"><canvas style="color:var(${c})" aria-hidden="true"></canvas></span></button>`).join("");
-  PL.forEach(([p])=>{const el=$("shelf").querySelector(`[data-p="${p}"]`);SH.rows[p]={el,cv:el.querySelector("canvas"),items:all.filter(r=>r.platform===p).sort((a,b)=>a._w.t-b._w.t)}});
+  const mine=all.filter(r=>!r.fl);SH.M=Math.max(...PL.map(([p])=>mine.filter(r=>r.platform===p).length),1);
+  const SL=PL.filter(([p])=>p!=="YouTube"||mine.some(r=>r.platform===p));
+  $("shelf").innerHTML=SL.map(([p,c])=>`<button class="row" type="button" data-p="${p}" aria-pressed="true"><span class="lb"><b data-n></b><span>${p}</span></span><span class="cv"><canvas style="color:var(${c})" aria-hidden="true"></canvas></span></button>`).join("");
+  SL.forEach(([p])=>{const el=$("shelf").querySelector(`[data-p="${p}"]`);SH.rows[p]={el,cv:el.querySelector("canvas"),items:mine.filter(r=>r.platform===p).sort((a,b)=>a._w.t-b._w.t)}});
   if(window.ResizeObserver)new ResizeObserver(()=>shelfDraw()).observe($("shelf"));
   const t0=performance.now(),D=1300;
   const tick=now=>{SH.p=RM.matches?1:Math.min(1,(now-t0)/D);shelfDraw();if(SH.p<1)requestAnimationFrame(tick)};
@@ -576,7 +603,7 @@ function shelfDraw(){
       x.fillRect(k*s,H-h,Math.max(s*(s>2?.78:1),hl?2:.6),h)});
     x.globalAlpha=1});
 }
-function shelfSync(){const f=filtered("pl"),any=st.q||st.topic||st.au||st.ids;SH.match=any?new Set(f.map(r=>r._i)):null;shelfDraw();
+function shelfSync(){const f=filtered("pl"),any=st.q||st.topic||st.au||st.ids||st.who;SH.match=any?new Set(f.map(r=>r._i)):null;shelfDraw();
   $("hint").textContent=lit.size?`The highlighted lines are the ${lit.size} save${lit.size>1?"s":""} your last answer cited.`:any?"Bright lines match your filters. Tap a shelf to show only that platform.":"One line per save, oldest on the left. Tap a shelf to show only that platform."}
 // ---------- Library grid ----------
 function topics(){
@@ -586,7 +613,7 @@ function topics(){
   $("topics").innerHTML=`<button class="chip" type="button" data-t="" aria-pressed="${!st.topic}">All topics<b>${fmt(base.length)}</b></button>`+names.map(t=>`<button class="chip" type="button" data-t="${esc(t)}" aria-pressed="${st.topic===t}">${esc(t)}<b>${fmt(m[t]||0)}</b></button>`).join("");
 }
 function card(r,k){
-  const [p,c,mk]=COL[r.platform]||["","--me","?"],w=r._w,src=r.source&&r.source!=="post"?r.source:p,title=esc(r.title||"Untitled"),pr=prog(r),nw=U.fresh.has(r._k),hasN=noteOf(r);
+  const [p,c,mk]=COL[r.platform]||["","--me","?"],w=r._w,src=(r.source&&r.source!=="post"?r.source:p)+(r.fl?" · followed":""),title=esc(r.title||"Untitled"),pr=prog(r),nw=U.fresh.has(r._k),hasN=noteOf(r);
   return `<li class="card${cleared(r)?" read":""}" id="s${r._i}" style="--c:var(${c});--k:${Math.min(k,18)}"><div class="hd"><span class="mk" aria-hidden="true">${mk}</span><span class="src">${esc(src)}</span><span class="badges">${nw?`<span class="nw">New</span>`:""}${!cleared(r)?`<span class="dot" title="Unread"></span>`:""}</span>${w.lab?`<time>${w.pre?w.pre+" ":""}${esc(w.lab)}</time>`:""}</div>
   <h3><button class="ttl" type="button" data-open="${r._i}" title="Read it here">${title}</button></h3>${r.gist?`<p>${esc(r.gist)}</p>`:""}${pr>0&&pr<.9?`<div class="prog" title="${Math.round(pr*100)}% read"><i style="--p:${pr.toFixed(2)}"></i></div>`:""}
   <div class="ft">${r.author?`<button class="who" type="button" data-a="${esc(r.author)}" title="Show only ${esc(r.author)}">${esc(r.author)}</button>`:""}<button class="tp" type="button" data-t="${esc(r.topic)}">${esc(r.topic)}</button>${hasN?`<span class="nt">Note</span>`:""}</div></li>`;
@@ -600,6 +627,7 @@ function list(from){
   $("count").innerHTML=rows.fz===2?`<b>${fmt(rows.ex)}</b> exact match${rows.ex>1?"es":""} for “${esc(st.q.trim())}”, then <b>${fmt(rows.length-rows.ex)}</b> close ones`:rows.fz?`No exact match for “${esc(st.q.trim())}”, so these are the <b>${fmt(rows.length)}</b> closest saves, best first`:`Showing <b>${fmt(Math.min(shown,rows.length))}</b> of <b>${fmt(rows.length)}</b> matching saves${st.q.trim()&&!CK.ix?" · searching titles and summaries until your articles load":""}`;
   const act=[];
   if(st.ids)act.push(`<button class="pill" type="button" data-clear="ids">From your question: ${fmt(st.ids.size)} save${st.ids.size>1?"s":""} ✕</button>`);
+  if(st.who)act.push(`<button class="pill" type="button" data-clear="who">${st.who==="*"?"Everyone you follow":esc(st.who)} ✕</button>`);
   if(st.au)act.push(`<button class="pill" type="button" data-clear="au">Author: ${esc(st.au)} ✕</button>`);
   if(st.topic)act.push(`<button class="pill" type="button" data-clear="topic">Topic: ${esc(st.topic)} ✕</button>`);
   if(st.pl.size<PL.length)act.push(`<button class="pill" type="button" data-clear="pl">${esc([...st.pl].join(", "))} only ✕</button>`);
@@ -608,7 +636,7 @@ function list(from){
   else $("list").innerHTML=rows.length?rows.slice(0,shown).map((r,k)=>card(r,k)).join(""):`<li class="empty">Nothing matches. Try fewer words, or clear the filters.</li>`;
   $("more").hidden=rows.length<=shown;$("more").textContent=`Show ${fmt(Math.min(120,rows.length-shown))} more`;
 }
-function render(){save();shelfSync();viewsUI();topics();list();toolsUI();}
+function render(){save();pplUI();shelfSync();viewsUI();topics();list();toolsUI();}
 function go(){shown=60;render();}
 function grow(){if($("more").hidden||!rows.length)return;const f=shown;shown+=120;list(f)}
 $("shelf").addEventListener("click",e=>{const b=e.target.closest(".row");if(!b)return;const p=b.dataset.p;
@@ -617,7 +645,7 @@ $("topics").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b
 $("list").addEventListener("click",e=>{const o=e.target.closest("[data-open]");if(o){openReader(+o.dataset.open,rows.map(r=>r._i));return}const a=e.target.closest(".who"),t=e.target.closest(".tp");
   if(a){st.au=a.dataset.a;$("au").value=st.au;}else if(t){st.topic=t.dataset.t;}else return;go();$("count").scrollIntoView({block:"start"});window.scrollBy(0,-140);});
 $("active").addEventListener("click",e=>{const b=e.target.closest("[data-clear]");if(!b)return;const k=b.dataset.clear;
-  if(k==="au"){st.au="";$("au").value="";}if(k==="topic")st.topic="";if(k==="ids")st.ids=null;if(k==="pl")st.pl=new Set(PL.map(x=>x[0]));go();});
+  if(k==="who")st.who="";if(k==="au"){st.au="";$("au").value="";}if(k==="topic")st.topic="";if(k==="ids")st.ids=null;if(k==="pl")st.pl=new Set(PL.map(x=>x[0]));go();});
 let tm;$("q").addEventListener("input",e=>{clearTimeout(tm);tm=setTimeout(()=>{const had=!!st.q.trim();st.q=e.target.value;const has=!!st.q.trim();
   if(has&&!had&&st.so==="new"){st.so="best";$("so").value="best"}else if(!has&&st.so==="best"){st.so="new";$("so").value="new"}
   if(has&&CK.state==="idle")buildChunks().then(()=>{if(st.q.trim())go()});go();},150)});
@@ -626,6 +654,34 @@ $("so").addEventListener("change",e=>{st.so=e.target.value;go();});
 $("more").addEventListener("click",grow);
 $("reset").addEventListener("click",()=>{st=blank();$("q").value="";$("au").value="";$("so").value="new";go();});
 const io=window.IntersectionObserver?new IntersectionObserver(es=>{if(es[0].isIntersecting)grow()},{rootMargin:"600px"}):null;
+// ---------- People you follow ----------
+let PPL=[],PEND=[];
+// The same rules as is_by() in tools/omnisave/people.py; keep them in step.
+function personHas(p,r){if((p.urls||[]).includes(r.url))return true;const x=String(p.x||"").toLowerCase();
+  if(x&&String(r.url||"").toLowerCase().startsWith(`https://x.com/${x}/`))return true;
+  if(r.platform==="Instagram"){const g=String(p.instagram||"").toLowerCase();return !!g&&String(r.author||"").toLowerCase()==="@"+g}
+  const names=new Set([p.name,...(p.aliases||[])].map(n=>String(n||"").trim().toLowerCase()).filter(Boolean));
+  return String(r.author||"").split(",").some(a=>names.has(a.replace(/\s*\(@[^)]*\)$/,"").trim().toLowerCase()))}
+function pplMatch(){all.forEach(r=>r.who=PPL.filter(p=>personHas(p,r)).map(p=>p.name))}
+function pplUI(){if(!all.length)return;
+  const link=(u,t)=>safeUrl(u)?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t}</a>`:"";
+  $("pplg").innerHTML=PPL.map(p=>{const mine=all.filter(r=>r.who.includes(p.name)),n=mine.length;
+    const parts=PL.map(([pf,c])=>[pf,c,mine.filter(r=>r.platform===pf).length]).filter(x=>x[2]);
+    return `<div class="pc"${st.who===p.name?" data-on":""}><button class="pn" type="button" data-who="${esc(p.name)}" aria-pressed="${st.who===p.name}"><span>${esc(p.name)}</span><b>${fmt(n)}</b></button>
+    <div class="pbar" aria-hidden="true">${parts.map(([,c,k])=>`<i style="width:${100*k/n}%;background:var(${c})"></i>`).join("")}</div>
+    <div class="pk">${parts.map(([pf,c,k])=>`<span><i style="background:var(${c})"></i>${fmt(k)} ${pf}</span>`).join("")}</div>
+    <div class="pk">${link(p.youtube,"YouTube")}${link(p.x&&"https://x.com/"+p.x,"X")}${link(p.instagram&&"https://www.instagram.com/"+p.instagram,"Instagram")}${link(p.site,"Site")}</div></div>`}).join("");
+  const total=all.filter(r=>r.who.length).length;
+  $("pplsum").innerHTML=PPL.length?`<button class="lk" type="button" data-who="*">${fmt(total)} items from everyone</button>`:"Their videos and posts, searchable with your saves.";
+  const done=new Set(PPL.flatMap(p=>[p.name,p.x,p.youtube].filter(Boolean).map(v=>String(v).toLowerCase())));
+  const wait=PEND.filter(w=>!done.has(String(w.text||"").toLowerCase()));
+  $("pplw").innerHTML=wait.length?"Waiting for the next sync: "+wait.map(w=>`${esc(w.text)} <button class="lk" type="button" data-unwatch="${esc(w.id)}">remove</button>`).join(", "):"";}
+$("ppl").addEventListener("click",e=>{const w=e.target.closest("[data-who]");if(w){st.who=st.who===w.dataset.who?"":w.dataset.who;go();if(st.who)$("count").scrollIntoView({block:"start",behavior:RM.matches?"auto":"smooth"});return}
+  const u=e.target.closest("[data-unwatch]");if(u&&TH.col){TH.col.doc(u.dataset.unwatch).delete().catch(()=>{$("pplw").textContent="Couldn't remove it. Try again."})}});
+$("pplf").addEventListener("submit",async e=>{e.preventDefault();const v=$("ppli").value.trim();if(!v)return;
+  if(!TH.col){$("pplw").textContent="This copy can't save. Open the page in Claude to follow someone.";return}
+  try{await TH.col.doc("w"+Date.now().toString(36)).set({kind:"watch",at:Date.now(),text:v.slice(0,200)});$("ppli").value=""}
+  catch(x){$("pplw").textContent="Couldn't save that. Try again."}});
 // ---------- Retrieval: BM25 over the saves, in the page ----------
 const STOPW=new Set("a an the and or of to in on for with about from by is are was were be been it its this that these those what which who whom how why when where do does did i me my we our you your they them their can could should would will any some all more most than then so as at into over under via vs not no yes up out just also get got have has had there here saved saves save post posts tell show give list find based like really think thinking um uh okay ok kind sort maybe actually if but because want need please don doesn didn isn aren wasn weren won wouldn couldn shouldn im ive ve ll re let very much too only own same such each both while until again once ever still already even".split(" "));
 const SYN={rag:["retrieval","augmented"],llm:["language","model"],agent:["agentic"],agentic:["agent"],genai:["generative"],ml:["machine","learning"],de:["data","engineering"],interview:["prep","questions"],k8s:["kubernetes"],kubernetes:["k8s"],eval:["evaluation","benchmark"],evaluation:["eval","evaluating"],evaluating:["evaluation","eval"],vector:["embedding"],embedding:["vector"],spark:["pyspark"],pyspark:["spark"],lakehouse:["iceberg","delta"],iceberg:["lakehouse"],memory:["context"],job:["hiring","career"],career:["job","growth"],salary:["lpa","ctc"],travel:["trip","places"],system:["architecture"],design:["architecture"],cpp:["c++"],js:["javascript"],javascript:["js"],ts:["typescript"],typescript:["ts"],py:["python"],postgres:["postgresql"],postgresql:["postgres"],mcp:["model","context","protocol"],cicd:["ci","cd"],sde:["software","engineer"],swe:["software","engineer"],dsa:["algorithms","structures"],gcp:["google","cloud"],aws:["amazon"]};
@@ -959,7 +1015,7 @@ async function localSample(){
   fn.local=true;return fn;
 }
 let LOCALM="",LOCALNOTE="";
-const PLAT={linkedin:"LinkedIn",medium:"Medium",substack:"Substack",instagram:"Instagram",insta:"Instagram",ig:"Instagram",x:"X",twitter:"X",tweets:"X"};
+const PLAT={linkedin:"LinkedIn",medium:"Medium",substack:"Substack",instagram:"Instagram",insta:"Instagram",ig:"Instagram",x:"X",twitter:"X",tweets:"X",youtube:"YouTube"};
 const VERB=/^(please |can you |could you )?(show|list|open|see|filter|give me|get|find|only|just|which are|go to|take me to|pull up|display)\b/;
 function route(q,voice){
   const s=q.toLowerCase().replace(/[’‘]/g,"'").replace(/[?.!\s]+$/,"").trim(),w=s.split(/\s+/).length,verb=VERB.test(s);
@@ -990,8 +1046,8 @@ function route(q,voice){
 function topicNamed(x){x=x.trim();const names=[...new Set(all.map(r=>r.topic))].filter(t=>t&&t!=="Other");
   return names.find(t=>t.toLowerCase()===x)||names.find(t=>t.toLowerCase().includes(x)&&x.length>=3)||names.find(t=>x.includes(t.toLowerCase())&&t.length>=3)||"";}
 // This week's saves (or the newest, when nothing is dated this week): one passage each, newest first.
-function digestPool(){const wk=Date.now()-7*DAY;let pool=all.filter(r=>U.fresh.has(r._k)||r._w.t>=wk),note="";
-  if(!pool.length){pool=all.filter(r=>r._w.t).sort((a,b)=>b._w.t-a._w.t).slice(0,25);note=`Nothing is dated this week, so this covers your ${pool.length} newest saves.`}
+function digestPool(){const wk=Date.now()-7*DAY;let pool=all.filter(r=>!r.fl&&(U.fresh.has(r._k)||r._w.t>=wk)),note="";
+  if(!pool.length){pool=all.filter(r=>!r.fl&&r._w.t).sort((a,b)=>b._w.t-a._w.t).slice(0,25);note=`Nothing is dated this week, so this covers your ${pool.length} newest saves.`}
   pool.sort((a,b)=>b._w.t-a._w.t);const want=new Set(pool.slice(0,40).map(r=>r._i)),first=new Map();
   CK.c.forEach((x,ci)=>{if(want.has(x.i)&&!first.has(x.i))first.set(x.i,ci)});
   return{ret:pool.slice(0,40).map(r=>first.get(r._i)).filter(ci=>ci!=null),n:pool.length,note}}
@@ -1153,7 +1209,7 @@ async function thInit(c){
   if(c&&c.use){try{const [db,u]=await Promise.all([c.use("db").catch(()=>null),c.use("user").catch(()=>null)]);const uid=u?await u.id():null;
     if(db&&uid){TH.db=db;TH.uid=uid;TH.col=db.collection("data/users/"+uid);ok=true;
       const to=setTimeout(()=>{if(!TH.got){thRender();uSnap(null)}},10000);
-      TH.col.orderBy("at","desc").limit(1000).onSnapshot(s=>{TH.got=true;clearTimeout(to);const ds=s.docs.map(d=>({...d.data(),id:d.id}));TH.items=ds.filter(t=>t.kind==="thought");thRender();uSnap(ds)},()=>{clearTimeout(to);TH.col=null;TH.local=true;TH.items=lsGet();thRender();uSnap(null);$("thc").textContent=($("thc").textContent?$("thc").textContent+", ":"")+"kept in this browser only"});}}catch(e){}}
+      TH.col.orderBy("at","desc").limit(1000).onSnapshot(s=>{TH.got=true;clearTimeout(to);const ds=s.docs.map(d=>({...d.data(),id:d.id}));TH.items=ds.filter(t=>t.kind==="thought");PEND=ds.filter(t=>t.kind==="watch");pplUI();thRender();uSnap(ds)},()=>{clearTimeout(to);TH.col=null;TH.local=true;TH.items=lsGet();thRender();uSnap(null);$("thc").textContent=($("thc").textContent?$("thc").textContent+", ":"")+"kept in this browser only"});}}catch(e){}}
   if(!ok){TH.local=true;TH.items=lsGet();thRender();setTimeout(()=>uSnap(null))}
 }
 async function keepThought(el,said){
@@ -1520,7 +1576,7 @@ let KIX=null;const byKey=k=>{if(!KIX)KIX=new Map(all.map(r=>[r._k,r]));return KI
 // topics of the saves behind your last dozen Thoughts: what you're thinking about lately
 function hotTopics(){const t=new Map();TH.items.slice(0,12).forEach(x=>(Array.isArray(x.src)?x.src:[]).forEach(s=>{const r=s&&s.k&&byKey(s.k);if(r&&r.topic&&r.topic!=="Other")t.set(r.topic,(t.get(r.topic)||0)+1)}));return t}
 function qBuild(){const now=Date.now(),hot=hotTopics(),day=ymd(),seen=new Set(),out=[];
-  all.forEach(r=>{if(HIDE.has(r._i)||cleared(r)||snoozed(r))return;
+  all.forEach(r=>{if(r.fl||HIDE.has(r._i)||cleared(r)||snoozed(r))return;
     const p=prog(r),post=POSTP.has(r.platform),age=r._w.t?(now-r._w.t)/DAY:900,sm=SM.m[r._k];let s;
     if(Q.mode==="new")s=r._w.t||0;
     else{s=(p>0?3:0)+(U.fresh.has(r._k)?2:0)+2*Math.exp(-Math.max(0,age)/120)+(hot.has(r.topic)?Math.min(1.5,.5+.25*hot.get(r.topic)):0)+(sm?{read:.6,skim:0,skip:-.8}[sm.v]||0:0);
@@ -1535,7 +1591,7 @@ function qRow(r){const [,c,mk]=COL[r.platform]||["","--me","?"],s=SM.m[r._k],pr=
   return `<li class="qi" style="--c:var(${c})"><span class="mk" aria-hidden="true">${mk}</span><div><button class="qt" type="button" data-qopen="${r._i}">${esc(r.title||"Untitled")}</button>
   <p class="qm">${esc(qMeta(r))}${pr>0?` · ${Math.round(pr*100)}% read`:""}${U.fresh.has(r._k)?" · new":""}${s?` <span class="vd ${esc(s.v)}">${esc(VERD[s.v]||"")}</span>`:""}</p>${s?`<p class="qs">${esc(s.s)}</p>`:""}</div>
   <div class="qx"><button class="qb dn" type="button" data-qdo="d" data-i="${r._i}">Done</button><button class="qb" type="button" data-qdo="s" data-i="${r._i}">Later</button><button class="qb" type="button" data-qdo="a" data-i="${r._i}">Archive</button></div></li>`}
-function nextUI(){if(!all.length)return;const tot=all.length-HIDE.size,done=all.filter(r=>!HIDE.has(r._i)&&cleared(r)).length,left=tot-done,pct=done/tot;
+function nextUI(){if(!all.length)return;const tot=all.filter(r=>!r.fl&&!HIDE.has(r._i)).length,done=all.filter(r=>!r.fl&&!HIDE.has(r._i)&&cleared(r)).length,left=tot-done,pct=done/tot;
   $("nxleft").textContent=fmt(left);$("nxdone").textContent=`to go · ${fmt(done)} cleared (${pct>0&&pct<.01?"under 1":Math.round(pct*100)}%)`;
   $("qbi").style.setProperty("--p",pct.toFixed(4));$("qbar").setAttribute("aria-valuenow",Math.round(pct*100));
   const td=U.days[ymd()]||0;let sk=0;for(let d=new Date(),k=0;k<400;k++,d.setDate(d.getDate()-1)){if(U.days[ymd(d)])sk++;else if(k>0)break}
@@ -1759,15 +1815,15 @@ load();$("so").value=st.so;
 initDesk();permUI();
 // The header date is the day of the latest sync, which merge.py writes to meta.json.
 fetch("meta.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(m=>{const d=m&&/^\d{4}-\d{2}-\d{2}$/.test(m.collected||"")?m.collected.split("-").map(Number):null;if(d)$("asof").textContent=`saves, collected ${MON[d[1]-1]} ${d[2]}, ${d[0]}`}).catch(()=>{});
-fetch("library.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(data=>{
-  all=data.map((a,ix)=>{const r={_i:ix};const arr=Array.isArray(a);K.forEach((k,i)=>r[k]=String((arr?a[i]:a&&a[k])||""));if(r.platform==="X")r.source="";{const g=r.gist.trim();if(g.length>=105&&!/[.!?…)"”’']$/.test(g))r.gist=g.replace(/[\s,;:·–-]+$/,"")+"…"}r._s=fold(r.title+" "+r.gist+" "+r.author+" "+r.source+" "+r.topic+" "+r.platform);r._w=when(r);r._k=hk(r.url||r.platform+"|"+r.title);r._t0=r.topic;return r;});
+Promise.all([fetch("library.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),fetch("people.json",{cache:"no-store"}).then(r=>r.ok?r.json():[]).catch(()=>[])]).then(([data,ppl])=>{
+  PPL=Array.isArray(ppl)?ppl.filter(p=>p&&p.name):[];
+  all=data.map((a,ix)=>{const r={_i:ix};const arr=Array.isArray(a);K.forEach((k,i)=>r[k]=String((arr?a[i]:a&&a[k])||""));r.fl=/ · followed$/.test(r.source);r.source=r.source.replace(/ · followed$/,"");if(r.platform==="X")r.source="";{const g=r.gist.trim();if(g.length>=105&&!/[.!?…)"”’']$/.test(g))r.gist=g.replace(/[\s,;:·–-]+$/,"")+"…"}r._s=fold(r.title+" "+r.gist+" "+r.author+" "+r.source+" "+r.topic+" "+r.platform);r._w=when(r);r._k=hk(r.url||r.platform+"|"+r.title);r._t0=r.topic;return r;});
   uDerive();applyTags();U.tagSig=JSON.stringify(U.tags).length+":"+Object.keys(U.tags).length;dupBuild();
-  $("total").textContent=fmt(all.length-HIDE.size);if(HIDE.size)$("total").title=`${fmt(all.length)} saved, ${fmt(HIDE.size)} of them a second copy of the same post`;
+  pplMatch();$("total").textContent=fmt(all.filter(r=>!r.fl&&!HIDE.has(r._i)).length);if(HIDE.size)$("total").title=`${fmt(all.length)} saved, ${fmt(HIDE.size)} of them a second copy of the same post`;
   const cnt={};all.forEach(r=>{if(r.author)cnt[r.author]=(cnt[r.author]||0)+1});
   $("au").innerHTML=`<option value="">All authors (${fmt(Object.keys(cnt).length)})</option>`+Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||a.localeCompare(b)).map(a=>`<option value="${esc(a)}">${esc(a)} (${cnt[a]})</option>`).join("");
   shelfBuild();render();if(io)io.observe($("more"));buildIndex();$("ab").disabled=false;uSeen();nextUI();
 }).catch(()=>{$("list").innerHTML=`<li class="empty">The library file didn't load. Reload the page to try again.</li>`;$("count").textContent="Couldn't load the saves";});
-}
 
 // Floating voice button: the reader's command mic when a post is open, otherwise the Ask mic; without a mic it opens the Ask box for keyboard dictation.
 function vdockUI(){const b=$("vdock");if(!b)return;const m=micAvail();$("vdl").textContent=m?"Speak":"Ask";b.setAttribute("aria-label",m?"Speak to OmniSave":"Ask your library");
@@ -1779,4 +1835,5 @@ $("vdock").addEventListener("click",()=>{const open=$("reader").classList.contai
 new MutationObserver(vdockUI).observe($("mic"),{attributes:true,attributeFilter:["aria-pressed"]});
 new MutationObserver(vdockUI).observe($("rmic"),{attributes:true,attributeFilter:["aria-pressed"]});
 vdockUI();
+}
 </script>

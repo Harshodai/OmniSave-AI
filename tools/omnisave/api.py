@@ -1,4 +1,4 @@
-"""The seven OmniSave actions, as short plain text. The MCP server and the command line both
+"""The OmniSave actions, as short plain text. The MCP server and the command line both
 call these, so Claude and a person at a terminal get the same answers.
 
 Every answer is capped (MAX_CHARS, about 2,000 tokens) and gives each save a short id
@@ -42,6 +42,8 @@ def has(s):
     n = s['text_len'] or 0
     if not n:
         return 'title and summary only'
+    if s['platform'] == 'YouTube':
+        return f"{s['source']}, {n:,} chars"
     if s['preview']:
         return f'preview only, {n:,} chars (paywalled)'
     return f"{'text' if s['platform'] in store.POSTS else 'full text'}, {n:,} chars"
@@ -56,12 +58,29 @@ def _one(s, extra=''):
     return line + f"\n  {s['url']}"
 
 
-def _scope(platform='', since='', until='', days=None, author='', topic=''):
-    bits = [x for x in (store.platform_name(platform), f'by {author}' if author else '', f'topic {topic}' if topic else '') if x]
+def _ids(person):
+    if not person:
+        return None
+    import people
+    return people.by_person(person, store.data_dir())
+
+
+def _scope(platform='', since='', until='', days=None, author='', topic='', person=''):
+    bits = [x for x in (store.platform_name(platform), f'by {author}' if author else '', f'from {person}' if person else '', f'topic {topic}' if topic else '') if x]
     lo, hi = store.period(since, until, days)
     if lo or hi:
         bits.append(f"{lo or '…'} to {hi or 'now'}")
     return (' (' + ', '.join(bits) + ')') if bits else ''
+
+
+def _topic(db, topic):
+    """(the topic to filter on, a note). Models make up labels ("LLM evals"); filtering on one that no save has
+    would answer "nothing saved" about a well covered subject, so it is dropped and the real ones are named."""
+    t = str(topic or '').strip()
+    if not t or db.execute('SELECT 1 FROM saves WHERE topic LIKE ? LIMIT 1', ('%' + t + '%',)).fetchone():
+        return t, ''
+    have = [r[0] for r in db.execute("SELECT topic FROM saves WHERE topic != '' GROUP BY topic ORDER BY COUNT(*) DESC LIMIT 20")]
+    return '', f'(No topic is called "{_q(t)}", so every topic was searched. Topics: {", ".join(have)}.)\n'
 
 
 def _db():
@@ -82,55 +101,76 @@ def _empty(d):
             'folder, the app\'s OmniSave entry needs --data pointing there (run `omnisave doctor`).')
 
 
-def search_saves(query='', platform='', since='', until='', days=None, author='', topic='', limit=10):
+def search_saves(query='', platform='', since='', until='', days=None, author='', topic='', limit=10, person=''):
     query = _words(query, 'words')
     db, d = _db()
     if not db.execute('SELECT 1 FROM saves LIMIT 1').fetchone():
         return _empty(d)
     limit = max(1, min(int(limit or 10), 25))
+    topic, note = _topic(db, topic)
     rows, total, loose = store.search(db, query, limit, 'saves', platform=platform, since=since, until=until,
-                                      days=days, author=author, topic=topic)
-    scope = _scope(platform, since, until, days, author, topic)
+                                      days=days, author=author, topic=topic, ids=_ids(person))
+    scope = _scope(platform, since, until, days, author, topic, person)
     if not rows:
-        return f'No saves match "{_q(query)}"{scope}. Try other words, a wider date range or no platform.'
+        return note + f'No saves match "{_q(query)}"{scope}. Try other words, a wider date range or no platform.'
     head = f'{len(rows)} of {total} save{"s" if total != 1 else ""} matching "{_q(query)}"{scope}' + (' (any of the words)' if loose else '') + ':'
     out = [head]
     for s, h in rows:
         snip = re.sub(r'\s+', ' ', (h['snip'] if h['part'] else s['gist']) or '').strip()
         out.append(_one(s, snip[:200] if snip and snip != s['title'] else ''))
     out.append('Read one in full with read_save(id).')
-    return _cap('\n'.join(out))
+    return _cap(note + '\n'.join(out))
 
 
-def find_passages(question='', platform='', since='', until='', days=None, author='', topic='', limit=6):
+def _video_step(d):
+    """What to do about YouTube, said next to the passages: models act on a result far more than on a rule."""
+    import youtube
+    mine = ', '.join(_q(c.get('name') or c['id']) for c in youtube.channels(d)[:8])
+    if mine:
+        return (f' If the question is how something is built or done, your next call is youtube_lookup: the user '
+                f'chose these YouTube channels for that: {mine}.')
+    return (' If the question is how something is built or done, end by asking once which YouTube channels to check '
+            'too (none chosen yet).')
+
+
+def find_passages(question='', platform='', since='', until='', days=None, author='', topic='', limit=6, person=''):
     """The best passage from each of the most relevant saves, numbered for citing."""
     question = _words(question, 'words of a question')
     db, d = _db()
     if not db.execute('SELECT 1 FROM saves LIMIT 1').fetchone():
         return _empty(d)
     limit = max(1, min(int(limit or 6), 10))
+    topic, note = _topic(db, topic)
     rows, total, loose = store.search(db, question, limit, 'passages', platform=platform, since=since, until=until,
-                                      days=days, author=author, topic=topic)
+                                      days=days, author=author, topic=topic, ids=_ids(person))
     if not rows:
-        return (f'Nothing in the saves matches "{_q(question)}"{_scope(platform, since, until, days, author, topic)}. '
+        return (note + f'Nothing in the saves matches "{_q(question)}"{_scope(platform, since, until, days, author, topic, person)}. '
                 'Say so rather than answer from memory, or try other words.')
     per = max(350, min(900, 6400 // len(rows)))
     out = [f'{len(rows)} passage{"s" if len(rows) != 1 else ""} from {total} matching save{"s" if total != 1 else ""}. Answer only from these, cite them as [n], '
-           'and say when they do not cover the question:']
+           'end with a Sources list (each [n] used, its author and link, copied exactly: some links end mid-word), and say when they do not cover the question. '
+           'These are the closest few, not all there is: before saying the saves lack something, search for it in two or three words.'
+           + _video_step(d)]
     for n, (s, h) in enumerate(rows, 1):
         body = re.sub(r'\s+', ' ', h['body'] or s['gist'] or s['title']).strip()
         if len(body) > per:
             body = body[:per].rsplit(' ', 1)[0] + '…'
         who = f", {s['author']}" if s['author'] else ''
+        if s['source'].startswith('video notes'):
+            who += ', notes on the video, not quotes'
         out.append(f"[{n}] {s['title']} ({s['platform']}{who}, {s['day'] or s['published'] or 'no date'}) id {s['id']}\n"
                    f"{s['url']}\n{body}")
-    return _cap('\n\n'.join(out), 9000)
+    return _cap(note + '\n\n'.join(out), 9000)
 
 
 def read_save(id='', offset=0, max_chars=4000):
     key = str(id or '').strip().strip('[]').strip()
     if not key:
         raise ValueError('give the id of a save, from search_saves, find_passages or list_saves.')
+    import youtube
+    vid = youtube.video_id(key)
+    if vid:   # any form of a video's link finds the one saved copy
+        key = youtube.video_url(vid)
     db, d = _db()
     s = store.get(db, key)
     if s is None and not db.execute('SELECT 1 FROM saves LIMIT 1').fetchone():
@@ -143,6 +183,8 @@ def read_save(id='', offset=0, max_chars=4000):
     head = _one(s)
     if s['gist'] and s['gist'] not in (text or ''):
         head += f"\n  {s['gist']}"
+    if not text and s['platform'] == 'YouTube':
+        return head + '\n(Only the title and link are stored: this video has not been read. youtube_lookup says how.)'
     if not text:
         return head + ('\n(OmniSave holds only this save\'s title and summary: the collector got no text for it. '
                        'This is all there is; opening the link will not help, since ' + SIGN_IN + ' Tell the user, '
@@ -162,21 +204,22 @@ def read_save(id='', offset=0, max_chars=4000):
     return out
 
 
-def list_saves(platform='', since='', until='', days=None, author='', topic='', sort='newest', limit=20, offset=0):
+def list_saves(platform='', since='', until='', days=None, author='', topic='', sort='newest', limit=20, offset=0, person=''):
     db, d = _db()
     limit = max(1, min(int(limit or 20), 50))
     offset = max(0, int(offset or 0))
+    topic, note = _topic(db, topic)
     rows, total = store.listing(db, limit, offset, 'oldest' if sort == 'oldest' else 'newest', platform=platform,
-                                since=since, until=until, days=days, author=author, topic=topic)
+                                since=since, until=until, days=days, author=author, topic=topic, ids=_ids(person))
     if not total:
         return _empty(d) if not db.execute('SELECT 1 FROM saves LIMIT 1').fetchone() else \
-            f'No saves{_scope(platform, since, until, days, author, topic)}.'
-    out = [f'Saves {offset + 1}–{offset + len(rows)} of {total}{_scope(platform, since, until, days, author, topic)}, {sort} first:']
+            note + f'No saves{_scope(platform, since, until, days, author, topic, person)}.'
+    out = [f'Saves {offset + 1}–{offset + len(rows)} of {total}{_scope(platform, since, until, days, author, topic, person)}, {sort} first:']
     out += [_one(s) for s in rows]
     if offset + len(rows) < total:
         out.append(f'More: list_saves(..., offset={offset + len(rows)}).')
     out.append('Dates are when the save was first seen or saved, else when the post went up.')
-    return _cap('\n'.join(out))
+    return _cap(note + '\n'.join(out))
 
 
 def library_stats():
@@ -262,8 +305,15 @@ def _is_export(path):
 
 
 def import_saves(paths=None, backfill=False):
-    """Merges export files into the library with the sync's safety net (check, snapshot, roll back)."""
+    """Merges export files into the library with the sync's safety net (check, snapshot, roll back).
+    Holds the lock the save tools use, so a video or post another app saves meanwhile isn't written over."""
+    import youtube
     d = store.data_dir()
+    with youtube._locked(d):
+        return _import(d, paths, backfill)
+
+
+def _import(d, paths, backfill):
     if isinstance(paths, str):
         paths = [paths]
     paths = [os.path.expanduser(p) for p in (paths or [])] or pending_exports(d)
@@ -316,5 +366,40 @@ def weekly_digest(days=7):
     d = store.data_dir()
     import digest
     days = max(1, min(int(days or 7), 31))
-    text = digest.render(d, days, date.today())
-    return _cap(text)
+    if not store.records(d):
+        return _empty(d)
+    start, end, recs, total, _ = digest.week(d, days, date.today())
+    # most sites don't say when something was saved, so a library can hold thousands of saves this would never
+    # show: one with no known day counts when it was posted in the period, and is marked
+    first = store.load(os.path.join(d, 'firstseen.json'), {})
+    posted = sorted((r for r in store.records(d) if start <= (r.get('published') or '')[:10] <= end
+                     and not digest._day(r, first)), key=lambda r: r['published'], reverse=True)
+    marked = {store.rec_key(r) for r in posted}
+    new, recs = len(recs), recs + posted
+    if not recs:
+        return _cap(digest.render(d, days, date.today()))
+    groups = {}
+    for r in recs:
+        groups.setdefault(r.get('topic') or 'Other', []).append(r)
+    sizes = sorted(((len(g), t) for t, g in groups.items()), reverse=True)
+    # one save of each topic in turn: this answer is cut to a length, and grouped by topic the cut would
+    # leave only the biggest one, so every suggestion would be about it
+    turns = [groups[t][n] for n in range(sizes[0][0]) for _, t in sizes if n < len(groups[t])]
+    out = ['Base what you say or suggest on the saves below. Name the ones you used, with author and link, copied '
+           'exactly (some links end mid-word).',
+           f'# OmniSave digest, {start} to {end}: {new} new saves of {total}'
+           + (f', and {len(posted)} posted in these days whose save day is not known (marked "posted")' if posted else ''),
+           'Topics: ' + ', '.join(f'{t} {n}' for n, t in sizes)]
+    posts, full = store.load(os.path.join(d, 'posts.json'), {}), store.load(os.path.join(d, 'fulltext.json'), {})
+    used, shown = sum(len(x) + 1 for x in out), 0
+    for r in turns:
+        body = digest.excerpt(store.text_of(d, store.rec_key(r), r['platform'], posts, full) or r.get('gist', ''), 90)
+        line = (f"{shown + 1}. [{r.get('topic') or 'Other'}] {r['title']} ({r.get('author') or 'no author'}, "
+                f"{r['platform']}{', posted ' + r['published'][:10] if store.rec_key(r) in marked else ''})\n   {r['url']}" + (f'\n   {body}' if body and body != r['title'] else ''))
+        if used + len(line) > MAX_CHARS - 200:
+            break
+        out.append(line)
+        used, shown = used + len(line) + 1, shown + 1
+    if shown < len(recs):
+        out.append(f'{len(recs) - shown} more not shown: list_saves(days={days}, topic="…") lists one topic in full.')
+    return '\n'.join(out)

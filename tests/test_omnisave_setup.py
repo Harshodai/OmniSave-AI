@@ -181,6 +181,31 @@ class SetupTest(unittest.TestCase):
         with open(sc.rules_path(app, self.home), encoding='utf-8') as f:
             return f.read()
 
+    def test_claude_means_both_claude_apps(self):
+        with mock.patch.object(sc, 'found', lambda a, home=None: a != 'claude-code'):
+            out = sc.run('claude', '/data', dry=True, home=tempfile.mkdtemp())
+        self.assertIn('Claude Desktop', out)
+        self.assertNotIn('Claude Code', out)
+        with mock.patch.object(sc, 'found', lambda a, home=None: True):
+            out = sc.run('claude', '/data', dry=True, home=tempfile.mkdtemp())
+        self.assertIn('Claude Code', out)
+        self.assertNotIn('Cursor', out)
+
+    def test_suggestions_come_from_the_digest(self):
+        import mcp_server
+        digest = mcp_server.BY_NAME['weekly_digest']['description']
+        for text in (sc.rule_text(), mcp_server.INSTRUCTIONS, digest):
+            self.assertIn('build next', text)
+            self.assertIn('days=31', text)
+
+    def test_question_and_query_are_taken_for_each_other(self):
+        import mcp_server
+        find, search = mcp_server.BY_NAME['find_passages'], mcp_server.BY_NAME['search_saves']
+        self.assertEqual(mcp_server.clean_args(find, {'query': 'rag'}), {'question': 'rag'})
+        self.assertEqual(mcp_server.clean_args(search, {'question': 'rag'}), {'query': 'rag'})
+        with self.assertRaises(ValueError):
+            mcp_server.clean_args(find, {})
+
     def test_rule_paths_follow_each_apps_docs(self):
         h = self.home
         self.assertEqual(sc.rules_path('claude-code', h), os.path.join(h, '.claude', 'CLAUDE.md'))

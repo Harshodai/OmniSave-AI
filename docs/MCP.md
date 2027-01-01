@@ -16,6 +16,17 @@ You can use OmniSave three ways:
 
 Everything is Python's standard library. There is nothing to `pip install`. On Windows, type `python omnisave …` where this page says `./omnisave …`.
 
+## People you follow
+
+Ask your app to "follow <name>". `follow_person` keeps their confirmed YouTube, X, Instagram and site
+links, and tells the app to read recent videos and posts with its own browser, keeping them with
+`save_video` and `save_post`. OmniSave opens nothing itself, so nothing is collected until an app with a
+browser does that reading. Saves you already have from the same author are counted as theirs.
+
+Everything by followed people is one corpus: `find_passages`, `search_saves` and `list_saves` take a
+`person`, the library page has a People row, and `omnisave people --corpus` writes `corpus.jsonl`
+(person, site, kind, title, link, date, text).
+
 ## Quick start
 
 ```bash
@@ -37,6 +48,7 @@ git clone https://github.com/Harshodai/OmniSave-AI && cd OmniSave-AI
 | App | Command | What it does |
 |-----|---------|--------------|
 | Claude Desktop | `./omnisave setup claude-desktop` | Adds OmniSave to `claude_desktop_config.json`, keeps your other servers, saves a `.bak` |
+| Both Claude apps | `./omnisave setup claude` | The two rows around this one, for whichever is installed |
 | Claude Code | `./omnisave setup claude-code` | Runs `claude mcp add omnisave --scope user …` for you |
 | ChatGPT | `./omnisave setup chatgpt` | Adds OmniSave to Codex's config, which the ChatGPT desktop app reads, and prints the Secure MCP Tunnel steps for workspaces (see below) |
 | Codex (OpenAI) | `./omnisave setup codex` | Runs `codex mcp add omnisave …`, or adds OmniSave to `~/.codex/config.toml` when the Codex CLI isn't installed |
@@ -116,17 +128,63 @@ Then on chatgpt.com: Plugins > + > Add custom MCP server > Connection: Tunnel, w
 | `list_saves` | "What did I save this week", "my Substack saves from November" | Saves by date, with site, period, author or topic filters, paged |
 | `read_save` | Reading one save when a passage isn't enough | The stored text, in pages of up to 12,000 characters |
 | `library_stats` | How big the library is and how the last import went | Counts per site, text coverage, newest date, warnings |
-| `weekly_digest` | A summary of new saves | The last N days by topic, numbered, with links and excerpts |
+| `weekly_digest` | A summary of new saves, or what to learn or build next | The last N days, every topic in turn, numbered, with links and excerpts. A save with no known save day counts by when it was posted, and is marked |
 | `import_saves` | Pulling in new exports from the extension | Per-site new and filled counts; it never deletes a save |
+| `youtube_lookup` | "How is this built?", after the saves | Saved video notes, search links for your channels, and how to read a new video |
+| `follow_channel` | Choosing or removing a YouTube channel | Your channel list |
+| `save_video` | Keeping what your app read from a video | One record per video, searchable like any save |
+| `follow_person` | Following someone, or listing who you follow | What you already have by them, their profiles, and how to collect more |
+| `save_post` | Keeping an X or Instagram post by someone you follow | Saved once per post; refused for anyone you don't follow |
 
-Every filter takes the same words: `platform` (LinkedIn, Medium, Substack, Instagram, X), `since` and `until`
-(`2026-11-30`, `2026-11` or `2026`), `days` (7 = this week), `author`, `topic`.
+Every filter takes the same words: `platform` (LinkedIn, Medium, Substack, Instagram, X, YouTube), `since` and `until`
+(`2026-11-30`, `2026-11` or `2026`), `days` (7 = this week), `author`, `topic`, `person` (someone you follow).
+A `topic` that no save has is ignored, and the answer lists the real ones.
+
+## YouTube channels
+
+Your saves come first. For a "how is this built or done" question, OmniSave can also point your AI app at
+YouTube channels **you** choose:
+
+```bash
+./omnisave channels --add @aiDotEngineer     # or just tell your AI app which channels you want
+```
+
+**What OmniSave does and doesn't do.** An MCP server only answers the app that called it: it cannot open a
+browser. It doesn't fetch, download or scrape anything from YouTube either. `youtube_lookup` returns search
+links for your channels and asks the app to read the video's transcript panel with its own browser. Then
+`save_video` keeps notes, so a video is read once and later questions are answered from the library. Saved
+notes are labelled as the AI's notes, not the speaker's words. A video read only in part is marked with the
+parts that were read; a later read adds to it, and a full read replaces it. `./omnisave videos` lists what was
+saved. To check that your app follows the steps, run [the seven prompts](YOUTUBE_CHECK.md).
+
+| App | Reads videos with | Can save them |
+|-----|-------------------|---------------|
+| Claude Code | Claude in Chrome (`claude --chrome`) | Yes |
+| Claude Desktop | Claude in Chrome | Yes |
+| ChatGPT desktop app, Codex app | Its built-in browser or Chrome extension | Yes |
+| Antigravity | Its browser agent (`/browser` in the IDE) | Yes |
+| claude.ai, chatgpt.com through `omnisave remote` or a tunnel | Whatever browser that app has | No with `omnisave remote`, which is read only |
+| Phone apps | No browser control | No |
+
+The browser column follows each vendor's documentation. Tried end to end with Claude Code on a Mac on 1 January 2027
+(two talks read and saved, about five minutes); not in the other apps.
+
+**What it costs.** Reading through a browser is much slower and uses many more tokens than the transcript's
+text alone: on one 15-minute talk, the transcript panel came to about 62,000 characters of page snapshot,
+against roughly 15,000 characters of speech (estimate). On a two-hour workshop it came to about 505,000
+characters, far more than one read holds. So the instructions stop at two new videos per
+question, and notes are kept so nothing is read twice.
+
+**YouTube's terms.** [YouTube's Terms of Service](https://www.youtube.com/terms) do not allow access by
+automated means (robots, scrapers) without permission, or downloading content unless the service offers it.
+An AI app driving a browser can fall under the first, even though you asked it to. Keep it to videos you
+would have watched yourself, and don't run it in bulk. Decide for yourself whether that is acceptable to you.
 
 ## The library page inside the chat (MCP Apps)
 
 Apps that show [MCP Apps](https://modelcontextprotocol.io/seps/1865-mcp-apps-interactive-user-interfaces-for-mcp)
 say so when they connect (the `io.modelcontextprotocol/ui` extension). For them the server adds two tools and one
-resource; every other app keeps the seven tools above and their small token cost.
+resource; every other app keeps the twelve tools above.
 
 | Part | What it is |
 |------|------------|
@@ -223,6 +281,7 @@ start; a named Cloudflare tunnel keeps one.
 | File | What |
 |------|------|
 | `linkedin.json`, `medium.json`, `substack.json`, `instagram.json`, `x.json` | One record per save |
+| `youtube.json`, `channels.json`, `people.json` | Saved videos, the channels you chose, and the people you follow |
 | `posts.json`, `fulltext.json` | Post text and article text, keyed by save |
 | `library.json`, `site/` | The combined library and the page, rebuilt on import |
 | `firstseen.json` | The day each save was first imported, for "this week" |

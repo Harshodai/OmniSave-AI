@@ -15,7 +15,7 @@ flowchart LR
         SNAP[("snapshots/<br/>sync-reports/")]
     end
     subgraph Use["Ways to use it"]
-        MCP["MCP server<br/>7 tools, stdio"]
+        MCP["MCP server<br/>12 tools, stdio"]
         CLI["Command line<br/>search, ask, list, digest"]
         PAGE["Library page<br/>127.0.0.1 only"]
     end
@@ -33,7 +33,7 @@ flowchart LR
 | Collector | `extension/` (Chrome MV3) | Chrome 102+ |
 | Import and safety net | `tools/omnisave/sync/merge.py`, `safe.py`, `schema.py`, `keys.py` | Python standard library |
 | Store and search index | `tools/omnisave/store.py` | Python standard library (`sqlite3` with FTS5) |
-| The seven actions | `tools/omnisave/api.py` | the store |
+| The actions | `tools/omnisave/api.py` | the store |
 | MCP server | `tools/omnisave/mcp_server.py` | the actions |
 | Command line | `tools/omnisave/cli.py`, `./omnisave` | the actions |
 | Client setup | `tools/omnisave/setup_clients.py` | each app's own config file or CLI |
@@ -173,7 +173,7 @@ points one server at one library, so a demo and a real library can sit side by s
 | `import_saves` | Merges extension exports, with the safety net above |
 
 `tests/test_omnisave_mcp_sdk.py` drives the server with the official MCP Python SDK, an
-independent client, through the handshake and all seven tools on every CI run.
+independent client, through the handshake and its tools on every CI run.
 
 ## 6. Answers without a cloud model
 

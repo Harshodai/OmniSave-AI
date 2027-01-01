@@ -60,7 +60,7 @@ const openT = tools.find((t) => t.name === "open_library"), fileT = tools.find((
 assert.ok(openT && fileT, "open_library and library_file are listed for a host that shows pages");
 assert.equal(getToolUiResourceUri(openT), UI);
 assert.ok(isToolVisibilityAppOnly(fileT), "library_file is for the page only, hidden from the model");
-assert.equal(tools.filter((t) => !isToolVisibilityAppOnly(t)).length, 8, "the model sees the 7 tools plus open_library");
+assert.equal(tools.filter((t) => !isToolVisibilityAppOnly(t)).length, 13, "the model sees the 12 tools plus open_library");
 ok("tools/list: open_library points at the page, library_file is app-only");
 
 const { resources } = await client.listResources();

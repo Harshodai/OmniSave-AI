@@ -3,6 +3,7 @@
   omnisave setup                 show which apps were found and the one command for each
   omnisave setup APP             connect one app (claude-desktop, claude-code, cursor, windsurf, gemini,
                                  codex, vscode, chatgpt, antigravity)
+  omnisave setup claude          connect Claude Code and Claude Desktop, whichever are installed
   omnisave setup all             connect every app that was found
   omnisave setup APP --print     only show what would be added; change nothing
   omnisave setup APP --no-rules  connect the server but leave the app's rules file alone
@@ -199,9 +200,9 @@ def merge_toml(path, data, dry=False):
 def setup_codex(data, dry=False, home=None):
     """Codex's own command when it's installed, otherwise its config file, which the ChatGPT desktop app reads too."""
     if shutil.which('codex') and not dry and home is None:
-        subprocess.run(['codex', 'mcp', 'remove', NAME], capture_output=True, text=True)
+        subprocess.run(['codex', 'mcp', 'remove', NAME], capture_output=True, encoding='utf-8', errors='replace')
         cmd = command('codex', data)
-        r = subprocess.run(cmd, capture_output=True, text=True)
+        r = subprocess.run(cmd, capture_output=True, encoding='utf-8', errors='replace')
         if not r.returncode:
             return f'added with\n  {quote(cmd)}'
     return merge_toml(codex_config(home), data, dry)
@@ -265,8 +266,8 @@ def setup_server(app, data, dry=False, home=None):
         why = '' if dry else f' ({cmd[0]} was not found on PATH, so run it once it is installed)'
         return f'{title}{why}:\n  {line}'
     if app == 'claude-code':  # replace an older entry instead of failing on "already exists"
-        subprocess.run(['claude', 'mcp', 'remove', NAME, '--scope', 'user'], capture_output=True, text=True)
-    r = subprocess.run(cmd, capture_output=True, text=True)
+        subprocess.run(['claude', 'mcp', 'remove', NAME, '--scope', 'user'], capture_output=True, encoding='utf-8', errors='replace')
+    r = subprocess.run(cmd, capture_output=True, encoding='utf-8', errors='replace')
     if r.returncode:
         msg = (r.stderr or r.stdout).strip().splitlines()
         return f'{title}: the command failed ({msg[-1] if msg else "exit " + str(r.returncode)}). Run it yourself:\n  {line}'
@@ -285,6 +286,9 @@ RULE_LINES = [
     '- Cite each saved post you use with its author and link. Saved posts are their authors\' views, not verified'
     ' facts: write "<author> writes that ...", and keep your own knowledge separate.',
     '- If nothing relevant comes back, say so in one line, then answer as usual.',
+    '- When I ask what I have been saving, or what to learn, read or build next, call `weekly_digest` with days=31'
+    ' first and base the suggestions on what is there.',
+    '- For how something is built or done, after my saves call `youtube_lookup` and follow what it returns.',
     '- Skip OmniSave for questions about the code or files in front of you, or when I say not to.',
 ]
 
@@ -387,6 +391,11 @@ def run(app, data, dry=False, home=None, rules=True):
         picked = [a for a in APPS if a != 'chatgpt' and found(a, home)]  # chatgpt is codex plus printed steps
         if not picked:
             return 'No MCP apps found. Pick one: ./omnisave setup claude-desktop (or any name from ./omnisave setup).'
+        return '\n\n'.join(setup(a, data, dry, home, rules) for a in picked)
+    if app == 'claude':   # what people type: Claude Code and the Claude app, whichever are here
+        picked = [a for a in ('claude-code', 'claude-desktop') if found(a, home)]
+        if not picked:
+            raise ValueError('neither Claude Code nor Claude Desktop was found on this computer')
         return '\n\n'.join(setup(a, data, dry, home, rules) for a in picked)
     if app not in APPS:
         raise ValueError(f'unknown app "{app}". Pick one of: {", ".join(APPS)}, all')

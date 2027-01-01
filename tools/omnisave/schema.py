@@ -10,8 +10,8 @@ posts.json / fulltext.json: {record key: text}; fulltext.json may also hold '_pv
 """
 import json, os, sys
 
-PLATFORMS = ['LinkedIn', 'Medium', 'Substack', 'Instagram', 'X']
-FILES = {'LinkedIn': 'linkedin', 'Medium': 'medium', 'Substack': 'substack', 'Instagram': 'instagram', 'X': 'x'}
+PLATFORMS = ['LinkedIn', 'Medium', 'Substack', 'Instagram', 'X', 'YouTube']
+FILES = {'LinkedIn': 'linkedin', 'Medium': 'medium', 'Substack': 'substack', 'Instagram': 'instagram', 'X': 'x', 'YouTube': 'youtube'}
 FIELDS = ['platform', 'title', 'gist', 'author', 'source', 'url', 'published', 'saved']
 PAGE_KEYS = FIELDS + ['topic']
 
@@ -122,7 +122,8 @@ def check_all(d, page=None):
     for p, f in FILES.items():
         path = os.path.join(pdir, f + '.json')
         if not os.path.exists(path):
-            pr.warn(f'{f}.json is missing')
+            if p != 'YouTube':   # only there once a video has been saved
+                pr.warn(f'{f}.json is missing')
             continue
         try:
             recs = _load(path)
