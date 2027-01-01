@@ -27,9 +27,10 @@ PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 INSTRUCTIONS = (
     "OmniSave holds the user's own saved posts (LinkedIn, Medium, Substack, Instagram, X) and notes on YouTube "
     "videos, on their computer. Check it first: when a question might be covered (a technical topic, a tool, "
-    "career or interview prep, advice), call find_passages before answering from general knowledge. Cite "
-    "passages as [n] with author and link. They are their authors' views, not verified facts: attribute them "
-    "and keep your own knowledge separate. If nothing relevant comes back, say so in one line, then answer. "
+    "career or interview prep, advice), call find_passages before answering from general knowledge. For what they "
+    "have been saving, or what to learn or build next, call weekly_digest with days=31 instead. Cite as [n] and "
+    "end with each one's author and link. They are their authors' views, not verified facts: attribute them, "
+    "apart from your own knowledge. If nothing relevant comes back, say so in one line, then answer. "
     "read_save gives all the text stored for a save. Don't open a save's link in a browser to get more "
     "(most need a sign-in). Never invent a save. YouTube comes second: for how something is built or done, "
     "then call youtube_lookup, which says what to read with your own browser (OmniSave can't open YouTube). "
@@ -192,8 +193,9 @@ TOOLS = [
      'annotations': RO, 'fn': api.library_stats},
     {'name': 'weekly_digest',
      'title': 'Digest of new saves',
-     'description': 'Every save from the last N days grouped by topic, numbered with links and short excerpts, '
-                    'ready to summarise.',
+     'description': 'Call this first for questions about the saves as a whole: what they have been saving lately, what '
+                    'they are into, what to learn, read or build next (use days=31). Saves from the last N days, every '
+                    'topic in turn, numbered with links and short excerpts.',
      'inputSchema': {'type': 'object', 'properties': {
          'days': {'type': 'integer', 'minimum': 1, 'maximum': 31, 'default': 7}}},
      'annotations': RO, 'fn': api.weekly_digest},
@@ -272,6 +274,10 @@ def clean_args(tool, args):
     a list where text goes) gets a plain sentence back instead of a Python error.
     Unknown names are dropped; empty optional values count as not given; numbers are kept in range."""
     props, need = tool['inputSchema']['properties'], tool['inputSchema'].get('required', [])
+    # one tool takes `question` and its neighbour `query`, and models swap them: take either
+    for k, other in (('question', 'query'), ('query', 'question')):
+        if k in props and other not in props and not args.get(k) and args.get(other):
+            args = dict(args, **{k: args[other]})
     kw = {}
     for k, spec in props.items():
         v = args.get(k)

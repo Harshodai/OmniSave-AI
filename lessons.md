@@ -25,3 +25,39 @@
   allow reading part of a video.
 - Unit tests with tidy made-up input passed while all of the above were broken. Try real pages, bad input and
   two writers before calling a feature done.
+
+## 2027-01-01: asking real questions through Claude Code
+
+- Doctor and the unit tests passed while the answers were still wrong. Only fresh `claude -p` runs with plain
+  questions, reading the tool calls as well as the answer, showed it. Ask in words that never mention OmniSave.
+- "What should I learn next?" was turned into a keyword search for those words, and old random matches were
+  presented as themes. A question about the library as a whole needs its own tool, named in that tool's description.
+- The text of a tool's result beats the server's instructions. "Cite them as [n]" in the result won over "with
+  author and link" in the instructions, so no answer had a link. Put the rule in the result it applies to.
+- A conditional hint ("if it asks how, call youtube_lookup") was ignored. Naming the channels the user chose and
+  calling it the next step got the call in one of two runs, and only an offer in the other. It is the model's choice.
+- Models invent filter values. An unknown topic label returned nothing, and the app then said nothing was saved on
+  a subject with over a hundred matches. Drop a filter that matches no save, and say so.
+- An answer grouped by topic and then cut to a length showed only the biggest topic, so every suggestion was about
+  it. Take one item per topic in turn before cutting, and say how many are left out.
+- Six passages were read as the whole library: "no save covers Spark", with over a hundred such posts saved. The
+  result now says it shows the closest few. Two or three words found far better posts than the full sentence.
+- Posts holding every word of a long query were ranked before all others, so a long off-topic text won. Rank all
+  matches together when few hold every word. The made-up benchmark did not show this; a real library did.
+- Models guess argument names when two neighbouring tools differ (`query`, `question`). Accept both.
+- A host can shorten a tool result before the model reads it (one plugin kept about the first 1,800 characters), so
+  the rules that matter go in the first line.
+- Dates printed with `toISOString()` in a test made correct local midnights look a day early east of UTC.
+- Adding a tool breaks the count in `tests/js/mcp_app_host.test.mjs`. Python tests alone don't show it. It takes
+  the Python to use from `PYTHON`.
+- Runs differ. The same prompt gave links in some answers and not in others, so repeat before calling it fixed.
+- Saying "these sites are not counted" left most of a library out of every suggestion. Use the day it was posted
+  when the day it was saved is unknown, and mark it.
+- A stored link that ends mid-word gets "completed" by the model into one that doesn't exist. Say to copy it exactly.
+
+## 2027-01-01: testing as a new user before merging
+
+- `serve` sent the page with no charset, so a browser that guessed wrong crashed its script and showed an empty
+  library. Fetching the page and checking its text passed. Open the page in a browser and read its console.
+- Commits made with a local git identity publish that email. Check `git log --format='%ae %ce'` before pushing.
+- Import had no lock while the save tools did. A lock only helps when every writer takes it.

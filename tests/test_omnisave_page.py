@@ -20,6 +20,18 @@ def grab(src, name):
     return f"const {name}={m.group(1)};"
 
 
+class Encoding(unittest.TestCase):
+    def test_the_page_says_it_is_utf8(self):
+        # served without a charset, a browser may guess another one, and the page's script then fails to parse
+        self.assertIn(b'<meta charset="utf-8">', PAGE.read_bytes()[:1024])
+
+    def test_the_whole_script_is_one_block(self):
+        # the page's names live inside one { } block: code after its closing brace can't see them and stops
+        script = PAGE.read_text(encoding='utf-8').split('<script>')[-1].split('</script>')[0].strip()
+        self.assertTrue(script.startswith('{') and script.endswith('\n}'))
+        self.assertEqual(script.count('\n}\n\n'), 0)
+
+
 @unittest.skipUnless(shutil.which("node"), "node not installed")
 class ScopeParsing(unittest.TestCase):
     @classmethod
@@ -37,8 +49,8 @@ class ScopeParsing(unittest.TestCase):
             f"static now(){{return new RealDate({json.dumps(now)}).getTime()}}}};"
             f"const r=scopeOf({json.dumps(q)});"
             "console.log(JSON.stringify({on:r.on,pl:r.pl?[...r.pl]:null,au:r.au?[...r.au]:null,lab:r.lab,q:r.q,"
-            "from:r.from?new RealDate(r.from).toISOString().slice(0,10):null,"
-            "to:r.to<Infinity?new RealDate(r.to).toISOString().slice(0,10):null}))"
+            "from:r.from?new RealDate(r.from).toLocaleDateString('en-CA'):null,"
+            "to:r.to<Infinity?new RealDate(r.to).toLocaleDateString('en-CA'):null}))"
         )
         out = subprocess.run(["node", "-e", prog], capture_output=True, text=True, check=True).stdout
         return json.loads(out)

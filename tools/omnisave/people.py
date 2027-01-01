@@ -149,6 +149,8 @@ def save_post(url='', text='', published='', author='', d=None):
     else:
         raise ValueError('give the link of one X or Instagram post.')
     handle = m.group(1) or str(author or '').lstrip('@')
+    if not handle:
+        raise ValueError('this link does not say whose post it is, so give the author\'s handle as author.')
     key = 'x' if platform == 'X' else 'instagram'
     person = next((p for p in people(d) if (p.get(key) or '').lower() == handle.lower()), None)
     if person is None:
@@ -156,9 +158,7 @@ def save_post(url='', text='', published='', author='', d=None):
     text = store.fix(str(text or '')).replace('\x00', ' ').strip()[:MAX_POST]
     if not text:
         raise ValueError('give the post\'s text.')
-    published = str(published or '').strip()
-    if published and not re.fullmatch(r'\d{4}-\d{2}-\d{2}', published):
-        raise ValueError('published should be a date like 2026-11-30.')
+    published = youtube.day(published)
     handle = person[key]
     link = (f'https://x.com/{handle}/status/{m.group(2)}' if platform == 'X'
             else f'https://www.instagram.com/p/{m.group(2)}/')

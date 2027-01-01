@@ -38,6 +38,25 @@ class PeopleTest(unittest.TestCase):
         found = api.find_passages('eval', person='Ada Example')
         self.assertIn('https://x.com/ada_x/status/5', found)
 
+    def test_save_post_says_what_is_wrong(self):
+        people.follow_person('Ada Example', instagram='@ada.ig', x='@ada_x', d=self.d)
+        with self.assertRaisesRegex(ValueError, 'give the author'):
+            people.save_post('https://www.instagram.com/p/Zz1/', 'hello', d=self.d)
+        with self.assertRaisesRegex(ValueError, 'published'):
+            people.save_post('https://x.com/ada_x/status/5', 'hello', published='2026-99-99', d=self.d)
+        self.assertEqual(api.list_saves(platform='X'), 'No saves (X).')
+
+    def test_an_import_waits_for_a_save_in_progress(self):
+        import threading
+        done = []
+        with youtube._locked(self.d):
+            t = threading.Thread(target=lambda: done.append(api.import_saves([])))
+            t.start()
+            t.join(0.3)
+            self.assertEqual(done, [])
+        t.join(5)
+        self.assertEqual(len(done), 1)
+
     def test_unknown_person_is_an_error(self):
         with self.assertRaises(ValueError):
             api.search_saves('loops', person='nobody')

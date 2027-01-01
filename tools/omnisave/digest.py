@@ -80,6 +80,15 @@ def excerpt(text, n=220):
     return cut[:cut.rfind(' ')] + '…' if ' ' in cut else cut + '…'
 
 
+UNDATED = ('Only Substack records the day you saved something. The other sites get a date once a sync runs '
+           '(firstseen.json).')
+
+
+def _day(r, first):
+    """The day a save was made: first seen by a sync or dated by the site, '' when neither is known."""
+    return max(first.get(norm(r.get('url', ''), r.get('platform', ''))) or '', r.get('saved') or '')
+
+
 def week(data, days, today):
     lib = load(os.path.join(data, 'library.json'), [])
     first = load(os.path.join(data, 'firstseen.json'), {})
@@ -87,10 +96,7 @@ def week(data, days, today):
     end = today.isoformat()
     picked = []
     for r in lib:
-        k = norm(r.get('url', ''), r.get('platform', ''))
-        when = first.get(k) or ''
-        saved = r.get('saved') or ''
-        d = max(x for x in (when, saved) if x) if (when or saved) else ''
+        d = _day(r, first)
         if d and start <= d <= end:
             picked.append((d, r))
     picked.sort(key=lambda x: (x[0], ORDER.index(x[1]['platform']) if x[1]['platform'] in ORDER else 9), reverse=True)
@@ -105,10 +111,16 @@ def render(data, days, today):
     by_p = Counter(r['platform'] for r in recs)
     if not recs:
         out += [f'No new saves in these {days} days. The library holds {total} saves.', '']
+        lib, first = load(os.path.join(data, 'library.json'), []), load(os.path.join(data, 'firstseen.json'), {})
+        newest = max((d for d in (_day(r, first) for r in lib) if d and d <= end), default='')
+        if newest:
+            out += [f'The newest save with a known date is from {newest}: ask for more days to reach it.', '']
         if not has_first:
-            out += ['Only Substack records the day you saved something. The other sites get a date once a sync runs (firstseen.json), so their saves show here from the next sync on.', '']
+            out += [UNDATED, '']
         return '\n'.join(out) + '\n'
     out += [f'{len(recs)} new save{"" if len(recs) == 1 else "s"}: ' + ', '.join(f'{by_p[p]} {p}' for p in ORDER if by_p[p]) + f'. The library now holds {total}.', '']
+    if not has_first:
+        out += [UNDATED, '']
     topics = Counter(r.get('topic') or 'Other' for r in recs)
     out += ['## Topics', ''] + [f'- {t}: {n}' for t, n in topics.most_common()] + ['']
     authors = Counter(r.get('author') for r in recs if r.get('author'))

@@ -83,6 +83,7 @@ class Videos(Base):
             self.assertIn('Cache scores', text)
         self.assertIn('YouTube: 1 save,', api.library_stats())
         self.assertIn('Reranking in production', api.weekly_digest(7))
+        self.assertIn('author and link', api.weekly_digest(7))
 
     def test_saving_twice_keeps_one_copy(self):
         self.save()
@@ -209,6 +210,67 @@ class Server(Base):
         text = self.call('youtube_lookup', {'question': 'reranking'})['result']['content'][0]['text']
         self.assertIn('Ask which channels', text)
         self.assertNotIn('save_video', text)
+
+    def test_a_post_about_the_question_beats_a_long_text_with_every_word(self):
+        filler = 'Gardens need water and patience through the dry months of the year. ' * 9
+        recs = [{'platform': 'LinkedIn', 'title': t, 'url': f'https://www.linkedin.com/feed/update/urn:li:activity:{n}'}
+                for n, t in ((1, 'A year in my garden'), (2, 'Data engineer interview guide'),
+                             *((n, f'Note {n}') for n in range(3, 43)))]
+        # word rarity only means something in a library of some size; "senior" and "preparation" are common in it
+        other = {store.rec_key(x): 'A senior cook on meal preparation for a busy week.' for x in recs[2:]}
+        for name, obj in (('library.json', recs), ('posts.json', {
+                **other, store.rec_key(recs[0]): filler + 'A senior data engineer gave interview preparation tips.',
+                store.rec_key(recs[1]): 'Data engineer interview: what I was asked, and how I got ready.'})):
+            with open(os.path.join(self.d, name), 'w', encoding='utf-8') as fh:
+                json.dump(obj, fh)
+        out = api.find_passages('senior data engineer interview preparation')
+        self.assertLess(out.index('Data engineer interview guide'), out.index('A year in my garden'))
+        out = api.search_saves('senior data engineer interview preparation')   # a keyword search: every word first
+        self.assertLess(out.index('A year in my garden'), out.index('Data engineer interview guide'))
+
+    def test_the_digest_includes_recent_posts_from_sites_without_save_dates(self):
+        from datetime import date
+        today = date.today().isoformat()
+        recs = [{'platform': p, 'title': t, 'url': f'https://x.example/{t}', 'topic': 'Agents', 'published': day, 'saved': saved}
+                for p, t, day, saved in (('Substack', 'dated', today, today), ('LinkedIn', 'recent', today, ''),
+                                         ('LinkedIn', 'old', '2020-01-01', ''))]
+        with open(os.path.join(self.d, 'library.json'), 'w', encoding='utf-8') as fh:
+            json.dump(recs, fh)
+        out = api.weekly_digest(31)
+        self.assertIn('1 new saves of 3, and 1 posted', out)
+        self.assertIn(f'LinkedIn, posted {today}', out)
+        self.assertNotIn('example/old', out)
+
+    def test_the_digest_shows_every_topic_before_it_is_cut(self):
+        from datetime import date
+        recs = [{'platform': 'Substack', 'title': f'{t} note {n}', 'url': f'https://x.substack.com/p/{t}-{n}', 'topic': t,
+                 'author': 'A. Writer', 'saved': date.today().isoformat(), 'gist': 'Some words on it. ' * 8}
+                for t, many in (('Agents', 60), ('Cooking', 2)) for n in range(many)]
+        with open(os.path.join(self.d, 'library.json'), 'w', encoding='utf-8') as fh:
+            json.dump(recs, fh)
+        out = api.weekly_digest(31)
+        self.assertLess(out.index('Cooking note 1'), 1500)
+        self.assertIn('more not shown', out)
+        self.assertLessEqual(len(out), api.MAX_CHARS)
+
+    def test_an_empty_library_says_so_in_the_digest(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.environ['OMNISAVE_DATA'] = d
+            self.assertIn('is empty', api.weekly_digest(31))
+            os.environ['OMNISAVE_DATA'] = self.d
+
+    def test_a_made_up_topic_does_not_hide_the_saves(self):
+        for out in (api.find_passages('rag evaluation', topic='Zebra evals'), api.search_saves('rag', topic='Zebra evals'),
+                    api.list_saves(topic='Zebra evals')):
+            self.assertIn('No topic is called "Zebra evals"', out)
+            self.assertIn('Five ways to evaluate a RAG system', out)
+
+    def test_passages_say_which_youtube_step_comes_next(self):
+        self.assertIn('none chosen yet', api.find_passages('rag evaluation'))
+        youtube.follow_channel('@DemoChannel', name='Demo Channel')
+        out = api.find_passages('rag evaluation')
+        self.assertIn('your next call is youtube_lookup', out)
+        self.assertIn('Demo Channel', out.split('\n', 1)[0])
 
     def test_lookup_gives_saved_videos_search_links_and_steps(self):
         self.save()
