@@ -5,7 +5,8 @@
 - YouTube as a second source: choose channels (`omnisave channels` or ask your app), and after your saves your
   AI app can read a video's transcript in its own browser. Three new tools: `youtube_lookup`,
   `follow_channel`, `save_video`. Notes are stored once per video, searchable like any save, and labelled as
-  notes rather than quotes. OmniSave itself never contacts YouTube.
+  notes rather than quotes. A partly read video is marked as such. `omnisave videos` lists what was saved.
+  OmniSave itself never contacts YouTube.
 - Post contents come back reliably. `read_save` and every result line now say what OmniSave holds of a save
   (full text, a paywalled preview, or title and summary only), and the server tells the model not to open a
   post's link in a browser, which fails behind LinkedIn's and Instagram's sign-in.

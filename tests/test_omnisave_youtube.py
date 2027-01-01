@@ -1,5 +1,5 @@
 """YouTube channels and saved video notes, on made-up videos only."""
-import contextlib, io, json, os, shutil, sys, tempfile, unittest
+import contextlib, io, json, os, shutil, subprocess, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -59,9 +59,16 @@ class Links(unittest.TestCase):
         want = ('@aiDotEngineer', 'https://www.youtube.com/@aiDotEngineer')
         for t in ('@aiDotEngineer', 'https://www.youtube.com/@aiDotEngineer/videos', 'youtube.com/@aiDotEngineer'):
             self.assertEqual(youtube.channel_ref(t), want, t)
-        for bad in ('AI Engineer', 'https://example.com/@x', 'https://www.youtube.com/watch?v=abcDEF12345', '@a/b'):
+        for bad in ('AI Engineer', 'https://example.com/@x', 'https://www.youtube.com/watch?v=abcDEF12345', '@a/b',
+                    '@<script>', '@two words'):
             with self.assertRaises(ValueError, msg=bad):
                 youtube.channel_ref(bad)
+
+    def test_older_channel_links_and_handles_in_any_script(self):
+        self.assertEqual(youtube.channel_ref('https://www.youtube.com/c/DemoName/videos'),
+                         ('c/DemoName', 'https://www.youtube.com/c/DemoName'))
+        self.assertEqual(youtube.channel_ref('youtube.com/user/DemoUser')[0], 'user/DemoUser')
+        self.assertEqual(youtube.channel_ref('@हिन्दीचैनल')[0], '@हिन्दीचैनल')
 
 
 class Videos(Base):
@@ -134,9 +141,63 @@ class Videos(Base):
 
     def test_it_refuses_what_it_did_not_read(self):
         for kw in (dict(notes='A good video.'), dict(url='https://example.com/v'), dict(title=''),
-                   dict(channel=''), dict(published='last week'), dict(kind='guess')):
+                   dict(channel=''), dict(published='last week'), dict(published='2026-13-45'), dict(kind='guess')):
             with self.assertRaises(ValueError, msg=kw):
                 self.save(**kw)
+
+    def kept(self):
+        return self.read('platforms/youtube.json' if os.path.isdir(os.path.join(self.d, 'platforms'))
+                         else 'youtube.json')
+
+    def text(self):
+        return store.text_of(self.d, keys.hk('https://youtu.be/abcDEF12345'), 'YouTube')
+
+    def test_a_part_read_is_marked_and_the_rest_can_be_added(self):
+        self.assertIn('partly read: 0:00-6:00', self.save(covers='0:00-6:00'))
+        self.assertIn('Only part of the video was read: 0:00-6:00.', self.text())
+        self.assertIn('only 0:00-6:00 was read', youtube.lookup('cross encoder rerank'))
+        later = '12:00 A later chapter on latency budgets for the reranking step, measured per request. ' * 3
+        self.assertIn('Added that part', self.save(covers='12:00-15:00', notes=later))
+        self.assertIn('Only part of the video was read: 0:00-6:00; 12:00-15:00.', self.text())
+        self.assertIn('cross encoder', self.text())
+        self.assertIn('latency budgets', self.text())
+        self.assertIn('Already saved', self.save(covers='12:00-15:00', notes=later))
+        self.assertEqual(self.text().count('Only part of the video'), 1)
+        self.assertIn('Already saved', self.save(covers='12:00-15:00', notes=later * 4))
+        self.assertIn('cross encoder', self.text())   # a longer re-read of one part drops none of the others
+
+    def test_the_whole_video_replaces_a_part_and_never_the_other_way(self):
+        self.save(covers='0:00-6:00')
+        short = 'The whole talk, briefly: rerank after retrieval, cache the scores, and keep a keyword baseline. ' * 3
+        self.assertIn('Updated', self.save(notes=short))
+        self.assertNotIn('Only part', self.text())
+        self.assertNotIn('only', youtube.lookup('rerank baseline').split('[V1]')[1].split('\n')[0])
+        self.assertIn('Already saved', self.save(covers='0:00-6:00', notes=NOTES * 3))
+        self.assertIn('Already saved', self.save(kind='transcript', covers='0:00-6:00', notes=NOTES * 3))
+        self.assertEqual(len(self.kept()), 1)
+
+    def test_two_apps_saving_at_once_lose_nothing(self):
+        code = ('import sys; sys.path.insert(0, sys.argv[1]); import youtube; '
+                'youtube.save_video(url="https://youtu.be/video%06d" % int(sys.argv[2]), title="t", channel="c", '
+                'notes=sys.argv[3], d=sys.argv[4])')
+        runs = [subprocess.Popen([sys.executable, '-c', code, TOOLS, str(i), NOTES, self.d],
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.PIPE) for i in range(8)]
+        for p in runs:
+            err = p.communicate(timeout=60)[1]
+            self.assertEqual(p.returncode, 0, err.decode(errors='replace')[-400:])
+        self.assertEqual(len(self.kept()), 8)
+        self.assertEqual(schema.counts(self.d)['YouTube'], 8)
+
+    def test_the_videos_command_shows_what_was_kept_and_fails_on_a_lost_text(self):
+        self.save(covers='chapters 1-2')
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertFalse(cli.main(['videos']))
+        self.assertIn('Reranking in production (Demo Channel): video notes, only chapters 1-2', out.getvalue())
+        with open(os.path.join(self.d, 'fulltext.json'), 'w', encoding='utf-8') as fh:
+            fh.write('{}')
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(cli.main(['videos']), 1)
+        self.assertIn('no notes kept', out.getvalue())
 
     def test_a_long_transcript_is_cut_and_says_so(self):
         out = self.save(kind='transcript', notes='word ' * 20_000)
@@ -157,7 +218,18 @@ class Server(Base):
         self.assertIn('https://www.youtube.com/@aiDotEngineer/search?query=rerank+retrieval', text)
         self.assertIn('Show transcript', text)
         self.assertIn('Call save_video', text)
+        self.assertIn('watch?v=ID', text)
+        self.assertIn('remove=true', text)
         self.assertLess(len(text), 3000)
+
+    def test_lookup_takes_a_followed_channels_name(self):
+        youtube.follow_channel('@aiDotEngineer', 'AI Engineer')
+        youtube.follow_channel('@DemoOther', 'Demo Other')
+        text = youtube.lookup('reranking', channel='ai engineer')
+        self.assertIn('/@aiDotEngineer/search', text)
+        self.assertNotIn('DemoOther', text)
+        youtube.follow_channel('@DemoNoName')
+        self.assertIn('/@DemoNoName/search', youtube.lookup('reranking', channel='Demo No Name'))
 
     def test_removing_a_channel_keeps_its_videos(self):
         self.save()
@@ -176,7 +248,7 @@ class Server(Base):
 
     def test_long_notes_survive_the_argument_check(self):
         notes = NOTES + ' and more detail' * 300
-        out = self.call('save_video', {'url': LINK, 'title': 'T', 'channel': 'C', 'notes': notes})
+        out = self.call('save_video', {'url': LINK, 'title': 'T', 'channel': 'C', 'covers': 'full', 'notes': notes})
         self.assertFalse(out['result']['isError'], out)
         self.assertIn(f'{len(notes):,} characters', out['result']['content'][0]['text'])
 

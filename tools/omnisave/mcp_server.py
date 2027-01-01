@@ -214,7 +214,7 @@ TOOLS = [
                     'own browser. Opens nothing itself.',
      'inputSchema': {'type': 'object', 'required': ['question'], 'properties': {
          'question': {'type': 'string', 'description': 'The question, in a few words.'},
-         'channel': {'type': 'string', 'description': 'Only this channel: @handle or link.'}}},
+         'channel': {'type': 'string', 'description': 'Only this channel: its name, @handle or link.'}}},
      'annotations': RO, 'fn': youtube.lookup},
     {'name': 'follow_channel',
      'title': 'Choose a YouTube channel',
@@ -230,10 +230,12 @@ TOOLS = [
      'description': 'After reading a video\'s transcript in your browser, or when the user pastes one, keeps it in '
                     'the library so it is never read twice. Save notes in your own words; kind "transcript" only '
                     'for text the user pasted. Never save a video you did not read.',
-     'inputSchema': {'type': 'object', 'required': ['url', 'title', 'channel', 'notes'], 'properties': {
+     'inputSchema': {'type': 'object', 'required': ['url', 'title', 'channel', 'covers', 'notes'], 'properties': {
          'url': {'type': 'string', 'description': 'The video link.'},
          'title': {'type': 'string'},
          'channel': {'type': 'string', 'description': 'Channel name.'},
+         'covers': {'type': 'string', 'description': '"full" if you read the whole transcript, else the parts you '
+                    'read, like "0:00-6:00".'},
          'notes': {'type': 'string', 'maxLength': youtube.MAX_TEXT + 1000, 'description': 'What the video says, with timestamps.'},
          'published': {'type': 'string', 'description': 'Upload date, 2026-11-30.'},
          'kind': {'type': 'string', 'enum': ['notes', 'transcript'], 'default': 'notes'}}},

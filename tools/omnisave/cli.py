@@ -13,6 +13,7 @@
   omnisave stats
   omnisave channels [--add @handle] [--remove @handle]
                                     the YouTube channels your AI app searches after your saves
+  omnisave videos                   the videos your AI app saved, and anything wrong with them
   omnisave digest [--days 7]
   omnisave serve [--port 8765]      the library page on http://127.0.0.1:8765 (search, filters, reader)
                 [--model M]         ...with Ask, briefs and summaries answered by a local Ollama model
@@ -231,6 +232,7 @@ def main(argv=None):
     sub.add_parser('stats')
     s = sub.add_parser('channels'); s.add_argument('--add', action='append', default=[])
     s.add_argument('--remove', action='append', default=[])
+    sub.add_parser('videos')
     s = sub.add_parser('digest'); s.add_argument('--days', type=int, default=7)
     s = sub.add_parser('serve'); s.add_argument('--port', type=int, default=8765); s.add_argument('--no-open', action='store_true')
     s.add_argument('--model', help='answer Ask on the page with this Ollama model')
@@ -293,6 +295,13 @@ def main(argv=None):
             found = youtube.channels(d)
             print('\n'.join(f"{c.get('name') or c['id']}  {c['url']}" for c in found)
                   or 'No channels yet. Add one: ./omnisave channels --add @aiDotEngineer')
+        elif a.cmd == 'videos':
+            import youtube
+            lines, wrong = youtube.check()
+            print('\n'.join(lines) or 'No saved videos yet.')
+            if wrong:
+                print('\nWrong:\n' + '\n'.join('- ' + w for w in wrong))
+                return 1
         elif a.cmd == 'stats':
             print(api.library_stats())
         elif a.cmd == 'digest':

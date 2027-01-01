@@ -13,3 +13,15 @@
   list; a platform missing from `PL` is hidden by the page's filter.
 - YouTube's transcript panel opened in a signed-out browser even when the player said "Video unavailable".
   The page snapshot of that panel was several times larger than the spoken text.
+
+## 2027-01-01: testing the YouTube steps on real videos
+
+- Two AI apps run two MCP server processes on one library. Read-modify-write without a lock lost videos (8
+  saves at once kept 5) and shared a temp file name. Lock the write and use `mkstemp`.
+- A save needs to say how much of the source it holds. Without it a first partial read counted as the video
+  being read, and the fuller notes were refused.
+- A Shorts page has no transcript panel; the same video opened as `watch?v=` does.
+- A two-hour talk's transcript panel was about 505,000 characters of page snapshot. Instructions have to
+  allow reading part of a video.
+- Unit tests with tidy made-up input passed while all of the above were broken. Try real pages, bad input and
+  two writers before calling a feature done.

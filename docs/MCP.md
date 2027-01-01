@@ -138,7 +138,9 @@ YouTube channels **you** choose:
 browser. It doesn't fetch, download or scrape anything from YouTube either. `youtube_lookup` returns search
 links for your channels and asks the app to read the video's transcript panel with its own browser. Then
 `save_video` keeps notes, so a video is read once and later questions are answered from the library. Saved
-notes are labelled as the AI's notes, not the speaker's words.
+notes are labelled as the AI's notes, not the speaker's words. A video read only in part is marked with the
+parts that were read; a later read adds to it, and a full read replaces it. `./omnisave videos` lists what was
+saved. To check that your app follows the steps, run [the seven prompts](YOUTUBE_CHECK.md).
 
 | App | Reads videos with | Can save them |
 |-----|-------------------|---------------|
@@ -153,7 +155,8 @@ The browser column follows each vendor's documentation. Using it together with O
 
 **What it costs.** Reading through a browser is much slower and uses many more tokens than the transcript's
 text alone: on one 15-minute talk, the transcript panel came to about 62,000 characters of page snapshot,
-against roughly 15,000 characters of speech (estimate). So the instructions stop at two new videos per
+against roughly 15,000 characters of speech (estimate). On a two-hour workshop it came to about 505,000
+characters, far more than one read holds. So the instructions stop at two new videos per
 question, and notes are kept so nothing is read twice.
 
 **YouTube's terms.** [YouTube's Terms of Service](https://www.youtube.com/terms) do not allow access by
