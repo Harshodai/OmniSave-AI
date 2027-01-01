@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>OmniSave AI</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1823,7 +1824,6 @@ Promise.all([fetch("library.json").then(r=>{if(!r.ok)throw new Error(r.status);r
   $("au").innerHTML=`<option value="">All authors (${fmt(Object.keys(cnt).length)})</option>`+Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||a.localeCompare(b)).map(a=>`<option value="${esc(a)}">${esc(a)} (${cnt[a]})</option>`).join("");
   shelfBuild();render();if(io)io.observe($("more"));buildIndex();$("ab").disabled=false;uSeen();nextUI();
 }).catch(()=>{$("list").innerHTML=`<li class="empty">The library file didn't load. Reload the page to try again.</li>`;$("count").textContent="Couldn't load the saves";});
-}
 
 // Floating voice button: the reader's command mic when a post is open, otherwise the Ask mic; without a mic it opens the Ask box for keyboard dictation.
 function vdockUI(){const b=$("vdock");if(!b)return;const m=micAvail();$("vdl").textContent=m?"Speak":"Ask";b.setAttribute("aria-label",m?"Speak to OmniSave":"Ask your library");
@@ -1835,4 +1835,5 @@ $("vdock").addEventListener("click",()=>{const open=$("reader").classList.contai
 new MutationObserver(vdockUI).observe($("mic"),{attributes:true,attributeFilter:["aria-pressed"]});
 new MutationObserver(vdockUI).observe($("rmic"),{attributes:true,attributeFilter:["aria-pressed"]});
 vdockUI();
+}
 </script>

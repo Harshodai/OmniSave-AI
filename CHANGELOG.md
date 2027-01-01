@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `omnisave serve`: the library page no longer comes up empty in browsers that guess its encoding wrong. Its floating Ask/Speak button
+  works again.
 - Suggestions come from your recent saves. Asked what to learn or build next, apps now call `weekly_digest` for
   the last 31 days instead of searching for those words. The digest shows every
   topic in turn, and includes recent posts from sites that don't record the day you saved them.

@@ -54,3 +54,10 @@
 - Saying "these sites are not counted" left most of a library out of every suggestion. Use the day it was posted
   when the day it was saved is unknown, and mark it.
 - A stored link that ends mid-word gets "completed" by the model into one that doesn't exist. Say to copy it exactly.
+
+## 2027-01-01: testing as a new user before merging
+
+- `serve` sent the page with no charset, so a browser that guessed wrong crashed its script and showed an empty
+  library. Fetching the page and checking its text passed. Open the page in a browser and read its console.
+- Commits made with a local git identity publish that email. Check `git log --format='%ae %ce'` before pushing.
+- Import had no lock while the save tools did. A lock only helps when every writer takes it.
